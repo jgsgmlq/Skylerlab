@@ -14,13 +14,16 @@ body {
 body {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.7;
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  /* a quarter of an em between Chinese and Latin where none is typed (GLM-4.5 在 BFCL); a browser that does not
+     know the property ignores it */
+  text-autospace: normal;
   overflow-x: hidden;
 }
 
@@ -104,11 +107,12 @@ ol {
 /* ───── typography ───── */
 .mono {
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.06em;
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-mono);
+  font-variant-numeric: tabular-nums;
 }
 .small {
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .muted {
   color: var(--text-3);
@@ -122,16 +126,74 @@ ol {
 .warn-text {
   color: var(--warn);
 }
+/* A large title takes the light weight of the title stack; its size is set where it is used. */
 .display {
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.08;
+  font-family: var(--font-title);
+  font-weight: var(--w-title);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+}
+/* The serif face: the English under an opening's title, big numerals, the brand. Latin only. */
+.serif {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: 0.005em;
 }
 .idx {
   color: var(--text-3);
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-mono);
+}
+/* SerifLine: each word in a mask a little taller than its line, so an italic's lean and a descender are not cut */
+.serif-line {
+  display: block;
+}
+.sl-word {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.06em;
+  padding: 0.12em 0.05em 0.14em 0;
+  margin: -0.12em -0.05em -0.14em 0;
+}
+.sl-in {
+  display: inline-block;
+  will-change: transform;
+}
+/* RollingNumeral: columns of 1em steps. Each digit sits in a fixed box, so the digits stay in step while they roll */
+.roll {
+  display: inline-flex;
+  align-items: flex-end;
+  line-height: 1;
+}
+.roll-digit,
+.roll-sep {
+  display: block;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-soft), transform 1.5s var(--ease-out);
+}
+.roll-digit {
+  width: 0.52em;
+  text-align: center;
+}
+.roll-sep {
+  width: 0.24em;
+  text-align: center;
+}
+.roll-strip {
+  display: block;
+  transform: translateY(0);
+}
+.roll-strip > span {
+  display: block;
+  height: 1em;
+}
+.roll.go .roll-digit,
+.roll.go .roll-sep {
+  opacity: 1;
 }
 .split .ch {
   display: inline-block;
@@ -352,13 +414,18 @@ ol {
 }
 .stat-label {
   color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
   letter-spacing: 0.14em;
 }
+/* a figure in the serif face: the one number on a page that is allowed to be large */
 .stat-value {
-  font-size: clamp(56px, 6.6vw, 104px);
-  line-height: 0.92;
-  letter-spacing: -0.035em;
-  font-variant-numeric: lining-nums tabular-nums;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(64px, 7.4vw, 120px);
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  font-variant-numeric: lining-nums;
 }
 .stat-note {
   color: var(--text-3);
@@ -373,7 +440,8 @@ ol {
 .page-inner > .sec:first-child {
   margin-top: 56px;
 }
-/* The heading of a section: a large serif title with its number rising behind it.
+/* The heading of a section: a light title that sharpens as it is scrolled to, its number in outlined serif
+   digits rising behind it, and a rule that draws itself out under both (SectionHead in Layout.tsx).
    The number sits inside the heading's own space, so it never reaches over what came before. */
 .shead {
   position: relative;
@@ -383,11 +451,11 @@ ol {
 .shead-ghost {
   position: absolute;
   z-index: 0;
-  left: -0.05em;
+  left: -0.04em;
   top: 0;
-  font-size: clamp(110px, 15vw, 220px);
-  line-height: 1;
-  letter-spacing: -0.04em;
+  font-size: clamp(120px, 16vw, 236px);
+  line-height: 0.82;
+  letter-spacing: -0.03em;
   color: transparent;
   -webkit-text-stroke: 1px var(--line-strong);
   pointer-events: none;
@@ -406,18 +474,26 @@ ol {
 /* in a narrow column the hint drops under the title instead of squeezing it */
 .shead-title {
   max-width: 15em;
-  font-size: clamp(38px, 5.2vw, 72px);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
+  font-size: var(--text-4xl);
+  line-height: 1.06;
   text-wrap: balance;
 }
 .shead-hint {
-  max-width: 36ch;
+  max-width: 32ch;
   margin-left: auto;
-  padding-bottom: 12px;
+  padding-bottom: 10px;
+  font-size: var(--text-sm);
   line-height: 1.8;
   color: var(--text-3);
   text-align: right;
+}
+/* the rule thins out toward the right, so it leads into the section instead of fencing it off */
+.shead-rule {
+  display: block;
+  height: 1px;
+  margin-top: clamp(20px, 3.2vh, 32px);
+  background: linear-gradient(90deg, var(--line-strong), var(--line) 45%, transparent 92%);
+  transform-origin: 0 50%;
 }
 .shead-extra {
   display: flex;

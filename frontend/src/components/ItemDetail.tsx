@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { api } from "../api";
 import { fmtDate, fmtNumber, labels } from "../format";
 import { clearPassage, findPassage, markPassage } from "../lib/passage";
+import { EASE } from "../motion/tokens";
 import { navigate } from "../router";
 import { useApp } from "../store";
 import type { ChatMessage, Explainer, Item, ItemContent, ItemDetail as Detail, ItemKnowledge, Topic } from "../types";
@@ -760,7 +761,7 @@ function ChatTab({
               initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.4, ease: EASE }}
             >
               {message.role === "assistant" ? (
                 <>

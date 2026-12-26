@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "motion/react";
+import { animate, motion, useMotionValue, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
+import { takeOrigin } from "../motion/origin";
+import { EASE, EASE_IN, EASE_IO, SPRING } from "../motion/tokens";
 import { useLockScroll } from "../motion/useGlare";
 import { IconButton, Segmented } from "./ui";
 
@@ -18,10 +20,24 @@ function readTitleMode(): TitleMode {
   return saved === "compact" || saved === "hidden" ? saved : "full";
 }
 
+/** The layout box of an element: where it sits before any transform, which is what a sheet's own box is. */
+function layoutBox(el: HTMLElement) {
+  return { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight };
+}
+
+/** The corner radius an element shows, in pixels, cut at 24 so a pill does not ask for a round sheet. */
+function cornerOf(el: HTMLElement): number {
+  return Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, 24);
+}
+
 /**
  * A sheet that opens over the page and takes almost the whole window, for reading a paper or a report.
  * Escape, the scrim and the corner cross close it. The page behind keeps its scroll position and gets
  * the focus back. Rendered through a portal, above the chrome and the dock.
+ *
+ * The sheet grows out of what opened it: it starts on that element's rectangle, a card or a link, and
+ * springs to its own, its content fading in on the way. On close it shrinks back into the same element.
+ * Without a known origin (the address was typed, the page was reloaded) it rises as a sheet.
  *
  * A control at the top right sets how much of the head is shown (see `TitleMode`). The choice is kept
  * from one sheet to the next.
@@ -54,9 +70,96 @@ export function ReadingLayer({
   const sheet = useRef<HTMLElement | null>(null);
   const body = useRef<HTMLDivElement | null>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const origin = useRef<HTMLElement | null>(null);
+  const opening = useRef<AnimationPlaybackControls[]>([]);
   const close = useRef(onClose);
   close.current = onClose;
   const titleId = useId();
+  const reduce = useReducedMotion();
+
+  // Where the sheet is drawn from what opened it. x, y and the two scales carry it from that rectangle to its
+  // own; `show` is the sheet itself, `ready` its content, which waits until the sheet is on its way.
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const scaleX = useMotionValue(1);
+  const scaleY = useMotionValue(1);
+  const radius = useMotionValue(18);
+  const show = useMotionValue(1);
+  const ready = useMotionValue(1);
+
+  // Before first paint, so the sheet is never seen at rest and then moved to its origin.
+  useLayoutEffect(() => {
+    const el = sheet.current;
+    if (!el || reduce) return;
+    const from = takeOrigin();
+    origin.current = from;
+    const spring = { ...SPRING.sheet };
+    const run: AnimationPlaybackControls[] = [];
+    if (from) {
+      const box = layoutBox(el);
+      const rect = from.getBoundingClientRect();
+      if (rect.width > 8 && rect.height > 8 && box.width > 0 && box.height > 0) {
+        x.set(rect.left - box.left);
+        y.set(rect.top - box.top);
+        scaleX.set(rect.width / box.width);
+        scaleY.set(rect.height / box.height);
+        radius.set(cornerOf(from) / Math.max(rect.width / box.width, 0.2));
+        show.set(0);
+        ready.set(0);
+        run.push(
+          animate(x, 0, spring),
+          animate(y, 0, spring),
+          animate(scaleX, 1, spring),
+          animate(scaleY, 1, spring),
+          animate(radius, cornerOf(el), spring),
+          animate(show, 1, { duration: 0.22, ease: EASE }),
+          animate(ready, 1, { duration: 0.45, delay: 0.2, ease: EASE }),
+        );
+      }
+    }
+    if (!run.length) {
+      y.set(44);
+      scaleX.set(0.972);
+      scaleY.set(0.972);
+      show.set(0);
+      ready.set(0);
+      run.push(
+        animate(y, 0, spring),
+        animate(scaleX, 1, spring),
+        animate(scaleY, 1, spring),
+        animate(show, 1, { duration: 0.3, ease: EASE }),
+        animate(ready, 1, { duration: 0.4, delay: 0.08, ease: EASE }),
+      );
+    }
+    opening.current = run;
+    return () => {
+      run.forEach((control) => control.stop());
+    };
+    // The sheet arrives once; its content may change without arriving again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Where the sheet goes when it closes: back into what opened it, if that is still on the page. */
+  const back = () => {
+    opening.current.forEach((control) => control.stop());
+    void animate(ready, 0, { duration: 0.14, ease: EASE_IN });
+    const el = sheet.current;
+    const to = origin.current;
+    if (!el || !to || !to.isConnected) return { y: 16, scaleX: 0.985, scaleY: 0.985, opacity: 0, transition: { duration: 0.2, ease: EASE_IN } };
+    const box = layoutBox(el);
+    const rect = to.getBoundingClientRect();
+    const across = rect.width / box.width;
+    return {
+      x: rect.left - box.left,
+      y: rect.top - box.top,
+      scaleX: across,
+      scaleY: rect.height / box.height,
+      borderRadius: cornerOf(to) / Math.max(across, 0.2),
+      // the sheet holds while it shrinks, then thins out over the last third, so what it shrinks into shows through
+      opacity: [1, 1, 0.85, 0],
+      transition: { duration: 0.46, times: [0, 0.6, 0.85, 1], ease: EASE_IO },
+    };
+  };
 
   useEffect(() => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -91,12 +194,12 @@ export function ReadingLayer({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        initial={{ opacity: 0, y: 44, scale: 0.972 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 28, scale: 0.982 }}
-        transition={{ type: "spring", stiffness: 300, damping: 33 }}
+        style={{ x, y, scaleX, scaleY, borderRadius: radius, opacity: show, transformOrigin: "0 0" }}
+        initial={false}
+        exit="back"
+        variants={{ back }}
       >
-        <header className={`sheet-head ${mode}`}>
+        <motion.header className={`sheet-head ${mode}`} style={{ opacity: ready }}>
           <div className="row between sheet-tools">
             <div className="row wrap" style={{ gap: 6 }}>
               {mode === "hidden" ? null : tools}
@@ -122,10 +225,10 @@ export function ReadingLayer({
             {mode !== "hidden" && actions && <div className="sheet-actions">{actions}</div>}
           </div>
           {tabs}
-        </header>
-        <div className="sheet-body" ref={body}>
+        </motion.header>
+        <motion.div className="sheet-body" ref={body} style={{ opacity: ready }}>
           {children}
-        </div>
+        </motion.div>
       </motion.article>
     </div>,
     document.body,

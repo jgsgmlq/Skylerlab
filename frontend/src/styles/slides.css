@@ -21,7 +21,7 @@
   transition:
     border-color 0.3s,
     background 0.3s,
-    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform 0.5s var(--ease-soft);
 }
 .dropzone:hover,
 .dropzone.over {
@@ -140,7 +140,7 @@
   overflow: hidden;
   box-shadow: 0 18px 50px -26px rgba(10, 28, 38, 0.45);
   transition:
-    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.7s var(--ease-soft),
     box-shadow 0.7s;
 }
 .slidecard-stage:disabled {

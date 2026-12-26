@@ -1,5 +1,5 @@
-import { Component, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { Component, useEffect, useRef, useState, type AnimationEvent, type ComponentType, type ReactNode } from "react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import { Atmosphere } from "./components/Atmosphere";
 import { Brand } from "./components/Brand";
 import { CardDetail } from "./components/CardDetail";
@@ -13,6 +13,7 @@ import { SlideDetail } from "./components/SlideDetail";
 import { StatusDock } from "./components/StatusDock";
 import { Btn, Icon, Toasts } from "./components/ui";
 import { useGlare } from "./motion/useGlare";
+import { useOrigin } from "./motion/origin";
 import { NAV } from "./nav";
 import { AgentRadar } from "./pages/AgentRadar";
 import { Dashboard } from "./pages/Dashboard";
@@ -99,7 +100,7 @@ function useHideOnScroll() {
   return hidden;
 }
 
-/** A hairline of light down the right margin that lengthens with the page, its tip glowing at the reading line. */
+/** A hairline of light down the right margin that lengthens with the page, its tip at the reading line. */
 function ScrollBeam() {
   const line = useRef<HTMLSpanElement>(null);
   const dot = useRef<HTMLSpanElement>(null);
@@ -132,12 +133,16 @@ function ScrollBeam() {
   );
 }
 
+/** The frost over a change of page: `covering` rises from the bottom edge over the old page, `melting` runs down off the new one. */
+type Veil = "melting" | "covering";
+
 export function App() {
   const route = useRoute();
   const { theme } = useApp();
   const [palette, setPalette] = useState(false);
   const chromeHidden = useHideOnScroll();
   useGlare();
+  useOrigin();
 
   const overlay = isOverlay(route);
   if (!overlay) {
@@ -150,9 +155,30 @@ export function App() {
   const cardId = overlay && route.segments[0] === "card" ? (route.segments[1] ?? null) : null;
   const caseId = overlay && route.segments[0] === "case" ? (route.segments[1] ?? null) : null;
   const docId = overlay && route.segments[0] === "doc" ? (route.segments[1] ?? null) : null;
-  const Page = PAGES[lastPage] ?? Dashboard;
 
-  // ⌘K opens the palette from anywhere; 1–8 jump straight to a module when not typing.
+  // A page changes under cover. Frost comes up over the old page; when it covers everything, the page is swapped
+  // and scrolled to its top; then the frost melts down over the new one. Neither page is seen moving.
+  const reduce = useReducedMotion();
+  const [shown, setShown] = useState(lastPage);
+  const [veil, setVeil] = useState<Veil>("melting");
+  const waiting = shown !== lastPage;
+  // The page on screen follows `shown`, not the address: a new page is only mounted once the frost covers it.
+  const Page = PAGES[shown] ?? Dashboard;
+  useEffect(() => {
+    if (!waiting) return;
+    if (reduce) {
+      window.scrollTo({ top: 0 });
+      setShown(lastPage);
+    } else setVeil("covering");
+  }, [waiting, lastPage, reduce]);
+  const onVeilEnd = (event: AnimationEvent<HTMLDivElement>) => {
+    if (veil !== "covering" || !event.animationName.startsWith("veil-in")) return;
+    window.scrollTo({ top: 0 });
+    setShown(lastPage);
+    setVeil("melting");
+  };
+
+  // ⌘K opens the palette from anywhere; 1–9 jump straight to a module when not typing.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -186,22 +212,14 @@ export function App() {
         </div>
       </header>
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={lastPage}
-          className="page"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1, transition: { duration: 0.5 } }}
-          exit={{ opacity: 0, y: -10, transition: { duration: 0.2, ease: "easeIn" } }}
-        >
-          <ErrorBoundary key={lastPage}>
-            <Page />
-          </ErrorBoundary>
-        </motion.div>
-      </AnimatePresence>
+      <div className="page" key={shown}>
+        <ErrorBoundary key={shown}>
+          <Page />
+        </ErrorBoundary>
+      </div>
 
-      {/* each new page is uncovered from the top by a receding sheet of frost */}
-      <motion.div key={`veil-${lastPage}`} className="veil" aria-hidden="true" initial={{ scaleY: 1 }} animate={{ scaleY: 0 }} transition={{ duration: 1.3, ease: [0.22, 1, 0.36, 1] }} />
+      {/* one element for both moves: its class says which way the frost goes */}
+      <div className={`veil ${veil}`} aria-hidden="true" onAnimationEnd={onVeilEnd} />
 
       <StatusDock />
       <CommandPalette open={palette} onClose={() => setPalette(false)} />

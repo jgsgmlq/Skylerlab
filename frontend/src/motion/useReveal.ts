@@ -55,8 +55,10 @@ export function useReveal(scope: RefObject<HTMLElement | null>, deps: unknown[] 
         ScrollTrigger.batch(once, {
           start: "top 88%",
           once: true,
+          // A reader who jumps to the foot of a page (End, the scrollbar) passes everything that waits at once.
+          // The stagger then has to shrink with the batch, or the last of forty items waits four seconds for its turn.
           onEnter: (batch) =>
-            gsap.to(batch, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.5, ease: "power3.out", stagger: 0.1, overwrite: true, clearProps: "filter" }),
+            gsap.to(batch, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.5, ease: "power3.out", stagger: Math.min(0.1, 0.6 / Math.max(batch.length, 1)), overwrite: true, clearProps: "filter" }),
         });
       }
     }, root);

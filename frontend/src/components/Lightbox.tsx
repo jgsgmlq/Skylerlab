@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useLockScroll } from "../motion/useGlare";
+import { EASE } from "../motion/tokens";
 import { Icon, IconButton } from "./ui";
 
 /** Something in a text that is worth a closer look: a picture, or a diagram rendered from code. */
@@ -121,7 +122,7 @@ export function Lightbox({ figures, index, onIndex, onClose }: { figures: Figure
           initial={{ opacity: 0, scale: 0.965 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.35, ease: EASE }}
           onClick={(event) => {
             if (event.target === event.currentTarget) onClose();
           }}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { finePointer } from "../lib/gsap";
+import { EASE } from "../motion/tokens";
 import { useApp } from "../store";
 import type { ActiveRun } from "../types";
 import { Icon } from "./ui";
@@ -77,7 +78,7 @@ export function StatusDock() {
       onMouseLeave={() => finePointer() && setOpen(false)}
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.8, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ delay: 1.4, duration: 0.8, ease: EASE }}
     >
       <div className="dock-bar">
         <Pulse state={state} />

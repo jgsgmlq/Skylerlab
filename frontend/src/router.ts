@@ -42,7 +42,9 @@ export function useRoute(): Route {
       else if (fromOverlay && !toOverlay) {
         if (overlayScroll !== null) window.scrollTo({ top: overlayScroll });
         overlayScroll = null;
-      } else if (!fromOverlay && previous.path !== next.path) window.scrollTo({ top: 0 });
+      }
+      // A change of page is not scrolled here: App swaps the page under cover and scrolls it then. Scrolling
+      // now would jump the old page to its top while it is still in view.
       current.current = next;
       setRoute(next);
     };

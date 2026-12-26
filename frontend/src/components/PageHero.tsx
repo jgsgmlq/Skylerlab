@@ -1,11 +1,33 @@
 import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
+import { motion, useReducedMotion, type HTMLMotionProps, type TargetAndTransition } from "motion/react";
 import { finePointer, gsap, prefersReducedMotion } from "../lib/gsap";
-import { Magnetic, SplitChars, displayEm } from "./Layout";
+import { DUR, EASE } from "../motion/tokens";
+import { Magnetic, SerifLine, SplitChars, displayEm } from "./Layout";
 import { Scene, type SceneKind } from "./Scene";
+
+type Entrance = Pick<HTMLMotionProps<"div">, "initial" | "animate" | "transition">;
+
+/**
+ * When each part of an opening comes in, in seconds after the page is mounted. The frost over a new page takes
+ * about half a second to clear the title, so the title waits for it and the rest follow in reading order.
+ */
+const ORDER = { kicker: 0.4, title: 0.5, subtitle: 1.0, line: 1.15, action: 1.3, side: 1.3, cue: 1.9 };
+
+/** An entrance for one part of the opening. Nothing moves when the system asks for less motion. */
+function entrance(reduce: boolean | null, delay: number, from: TargetAndTransition, to: TargetAndTransition, duration: number = DUR.enter): Entrance {
+  if (reduce) return { initial: false };
+  return { initial: from, animate: to, transition: { duration, delay, ease: EASE } };
+}
+const fade = (reduce: boolean | null, delay: number) => entrance(reduce, delay, { opacity: 0 }, { opacity: 1 });
+const rise = (reduce: boolean | null, delay: number, distance = 22, blur = "8px") =>
+  entrance(reduce, delay, { opacity: 0, y: distance, filter: `blur(${blur})` }, { opacity: 1, y: 0, filter: "blur(0px)" }, 1.15);
+/** Left to right, as if written. */
+const wipe = (reduce: boolean | null, delay: number) => entrance(reduce, delay, { opacity: 0, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0)" }, 1);
 
 /**
  * The opening of a module: a full-bleed scene, the title, one sentence and one thing to do.
- * Leaving it is a depth move: the scene lags behind while the title lifts, sharpens away and tips back.
+ * The parts come in one after another, in reading order. Leaving it is a depth move: the scene lags behind while
+ * the title lifts, sharpens away and tips back.
  *
  * A scene that answers the pointer (`sky`) reports it through `onSceneHover` and `onScenePick`; `overlay`
  * is drawn over the stage for the page to name what the pointer is on.
@@ -46,6 +68,7 @@ export function PageHero({
   onScenePick?: (index: number) => void;
 }) {
   const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
   // the title is sized from its own width (in em) so it sits on one line in every window
   const titleEm = useMemo(() => displayEm(title).toFixed(2), [title]);
 
@@ -86,25 +109,42 @@ export function PageHero({
           <Scene kind={scene} data={sceneData} onHover={onSceneHover} onPick={onScenePick} />
         </div>
         <div className="phero-shade" aria-hidden="true" />
-        <span className="phero-side mono" aria-hidden="true">
-          {index} / {en}
+        {/* the scene's exit fades these wrappers; what is inside them has its own entrance */}
+        <span className="phero-side" aria-hidden="true">
+          <motion.span className="phero-side-in mono" {...fade(reduce, ORDER.side)}>
+            {index} / {en}
+          </motion.span>
         </span>
         <div className="phero-body">
-          {kicker && <div className="phero-kicker mono">{kicker}</div>}
+          {kicker && (
+            <motion.div className="phero-kicker mono" {...wipe(reduce, ORDER.kicker)}>
+              {kicker}
+            </motion.div>
+          )}
           <h1 className="phero-title display" style={{ "--title-em": titleEm } as CSSProperties}>
-            <SplitChars text={title} delay={0.55} />
+            <SplitChars text={title} delay={ORDER.title} gather />
           </h1>
-          {subtitle && <span className="phero-en display">{subtitle}</span>}
-          {line && <p className="phero-line display">{line}</p>}
+          {subtitle && (
+            <span className="phero-en serif">
+              <SerifLine text={subtitle} delay={ORDER.subtitle} />
+            </span>
+          )}
+          {line && (
+            <motion.p className="phero-line" {...rise(reduce, ORDER.line)}>
+              {line}
+            </motion.p>
+          )}
           {action && (
-            <div className="phero-action">
+            <motion.div className="phero-action" {...rise(reduce, ORDER.action, 18, "6px")}>
               <Magnetic>{action}</Magnetic>
-            </div>
+            </motion.div>
           )}
         </div>
-        <div className="phero-cue mono" aria-hidden="true">
-          <i />
-          <span>滚动</span>
+        <div className="phero-cue" aria-hidden="true">
+          <motion.div className="phero-cue-in mono" {...fade(reduce, ORDER.cue)}>
+            <i />
+            <span>滚动</span>
+          </motion.div>
         </div>
         {overlay}
       </div>

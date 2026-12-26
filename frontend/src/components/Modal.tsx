@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useLockScroll } from "../motion/useGlare";
+import { SPRING } from "../motion/tokens";
 import { IconButton } from "./ui";
 
 /**
@@ -33,7 +34,7 @@ export function Modal({ open, onClose, label, children, className }: { open: boo
             initial={{ opacity: 0, y: 30, scale: 0.97, filter: "blur(10px)" }}
             animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: 18, scale: 0.98, filter: "blur(6px)" }}
-            transition={{ type: "spring", stiffness: 360, damping: 32 }}
+            transition={SPRING.sheet}
           >
             <IconButton icon="close" label="关闭（Esc）" className="modal-close" onClick={onClose} />
             {children}

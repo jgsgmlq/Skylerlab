@@ -6,6 +6,7 @@ import { FIGURES } from "../components/Stardust";
 import { PageHero } from "../components/PageHero";
 import { Badge, Btn, Field, Panel, Spinner, Switch, TagsInput } from "../components/ui";
 import { relative } from "../format";
+import { EASE } from "../motion/tokens";
 import { useReveal } from "../motion/useReveal";
 import { navigate } from "../router";
 import { useApp } from "../store";
@@ -101,7 +102,7 @@ export function Preferences() {
 
   const hero = (
     <PageHero
-      index="08"
+      index="09"
       en="Preferences"
       title="偏好设置"
       subtitle="Preferences"
@@ -468,7 +469,7 @@ ZHIPU_SEARCH_API_KEY=...
                           initial={{ scaleX: 0 }}
                           whileInView={{ scaleX: 1 }}
                           viewport={{ once: true, margin: "-40px" }}
-                          transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
+                          transition={{ duration: 1, ease: EASE }}
                           style={{ width: `${Math.min(Math.abs(row.score) * 6, 100)}%`, background: row.score >= 0 ? "var(--tech)" : "var(--danger)" }}
                         />
                       </span>

@@ -2,7 +2,7 @@
 
 /* ───── opening ───── */
 .phero {
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease: var(--ease-soft);
   position: relative;
   overflow: hidden;
 }
@@ -57,6 +57,9 @@
   letter-spacing: 0.34em;
   color: var(--text-3);
 }
+.phero-side-in {
+  display: block;
+}
 .phero-body {
   position: relative;
   z-index: 2;
@@ -74,11 +77,20 @@
 .phero-kicker {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px 14px;
   margin-bottom: clamp(18px, 3vh, 30px);
-  font-size: 11.5px;
+  font-size: var(--text-2xs);
   letter-spacing: 0.14em;
   color: var(--text-3);
+}
+/* a short glacier rule leads the words in */
+.phero-kicker::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 1px;
+  background: var(--glacier);
 }
 /* the pieces of the kicker break between themselves, never inside one of them */
 .phero-kicker > span {
@@ -92,35 +104,37 @@
    in every window; a title too long for that wraps evenly instead of leaving one character alone. */
 .phero-title {
   font-size: max(40px, min(clamp(56px, 11vw, 176px), (100vw - var(--gutter) * 2) / (var(--title-em, 4) + 0.12), (var(--wrap) - var(--gutter) * 2) / (var(--title-em, 4) + 0.12)));
-  line-height: 0.94;
-  letter-spacing: -0.035em;
+  font-weight: var(--w-hero);
+  line-height: 1.04;
+  letter-spacing: var(--tracking-hero);
 }
+/* the English name in the serif face, italic: the signature under the title */
 .phero-en {
   display: block;
-  margin-top: clamp(10px, 1.6vh, 18px);
-  font-style: italic;
-  font-weight: 400;
-  font-size: clamp(22px, 2.8vw, 42px);
-  line-height: 1.1;
-  letter-spacing: 0.01em;
+  margin-top: clamp(6px, 1.2vh, 14px);
+  font-size: clamp(30px, 3.6vw, 56px);
+  line-height: 1.08;
   color: var(--glacier);
 }
 .phero-line {
   max-width: 34em;
   margin-top: clamp(22px, 3.6vh, 38px);
-  font-style: italic;
-  font-weight: 500;
-  font-size: clamp(19px, 2.2vw, 29px);
-  line-height: 1.5;
-  letter-spacing: 0;
+  font-size: clamp(19px, 2.1vw, 27px);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
   color: var(--text-2);
   text-wrap: balance;
 }
+/* a number inside the sentence stands in the serif face, a size up */
 .phero-line .num {
-  font-style: normal;
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 1.24em;
+  line-height: 1;
   color: var(--glacier);
   font-variant-numeric: lining-nums;
+  letter-spacing: 0;
 }
 .phero-action {
   margin-top: clamp(28px, 4.6vh, 46px);
@@ -131,6 +145,8 @@
   left: 50%;
   bottom: 22px;
   translate: -50% 0;
+}
+.phero-cue-in {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -203,7 +219,7 @@
   width: 1px;
   height: 14px;
   background: var(--glacier);
-  animation: cue-drop 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  animation: cue-drop 2.2s var(--ease-soft) infinite;
 }
 
 /* ───── radar / research work split ───── */

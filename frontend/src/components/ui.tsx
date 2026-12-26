@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { AnimatePresence, motion, type HTMLMotionProps } from "motion/react";
 import { labels } from "../format";
+import { SPRING } from "../motion/tokens";
 import { useApp } from "../store";
 
 const PATHS: Record<string, ReactNode> = {
@@ -108,12 +109,10 @@ type BtnProps = HTMLMotionProps<"button"> & {
   block?: boolean;
 };
 
-const SPRING = { type: "spring", stiffness: 520, damping: 34 } as const;
-
 export function Btn({ variant = "default", size = "default", icon, on, block, className, children, ...rest }: BtnProps) {
   const classes = ["btn", variant !== "default" && variant, size !== "default" && size, on && "on", block && "block", className].filter(Boolean).join(" ");
   return (
-    <motion.button type="button" className={classes} whileTap={{ scale: 0.97 }} transition={SPRING} {...rest}>
+    <motion.button type="button" className={classes} whileTap={{ scale: 0.97 }} transition={SPRING.tap} {...rest}>
       {icon && <Icon name={icon} />}
       {children as ReactNode}
     </motion.button>
@@ -128,7 +127,7 @@ export function IconButton({ icon, label, on, className, ...rest }: { icon: stri
       title={label}
       aria-label={label}
       whileTap={{ scale: 0.9 }}
-      transition={SPRING}
+      transition={SPRING.tap}
       {...rest}
     >
       <Icon name={icon} />
@@ -259,7 +258,7 @@ export function Segmented<T extends string | number>({ value, options, onChange 
         const active = option.value === value;
         return (
           <button key={option.value} type="button" role="tab" aria-selected={active} title={option.title} className={active ? "active" : ""} onClick={() => onChange(option.value)}>
-            {active && <motion.span className="seg-ind" layoutId={id} transition={SPRING} />}
+            {active && <motion.span className="seg-ind" layoutId={id} transition={SPRING.glide} />}
             <span className="seg-label">{option.label}</span>
           </button>
         );
@@ -280,7 +279,7 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
               {option.label}
               {option.count !== undefined && <span className="muted"> {option.count}</span>}
             </span>
-            {active && <motion.span className="tab-ind" layoutId={id} transition={SPRING} />}
+            {active && <motion.span className="tab-ind" layoutId={id} transition={SPRING.glide} />}
           </button>
         );
       })}
@@ -339,7 +338,7 @@ export function Toasts() {
             initial={{ opacity: 0, y: 28, filter: "blur(8px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: 10, scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 440, damping: 32 }}
+            transition={SPRING.pop}
           >
             <i className="toast-bar" />
             {toast.message}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ItemList } from "../components/ItemCard";
-import { IndexNav, Interlude, Numeral, SectionHead } from "../components/Layout";
+import { IndexNav, Interlude, Numeral, RollingNumeral, SectionHead } from "../components/Layout";
 import { FIGURES } from "../components/Stardust";
 import { LeadActions, QuestionActions } from "../components/Leads";
 import { PageHero } from "../components/PageHero";
@@ -132,7 +132,7 @@ export function Dashboard() {
         <span className="sky-tip-meta mono">
           {labels.source[hoveredItem.source_type] ?? hoveredItem.source_type} · {relative(hoveredItem.published_at) || "发布时间未知"}
         </span>
-        <span className="sky-tip-title display">{hoveredItem.title}</span>
+        <span className="sky-tip-title">{hoveredItem.title}</span>
         <span className="sky-tip-hint mono">点击打开</span>
       </div>
     ) : null;
@@ -271,7 +271,7 @@ export function Dashboard() {
               {stats.map((stat) => (
                 <div className="stat" key={stat.label} data-reveal="rise">
                   <span className="stat-label mono">{stat.label}</span>
-                  <Numeral value={stat.value} className="stat-value display" />
+                  <RollingNumeral value={stat.value} className="stat-value" />
                   <span className="stat-note mono">{stat.note}</span>
                 </div>
               ))}
@@ -363,7 +363,7 @@ export function Dashboard() {
               </div>
             </section>
 
-            <section className="sec stagger">
+            <section className="sec">
               <div className="grid12">
                 <div className="col-6">
                   <SectionHead idx="03" title="AI 发现的研究方向" hint="扫描和分析中提出的建议，由你决定是否跟进" />

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { truncate } from "../format";
+import { SPRING } from "../motion/tokens";
 import { useApp } from "../store";
 import type { Item } from "../types";
 import { Empty } from "./ui";
@@ -49,7 +50,7 @@ export function SignificanceMap({ items }: { items: Item[] }) {
             aria-label={item.title}
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 300, damping: 18, delay: 0.25 + Math.min(index, 30) * 0.03 }}
+            transition={{ ...SPRING.bounce, delay: 0.25 + Math.min(index, 30) * 0.03 }}
             onClick={() => openItem(item.id)}
             onMouseMove={(event) => {
               const rect = event.currentTarget.closest(".map")?.getBoundingClientRect();

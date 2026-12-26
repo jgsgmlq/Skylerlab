@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLockScroll } from "../motion/useGlare";
+import { SPRING } from "../motion/tokens";
 import { NAV } from "../nav";
 import { navigate } from "../router";
 import { useApp } from "../store";
@@ -132,7 +133,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             initial={{ opacity: 0, y: 18, scale: 0.97, filter: "blur(10px)" }}
             animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: 10, scale: 0.98, filter: "blur(6px)" }}
-            transition={{ type: "spring", stiffness: 420, damping: 34 }}
+            transition={SPRING.sheet}
           >
             <div className="palette-input">
               <Icon name="search" />
@@ -181,7 +182,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                       onClick={() => choose(command)}
                       onMouseMove={() => active !== index && setActive(index)}
                     >
-                      {selected && <motion.span className="pal-cursor" layoutId="pal-cursor" transition={{ type: "spring", stiffness: 560, damping: 40 }} />}
+                      {selected && <motion.span className="pal-cursor" layoutId="pal-cursor" transition={SPRING.glide} />}
                       <span className="pal-idx mono">{command.key ?? "↵"}</span>
                       <Icon name={command.icon} />
                       <span className="pal-label">{highlight(command.label, query.trim())}</span>
@@ -199,7 +200,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             <div className="palette-foot mono">
               <span>↑↓ 选择</span>
               <span>↵ 打开</span>
-              <span>1–8 直达模块</span>
+              <span>1–9 直达模块</span>
             </div>
           </motion.div>
         </div>
