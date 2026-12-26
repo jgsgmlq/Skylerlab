@@ -11,8 +11,12 @@ const revealed = new WeakSet<Element>();
  *   data-reveal="scrub"    the same, and it also sharpens from a blur as it rises
  *
  * Whatever is already on screen when the scope mounts resolves on a timer instead.
+ *
+ * `scroller` is for a sheet that scrolls inside itself (ReadingLayer): the viewport lines are then lines of
+ * that element, not of the window. With `quiet` what is on screen at mount is left as it is: the sheet
+ * brings its content in as a whole.
  */
-export function useReveal(scope: RefObject<HTMLElement | null>, deps: unknown[] = []) {
+export function useReveal(scope: RefObject<HTMLElement | null>, deps: unknown[] = [], { scroller, quiet }: { scroller?: RefObject<HTMLElement | null>; quiet?: boolean } = {}) {
   // Before first paint: an element on screen at mount must never be seen resolved and then hidden again.
   useLayoutEffect(() => {
     const root = scope.current;
@@ -20,19 +24,21 @@ export function useReveal(scope: RefObject<HTMLElement | null>, deps: unknown[] 
     const items = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal]")).filter((el) => !revealed.has(el));
     if (!items.length || prefersReducedMotion()) return;
     items.forEach((el) => revealed.add(el));
+    const box = scroller?.current ?? null;
 
     const ctx = gsap.context(() => {
-      const view = window.innerHeight;
+      const view = box ? box.clientHeight : window.innerHeight;
+      const edge = box ? box.getBoundingClientRect().top : 0;
       const now: HTMLElement[] = [];
       const tied: HTMLElement[] = [];
       const once: HTMLElement[] = [];
       for (const el of items) {
-        if (el.getBoundingClientRect().top < view * 0.96) now.push(el);
+        if (el.getBoundingClientRect().top - edge < view * 0.96) now.push(el);
         else if (el.dataset.reveal === "scrub" || el.dataset.reveal === "rise") tied.push(el);
         else once.push(el);
       }
 
-      if (now.length) {
+      if (now.length && !quiet) {
         gsap.fromTo(
           now,
           { autoAlpha: 0, y: 36, filter: "blur(12px)" },
@@ -40,9 +46,20 @@ export function useReveal(scope: RefObject<HTMLElement | null>, deps: unknown[] 
         );
       }
 
+      // Where an element sits in what the sheet scrolls, so its lines end where the sheet's scrolling does:
+      // the last part of a text still finishes revealing.
+      const depth = (el: HTMLElement) => el.getBoundingClientRect().top - (box?.getBoundingClientRect().top ?? 0) + (box?.scrollTop ?? 0);
+      const lines = (el: HTMLElement) =>
+        box
+          ? {
+              start: () => depth(el) - box.clientHeight * 0.96,
+              end: () => Math.max(depth(el) - box.clientHeight * 0.96 + 1, Math.min(depth(el) - box.clientHeight * 0.56, box.scrollHeight - box.clientHeight)),
+            }
+          : revealRange(el, 0.96, 0.56);
+
       for (const el of tied) {
         const blur = el.dataset.reveal === "scrub";
-        const trigger = { trigger: el, ...revealRange(el, 0.96, 0.56), scrub: 0.8, invalidateOnRefresh: true };
+        const trigger = { trigger: el, scroller: box ?? window, ...lines(el), scrub: 0.8, invalidateOnRefresh: true };
         if (blur) {
           gsap.fromTo(el, { autoAlpha: 0, y: 80, filter: "blur(18px)" }, { autoAlpha: 1, y: 0, filter: "blur(0px)", ease: "none", scrollTrigger: trigger });
         } else {
@@ -53,6 +70,7 @@ export function useReveal(scope: RefObject<HTMLElement | null>, deps: unknown[] 
       if (once.length) {
         gsap.set(once, { autoAlpha: 0, y: 64, filter: "blur(14px)" });
         ScrollTrigger.batch(once, {
+          scroller: box ?? window,
           start: "top 88%",
           once: true,
           // A reader who jumps to the foot of a page (End, the scrollbar) passes everything that waits at once.

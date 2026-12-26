@@ -629,6 +629,26 @@ ol {
   }
 }
 
+/* ───── change of theme ───── */
+/* The new theme opens as a circle from the switch that asked for it (motion/theme.ts). Left to itself the
+   browser cross-fades the two, and the page looks grey for a moment. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: theme-in var(--t-slow) var(--ease-io) both;
+}
+@keyframes theme-in {
+  from {
+    clip-path: circle(0 at var(--vt-x, 100vw) var(--vt-y, 100vh));
+  }
+  to {
+    clip-path: circle(150vmax at var(--vt-x, 100vw) var(--vt-y, 100vh));
+  }
+}
+
 /* ───── keyframes ───── */
 @keyframes spin {
   to {

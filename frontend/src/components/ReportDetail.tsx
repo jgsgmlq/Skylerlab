@@ -137,7 +137,7 @@ export function ReportDetail({ runId, onClose }: { runId: string; onClose: () =>
                 <Panel title="可信度" hint="系统根据引用自动统计">
                   <div className="stack" style={{ gap: 10 }}>
                     <div className="cred">
-                      <span className="display cred-num">{result.validation.cited}</span>
+                      <span className="cred-num">{result.validation.cited}</span>
                       <span className="mono">条资料被引用</span>
                     </div>
                     <div className="row wrap" style={{ gap: 6 }}>

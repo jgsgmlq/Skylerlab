@@ -261,6 +261,7 @@ export function Knowledge() {
           ) : undefined
         }
         scene="roots"
+        sceneData={{ canopy: true }}
       />
 
       <div className="page-inner">

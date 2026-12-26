@@ -183,7 +183,10 @@ const radar: Factory = () => {
   };
 };
 
-const roots: Factory = () => {
+const roots: Factory = (data) => {
+  // `data: { canopy: true }` is the knowledge tree: a few trunks close together that branch more often and
+  // deeper, and every branch that has finished ends in a small ring, a card of the tree.
+  const canopy = Boolean((data as { canopy?: boolean } | undefined)?.canopy);
   interface Filament {
     pts: { x: number; y: number }[];
     born: number;
@@ -198,23 +201,23 @@ const roots: Factory = () => {
     const children: Filament[] = [];
     const steps = 50 + Math.floor(rnd() * 60);
     for (let i = 0; i < steps; i++) {
-      dir += (rnd() - 0.5) * 0.5;
-      dir += (-Math.PI / 2 - dir) * 0.06; // wander, but keep reaching upward
+      dir += (rnd() - 0.5) * (canopy ? 0.62 : 0.5);
+      dir += (-Math.PI / 2 - dir) * (canopy ? 0.045 : 0.06); // wander, but keep reaching upward
       x += Math.cos(dir) * 7;
       y += Math.sin(dir) * 7;
       pts.push({ x, y });
-      if (depth < 3 && i > 10 && rnd() < 0.035) children.push(...grow(x, y, dir + (rnd() < 0.5 ? -0.9 : 0.9), born + i / SPEED, depth + 1, rnd));
+      if (depth < (canopy ? 4 : 3) && i > 10 && rnd() < (canopy ? 0.06 : 0.035)) children.push(...grow(x, y, dir + (rnd() < 0.5 ? -0.9 : 0.9), born + i / SPEED, depth + 1, rnd));
     }
     return [{ pts, born, depth }, ...children];
   }
 
   return {
     resize(f) {
-      const rnd = rng(5);
+      const rnd = rng(canopy ? 8 : 5);
       filaments = [];
-      for (let seed = 0; seed < 11; seed++) {
-        const x = f.w * (0.08 + rnd() * 0.84);
-        filaments.push(...grow(x, f.h + 6, -Math.PI / 2 + (rnd() - 0.5) * 0.7, seed * 1.1, 0, rnd));
+      for (let seed = 0; seed < (canopy ? 4 : 11); seed++) {
+        const x = canopy ? f.w * (0.6 + rnd() * 0.1) : f.w * (0.08 + rnd() * 0.84);
+        filaments.push(...grow(x, f.h + 6, -Math.PI / 2 + (rnd() - 0.5) * (canopy ? 0.5 : 0.7), seed * (canopy ? 2.2 : 1.1), 0, rnd));
       }
     },
     draw(f) {
@@ -246,6 +249,13 @@ const roots: Factory = () => {
         g.beginPath();
         g.arc(tip.x, tip.y, 1.8, 0, TWO);
         g.fill();
+        if (canopy && count === filament.pts.length) {
+          g.lineWidth = 1;
+          g.strokeStyle = `rgba(${filament.depth % 2 ? c.ice : c.aurora}, ${(0.55 * fade).toFixed(3)})`;
+          g.beginPath();
+          g.arc(tip.x, tip.y, 3 + filament.depth * 0.9, 0, TWO);
+          g.stroke();
+        }
       }
     },
   };

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLockScroll } from "../motion/useGlare";
+import { switchTheme } from "../motion/theme";
 import { SPRING } from "../motion/tokens";
 import { NAV } from "../nav";
 import { navigate } from "../router";
@@ -88,7 +89,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         hint: theme === "dark" ? "雪原" : "峡湾夜",
         icon: theme === "dark" ? "sun" : "moon",
         keywords: "theme 亮 暗 light dark",
-        run: () => setTheme(theme === "dark" ? "light" : "dark"),
+        run: () => switchTheme(() => setTheme(theme === "dark" ? "light" : "dark")),
       },
     ];
     if (status?.demo_mode) {
@@ -179,6 +180,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                       aria-selected={selected}
                       data-active={selected ? "true" : undefined}
                       className="pal-item"
+                      style={{ "--i": index } as CSSProperties}
                       onClick={() => choose(command)}
                       onMouseMove={() => active !== index && setActive(index)}
                     >

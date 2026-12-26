@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { finePointer } from "../lib/gsap";
+import { switchTheme } from "../motion/theme";
 import { EASE } from "../motion/tokens";
 import { useApp } from "../store";
 import type { ActiveRun } from "../types";
@@ -86,7 +87,14 @@ export function StatusDock() {
           <span className="dock-state mono">{STATE_LABEL[state]}</span>
           <span className={`dock-summary mono ${statusError ? "danger" : demo ? "warn" : !status ? "" : "live"}`}>{summary}</span>
         </button>
-        <button type="button" className="dock-btn" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "切换到浅色主题" : "切换到深色主题"} title={theme === "dark" ? "浅色主题" : "深色主题"}>
+        <button
+          type="button"
+          className="dock-btn"
+          onClick={(event) => {
+            // the new theme opens from the middle of the switch, also when it is pressed from the keyboard
+            const rect = event.currentTarget.getBoundingClientRect();
+            switchTheme(() => setTheme(theme === "dark" ? "light" : "dark"), { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+          }} aria-label={theme === "dark" ? "切换到浅色主题" : "切换到深色主题"} title={theme === "dark" ? "浅色主题" : "深色主题"}>
           <Icon name={theme === "dark" ? "sun" : "moon"} />
         </button>
       </div>

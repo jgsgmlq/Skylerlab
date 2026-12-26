@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { createPortal } from "react-dom";
 import { animate, motion, useMotionValue, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
 import { takeOrigin } from "../motion/origin";
+import { useReveal } from "../motion/useReveal";
 import { EASE, EASE_IN, EASE_IO, SPRING } from "../motion/tokens";
 import { useLockScroll } from "../motion/useGlare";
 import { IconButton, Segmented } from "./ui";
@@ -178,6 +179,9 @@ export function ReadingLayer({
   useEffect(() => {
     if (body.current) body.current.scrollTop = 0;
   }, [resetKey]);
+
+  // What is marked for a reveal inside the sheet reveals as the sheet is read: its body is the viewport.
+  useReveal(body, [resetKey], { scroller: body, quiet: true });
 
   const [mode, setMode] = useState<TitleMode>(readTitleMode);
   useEffect(() => {
