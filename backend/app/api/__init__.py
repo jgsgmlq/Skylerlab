@@ -1,0 +1,62 @@
+"""HTTP layer: shared dependencies, error mapping and the aggregated ``/api`` router."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Iterator
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
+
+from app import __version__
+from app.llm import LLMError
+
+logger = logging.getLogger(__name__)
+
+
+def get_services(request: Request) -> Any:
+    return request.app.state.services
+
+
+def get_session(request: Request) -> Iterator[Session]:
+    """One session per request, committed on success and rolled back on any exception."""
+    session = request.app.state.services.db.session()
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
+def install_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(LookupError)
+    async def _not_found(_request: Request, exc: LookupError) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(ValueError)
+    async def _bad_request(_request: Request, exc: ValueError) -> JSONResponse:
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+    @app.exception_handler(LLMError)
+    async def _model_unavailable(_request: Request, exc: LLMError) -> JSONResponse:
+        return JSONResponse(status_code=502, content={"detail": f"模型调用失败：{exc}"})
+
+
+def build_api_router() -> Any:
+    from fastapi import APIRouter
+
+    from app.api import dashboard, items, kb, preferences, radar, research, slides, system
+
+    api = APIRouter(prefix="/api")
+    for module in (system, dashboard, radar, research, slides, items, kb, preferences):
+        for router in getattr(module, "routers", []):
+            api.include_router(router)
+    return api
+
+
+__all__ = ["__version__", "build_api_router", "get_services", "get_session", "install_error_handlers", "logger"]

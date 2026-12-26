@@ -1,0 +1,627 @@
+/*
+ * 知识树, the card and the case. The tree is an outline read downwards from its two roots: a node stands above what
+ * hangs under it as their heading, children sit indented behind a guide line, and a folded node lists its children.
+ */
+
+.k-panel {
+  padding: 22px 22px 20px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.k-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+.k-node {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.k-self {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  min-width: 0;
+  min-height: 34px;
+}
+/* the two roots: a heading, not a pill */
+.k-root {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 4px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.3;
+  color: var(--glacier-strong);
+}
+/* A pill gives way when the column is narrow: a long name breaks onto another line instead of leaving the panel. */
+.k-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 7px 13px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: border-color 0.25s, background 0.25s, color 0.25s;
+}
+.k-pill:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+.k-pill.k-branch {
+  padding: 7px 10px;
+  border-color: transparent;
+  background: transparent;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.k-pill.k-branch:hover {
+  border-color: transparent;
+  background: var(--surface-2);
+}
+.k-pill.k-card {
+  border-color: transparent;
+  background: var(--surface-2);
+  font-weight: 500;
+}
+/* a practice case: a leaf of the tree, drawn lighter than a card */
+.k-pill.k-case {
+  border-color: var(--line-strong);
+  border-style: dashed;
+  background: transparent;
+}
+.k-pill.k-case::after {
+  content: "案例";
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+/* a card the machine made that the reader has not opened yet */
+.k-pill.k-fresh {
+  border-color: var(--glacier);
+  color: var(--glacier-strong);
+}
+.k-pill.k-fresh::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--glacier);
+}
+.k-pill.k-fresh::after {
+  content: "新增";
+  font-size: 11px;
+  font-weight: 400;
+}
+.k-pill.k-starred::after {
+  content: "★";
+  font-size: 11px;
+  color: var(--pop);
+}
+.k-count {
+  font-size: 11px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.k-toggle {
+  padding: 8px 6px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.k-toggle:hover {
+  color: var(--text);
+}
+.k-hint {
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+/* adding a node under a branch: shown when the branch is rested on, or reached by keyboard */
+.k-plus {
+  width: 22px;
+  height: 22px;
+  margin-left: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--text-3);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.25s, background 0.25s, color 0.25s;
+}
+.k-self:hover .k-plus,
+.k-plus:focus-visible {
+  opacity: 1;
+}
+.k-plus:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.k-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 8px 11px;
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
+/* what a folded node holds, so that it reads as the sum of its children */
+.k-sum {
+  display: -webkit-box;
+  margin: 0 0 7px 13px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+.k-form-row {
+  align-items: flex-start;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.k-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(440px, 100%);
+}
+.k-none {
+  margin: 0;
+}
+/* what fell short of the thresholds and is out of the tree, said once under the tree */
+.k-retired {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  text-wrap: pretty;
+}
+.k-retired a {
+  color: var(--glacier-strong);
+}
+
+/* what the machine proposes, one line each, above the tree: nothing moves until 应用 */
+.k-proposals {
+  margin-bottom: 26px;
+}
+.k-proposals .panel-body {
+  padding: 4px 22px 10px;
+}
+.k-proposal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.k-proposal {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.k-proposal:first-child {
+  border-top: 0;
+}
+.k-proposal-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.k-proposal-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+.k-proposal-where {
+  font-size: 12px;
+}
+.k-proposal-why {
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.k-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--line);
+}
+.k-groups strong {
+  font-weight: 500;
+  color: var(--text);
+}
+.k-groups div:last-child {
+  margin-top: 1px;
+}
+.k-proposal-actions {
+  flex: none;
+  gap: 8px;
+}
+
+/* the cases beside the tree */
+.k-cases-panel .panel-body {
+  padding: 16px 20px 18px;
+}
+.k-cases {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.k-more {
+  margin: 12px 0 0;
+}
+.k-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.k-link:last-child {
+  border-bottom: 0;
+}
+.k-link-title {
+  font-size: 14.5px;
+  line-height: 1.5;
+  transition: color 0.25s;
+}
+.k-link:hover .k-link-title {
+  color: var(--glacier-strong);
+}
+.k-link-meta {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+/* a card and a case */
+.k-sheet {
+  max-width: 860px;
+}
+.k-lead {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.8;
+  color: var(--text-2);
+}
+.k-sec-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.k-sec-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}
+.k-points {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.k-point {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+  transition: border-color 0.25s;
+}
+.k-point.starred {
+  padding-left: 13px;
+  border-left: 2px solid var(--glacier);
+}
+/* a statement a newer first-hand article showed to be 过时: dimmed, and never changed */
+.k-point.stale .k-point-text {
+  color: var(--text-3);
+}
+.k-stale {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+.badge.stale {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.k-keep {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: color 0.25s;
+}
+.k-keep:hover {
+  color: var(--text);
+}
+.k-point-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.8;
+}
+/* the star beside the statement, as it is on a case where there is nothing else under the line */
+.k-point-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.k-point-line .k-point-text {
+  flex: 1;
+  min-width: 0;
+}
+.k-point-line .icon-btn {
+  flex: none;
+  opacity: 0.55;
+}
+.k-point-line .icon-btn:hover,
+.k-point-line .icon-btn.on {
+  opacity: 1;
+}
+.k-point-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 6px;
+}
+.k-source {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: color 0.25s;
+}
+.k-source:hover {
+  color: var(--glacier-strong);
+}
+.k-quote {
+  font-size: 12px;
+  color: var(--text-3);
+}
+/* where a 成稿 writes a statement: the text and its section, then the reference the sentence cites */
+.k-doc {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.k-doc-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.25s;
+}
+.k-doc-link:hover {
+  color: var(--glacier-strong);
+}
+.k-cite {
+  overflow-wrap: anywhere;
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.25s;
+}
+.k-cite:hover {
+  color: var(--glacier-strong);
+}
+.k-quote summary {
+  list-style: none;
+  cursor: pointer;
+}
+.k-quote summary::-webkit-details-marker {
+  display: none;
+}
+.k-quote summary::before {
+  content: "▸ ";
+}
+.k-quote[open] summary::before {
+  content: "▾ ";
+}
+/* 「原文」 on a point: a link among grey meta text, so it is a colour and underlined */
+.k-original {
+  font-size: 12px;
+  color: var(--glacier);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--glacier) 45%, transparent);
+  text-underline-offset: 3px;
+  transition: color 0.25s;
+}
+.k-original:hover {
+  color: var(--glacier-strong);
+}
+.k-quote p {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  border-left: 2px solid var(--line);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+/* moving a point to another facet, or starring it: shown when its point is rested on or reached by keyboard */
+.k-point-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.k-point:hover .k-point-tools,
+.k-point:focus-within .k-point-tools {
+  opacity: 1;
+}
+.k-point-tools .select {
+  width: auto;
+  height: 26px;
+  padding: 0 24px 0 8px;
+  font-size: 11.5px;
+}
+.k-point-tools .icon-btn {
+  width: 26px;
+  height: 26px;
+}
+.k-new {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--glacier-strong);
+}
+
+/* a form inside a banner: the field stands on its own line, above the buttons */
+.sheet .banner {
+  flex-wrap: wrap;
+}
+.sheet .banner .input,
+.sheet .banner .select {
+  width: min(440px, 100%);
+  height: 36px;
+}
+.sheet .banner .segmented {
+  flex-wrap: wrap;
+}
+.sheet .banner .k-form {
+  flex: 1 1 14em;
+  width: auto;
+}
+
+@media (max-width: 560px) {
+  .k-children {
+    margin-left: 4px;
+    padding-left: 12px;
+  }
+}
+
+/* a 成稿 in the reading layer: the text by its sections, what was read from each under it */
+.k-doc-intro {
+  margin: 0;
+}
+.k-dsec,
+.k-dskip {
+  --level: 1;
+  padding-left: calc((var(--level) - 1) * 14px);
+}
+.k-dsec {
+  scroll-margin-top: 12px;
+  padding-top: 12px;
+  padding-bottom: 8px;
+  border-top: 1px solid var(--line);
+  transition: background 0.8s;
+}
+.k-dsec.lit {
+  background: var(--paper-2, rgba(127, 177, 204, 0.08));
+}
+.k-dsec-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.k-dnum {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.k-dtitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.k-dsec[data-level="1"] .k-dtitle,
+.k-dsec[data-level="2"] .k-dtitle {
+  font-size: 15.5px;
+}
+.k-dlines {
+  display: grid;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.k-dline {
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+.k-dline.stale {
+  border-left-color: var(--warn);
+}
+.k-dline.stale .k-dtext {
+  color: var(--text-3);
+}
+.k-dtext {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.75;
+}
+.k-dquote,
+.k-dskip {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.k-dskip {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+.k-dcases {
+  margin-top: 8px;
+}

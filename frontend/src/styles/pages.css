@@ -1,0 +1,390 @@
+/* Page-level compositions: the opening scene of each module, work splits, dashboard sections, responsive layout. */
+
+/* ───── opening ───── */
+.phero {
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+/* the stage fills the whole opening, so the scene and its shade reach the edges while the copy is centred in it */
+.phero-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 62svh;
+  perspective: 1400px;
+}
+.phero.tall .phero-stage {
+  min-height: 100svh;
+}
+/* The scene overfills the opening so it still covers it while GSAP lets it lag behind on the way out;
+   it dissolves at both edges instead of being cut off.
+   The cursor writes --px / --py and the scene drifts a few pixels the other way */
+.phero-scene {
+  position: absolute;
+  inset: -24% 0 0;
+  z-index: 0;
+  translate: calc(var(--px, 0) * -18px) calc(var(--py, 0) * -12px);
+  transition: translate 1.4s var(--ease);
+  will-change: transform;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 26%, #000 74%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 26%, #000 74%, transparent 100%);
+}
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* the page colour laid under the type so it sits on something quiet; it thins out to the right and is gone by the bottom edge */
+.phero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 78%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 30%, color-mix(in srgb, var(--bg) 18%, transparent) 58%, transparent 78%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+}
+.phero-side {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: calc((100vw - var(--wrap)) / 2 + 30px);
+  translate: 0 -50%;
+  writing-mode: vertical-rl;
+  font-size: 10.5px;
+  letter-spacing: 0.34em;
+  color: var(--text-3);
+}
+.phero-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: calc(var(--chrome-h) + 4vh) var(--gutter) 11vh;
+  transform-style: preserve-3d;
+  will-change: transform, filter, opacity;
+}
+.phero-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: clamp(18px, 3vh, 30px);
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  color: var(--text-3);
+}
+/* the pieces of the kicker break between themselves, never inside one of them */
+.phero-kicker > span {
+  white-space: nowrap;
+}
+.phero-kicker-dot {
+  margin-left: 10px;
+  font-style: normal;
+}
+/* Sized from its own width (PageHero measures the title and sets --title-em), so it sits on one line
+   in every window; a title too long for that wraps evenly instead of leaving one character alone. */
+.phero-title {
+  font-size: max(40px, min(clamp(56px, 11vw, 176px), (100vw - var(--gutter) * 2) / (var(--title-em, 4) + 0.12), (var(--wrap) - var(--gutter) * 2) / (var(--title-em, 4) + 0.12)));
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+}
+.phero-en {
+  display: block;
+  margin-top: clamp(10px, 1.6vh, 18px);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(22px, 2.8vw, 42px);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  color: var(--glacier);
+}
+.phero-line {
+  max-width: 34em;
+  margin-top: clamp(22px, 3.6vh, 38px);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(19px, 2.2vw, 29px);
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--text-2);
+  text-wrap: balance;
+}
+.phero-line .num {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--glacier);
+  font-variant-numeric: lining-nums;
+}
+.phero-action {
+  margin-top: clamp(28px, 4.6vh, 46px);
+}
+.phero-cue {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 22px;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  font-size: 10px;
+  letter-spacing: 0.42em;
+  color: var(--text-3);
+}
+.phero-cue i {
+  position: relative;
+  display: block;
+  width: 1px;
+  height: 46px;
+  overflow: hidden;
+  background: var(--line-strong);
+}
+/* the card that names the light the pointer rests on, set above that light */
+.sky-tip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: max-content;
+  max-width: min(320px, 46vw);
+  padding: 12px 15px 11px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-lg);
+  background: var(--glass);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  transform: translate(-50%, calc(-100% - 28px));
+  pointer-events: none;
+  animation: sky-tip-in 0.28s var(--ease) both;
+}
+/* a light near the top of the sky has its card below it */
+.sky-tip.below {
+  transform: translate(-50%, 28px);
+}
+.sky-tip-title {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.sky-tip-meta,
+.sky-tip-hint {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+}
+.sky-tip-hint {
+  color: var(--glacier);
+}
+@keyframes sky-tip-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.phero-cue i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 14px;
+  background: var(--glacier);
+  animation: cue-drop 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+/* ───── radar / research work split ───── */
+.work .stack-lg > .empty,
+.work .stack-lg > .skeleton {
+  margin-top: 48px;
+}
+
+/* radar: the history is alone in its sticky column and is never clipped. --col-h is its height, set by the page;
+   when the column is taller than the viewport it sticks by its bottom edge, so its newest rows leave the view last */
+/* The column only has room to stick if its cell is as tall as the brief beside it: .work aligns items to the start. */
+.scan-rail {
+  align-self: stretch;
+}
+.scan-col {
+  top: min(32px, calc(100vh - var(--col-h, 0px) - 32px));
+  max-height: none;
+  overflow: visible;
+}
+
+/* radar: scan history beside the brief. Opened with 全部, it grows instead of scrolling inside. */
+.history .panel-head {
+  padding: 18px 30px 10px;
+}
+.history .panel-title {
+  font-size: 15px;
+}
+.history-list {
+  max-height: none;
+  overflow: visible;
+}
+.history-list .run-row {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+/* radar: the daily brief (ADR 0009). Each line of the tree is one conclusion with its citations; the chip after it
+   leads to the card or the case it is about. */
+.daily {
+  display: grid;
+  gap: 26px;
+}
+.daily-head {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.daily-quiet {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.daily-group + .daily-group {
+  margin-top: 18px;
+}
+.daily-group-head {
+  margin-bottom: 4px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.daily-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.daily-line {
+  display: grid;
+  gap: 7px;
+  padding: 11px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.daily-line:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.daily-line .md {
+  min-width: 0;
+}
+/* A conclusion of two or three lines has its lines made even, so the last one is never a character or two. */
+.daily-line .md p {
+  margin: 0;
+  text-wrap: balance;
+}
+/* What the conclusion is about: the card or the team, and where it hangs. */
+.daily-by {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.daily-where {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.daily-line.stale .md p {
+  color: var(--text-2);
+}
+.daily-chip {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  padding: 2px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.2s, border-color 0.2s;
+}
+.daily-chip:hover {
+  border-color: var(--glacier);
+  color: var(--glacier);
+}
+.daily-bg-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.daily-bg-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.daily-bg-list li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.daily-bg-list a {
+  color: var(--text);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.daily-bg-list a:hover {
+  color: var(--glacier);
+}
+
+/* ───── tutor ───── */
+.tutor-pick .chips {
+  margin: 22px 0 56px;
+}
+
+/* ───── responsive ───── */
+@media (max-width: 1024px) {
+  .phero-stage {
+    min-height: 70svh;
+  }
+  .phero-side {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .phero-stage {
+    min-height: 78svh;
+  }
+  .phero.tall .phero-stage {
+    min-height: 92svh;
+  }
+  .phero-body {
+    padding-top: calc(var(--chrome-h) + 2vh);
+    padding-bottom: 14vh;
+  }
+  .phero-line {
+    font-size: 18px;
+  }
+  .item {
+    padding: 20px 16px;
+  }
+  .item:hover {
+    padding-left: 20px;
+  }
+  .item-list.featured > .item:first-child .item-title {
+    font-size: 24px;
+  }
+  .palette-root {
+    padding-top: 8vh;
+  }
+}

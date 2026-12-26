@@ -1,0 +1,478 @@
+/*
+ * Slides: the template panel, the strip of pages, a page as the site draws it, and the sheet it is read in.
+ * A page is sized from the width of its own box (container query units), so the same page reads at the
+ * size of a strip and at the size of a sheet.
+ */
+
+/* ───── template ───── */
+.dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 34px 22px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  color: var(--text-2);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.3s,
+    background 0.3s,
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dropzone:hover,
+.dropzone.over {
+  border-color: var(--glacier);
+  background: var(--glacier-soft);
+}
+.dropzone.over {
+  transform: scale(1.015);
+}
+.dropzone > svg {
+  width: 26px;
+  height: 26px;
+  color: var(--glacier);
+}
+.dz-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.dz-hint {
+  max-width: 36ch;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-3);
+}
+.tpl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tpl-name {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tpl-switch {
+  gap: 12px;
+}
+.deck-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+.deck-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 6px 9px 10px;
+  border-bottom: 1px solid var(--line);
+  border-left: 2px solid transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: left;
+  transition:
+    background 0.25s,
+    color 0.25s,
+    border-color 0.25s;
+}
+.deck-row:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.deck-row.active {
+  border-left-color: var(--glacier);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* ───── the strip of pages ───── */
+.slidestrip {
+  display: flex;
+  flex-direction: column;
+  gap: 38px;
+}
+.slidecard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 18px 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-lg);
+  background: var(--glass);
+  box-shadow: var(--shadow-soft);
+  transition: border-color 0.35s;
+}
+.slidecard:hover {
+  border-color: var(--line-strong);
+}
+.slidecard-head,
+.slidecard-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 0 4px;
+}
+.slidecard-head .idx {
+  color: var(--glacier);
+}
+.slidecard-kind {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.slidecard-foot {
+  margin-top: 2px;
+}
+.slidecard-stage {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  box-shadow: 0 18px 50px -26px rgba(10, 28, 38, 0.45);
+  transition:
+    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.7s;
+}
+.slidecard-stage:disabled {
+  cursor: default;
+}
+.slidecard-stage:not(:disabled):hover {
+  transform: translateY(-3px) scale(1.006);
+  box-shadow: 0 30px 70px -28px rgba(10, 28, 38, 0.55);
+}
+/* a page still being made: the sheet it will be, empty, with a light passing over it */
+.slidecard-stage.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  aspect-ratio: 16 / 9;
+  cursor: default;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      var(--glare) 50%,
+      transparent 70%
+    )
+    var(--surface-2);
+  background-size: 240% 100%;
+  animation: sv-shine 3.4s linear infinite;
+  text-align: center;
+  padding: 24px;
+}
+.slidecard-stage.placeholder .banner {
+  margin-top: 0;
+  text-align: left;
+}
+@keyframes sv-shine {
+  from {
+    background-position: 140% 0;
+  }
+  to {
+    background-position: -140% 0;
+  }
+}
+.icon-btn.flip svg {
+  transform: rotate(180deg);
+}
+.icon-btn.danger {
+  color: var(--danger);
+}
+.revise {
+  padding: 10px 4px 2px;
+}
+.revise .input {
+  flex: 1;
+}
+
+/* ───── a page, as the site draws it ───── */
+.slide-view {
+  container-type: inline-size;
+}
+.sv-page {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: var(--sv-ratio, 16 / 9);
+  padding: 5.2cqw 5.4cqw 3.2cqw;
+  background: var(--sv-bg, #fff);
+  color: var(--sv-text, #1f2933);
+  font-family: var(--sv-font, sans-serif);
+  font-size: 1cqw;
+  line-height: 1.2;
+  text-align: left;
+  overflow: hidden;
+}
+.sv-title {
+  margin: 0;
+  /* a title that wraps breaks after its punctuation, evenly, not inside a word */
+  text-wrap: balance;
+  word-break: keep-all;
+  font-family: var(--sv-font-title, var(--sv-font, sans-serif));
+  font-size: 5cqw;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.sv-takeaway {
+  margin: 1.4cqw 0 0;
+  text-wrap: balance;
+  font-size: 2.7cqw;
+  line-height: 1.3;
+  color: var(--sv-muted);
+}
+.sv-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: 1.6cqw;
+}
+.sv-body.chart,
+.sv-body.table,
+.sv-body.flow {
+  justify-content: center;
+  align-items: center;
+}
+.sv-points {
+  display: flex;
+  flex-direction: column;
+  gap: 2.2cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sv-points li {
+  position: relative;
+  padding-left: 3.4cqw;
+  font-size: 3.5cqw;
+  line-height: 1.32;
+}
+.sv-points li::before {
+  content: "";
+  position: absolute;
+  left: 0.4cqw;
+  top: 1.6cqw;
+  width: 1.05cqw;
+  height: 1.05cqw;
+  border-radius: 50%;
+  background: var(--sv-accent);
+}
+.sv-points li {
+  text-wrap: balance;
+}
+.sv-points b {
+  font-weight: 700;
+}
+/* points beside a picture */
+.sv-body.split {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 4cqw;
+}
+.sv-body.split .sv-points {
+  flex: 0 0 34%;
+  gap: 2.4cqw;
+}
+.sv-body.split .sv-points li {
+  font-size: 2.75cqw;
+}
+.sv-body.split .sv-points li::before {
+  top: 1.2cqw;
+}
+/* the picture takes the room the caption leaves, whatever the page's height */
+.sv-figure {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4cqw;
+  margin: 0;
+}
+.sv-body:not(.split) .sv-figure {
+  width: 100%;
+}
+.sv-figure-frame {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sv-figure img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border: 1px solid color-mix(in srgb, var(--sv-text) 18%, var(--sv-bg));
+  border-radius: 0.6cqw;
+}
+.sv-figure figcaption {
+  flex: none;
+  max-width: 100%;
+  font-size: 1.75cqw;
+  line-height: 1.4;
+  color: var(--sv-muted);
+  text-align: center;
+}
+.sv-chart {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  margin: auto;
+}
+.sv-chart text {
+  fill: var(--sv-text);
+  font-size: 14px;
+  font-family: var(--sv-font);
+}
+.sv-chart .sv-category {
+  font-size: 14.5px;
+  text-anchor: middle;
+}
+.sv-chart .sv-value {
+  font-weight: 600;
+  text-anchor: middle;
+  font-size: 13.5px;
+}
+.sv-chart .sv-axis {
+  stroke: color-mix(in srgb, var(--sv-text) 30%, var(--sv-bg));
+  stroke-width: 1;
+}
+.sv-table-wrap {
+  width: 100%;
+}
+/* the type steps down with the number of rows, so a long table never runs past the body */
+.sv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: max(
+    1.6cqw,
+    min(
+      2.35cqw,
+      calc((var(--sv-page-h, 56.25cqw) - 36cqw) / (var(--sv-rows, 4) * 2.3))
+    )
+  );
+  line-height: 1.25;
+}
+.sv-table th {
+  padding: 0.47em 0.55em;
+  background: var(--sv-accent);
+  color: color-mix(in srgb, #fff 92%, var(--sv-accent));
+  font-weight: 700;
+  text-align: left;
+}
+.sv-table th:first-child {
+  border-radius: 0.5cqw 0 0 0;
+}
+.sv-table th:last-child {
+  border-radius: 0 0.5cqw 0 0;
+}
+.sv-table td {
+  padding: 0.49em 0.55em;
+  border-bottom: 1px solid color-mix(in srgb, var(--sv-text) 16%, var(--sv-bg));
+}
+.sv-table tbody tr:nth-child(odd) {
+  background: color-mix(in srgb, var(--sv-accent) 8%, var(--sv-bg));
+}
+.sv-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sv-flow {
+  display: flex;
+  flex-direction: row;
+  gap: 2.2cqw;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sv-flow li {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  min-height: 11cqw;
+  padding: 2cqw 1.4cqw;
+  border: 1px solid color-mix(in srgb, var(--sv-accent) 65%, var(--sv-bg));
+  border-radius: 1.2cqw;
+  background: color-mix(in srgb, var(--sv-accent) 10%, var(--sv-bg));
+  text-align: center;
+}
+.sv-flow li b {
+  font-size: 2.5cqw;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--sv-accent) 60%, var(--sv-text));
+}
+.sv-flow li span {
+  font-size: 1.95cqw;
+  line-height: 1.3;
+  color: var(--sv-muted);
+}
+/* the arrow from one step to the next, drawn in the gap between the boxes */
+.sv-flow li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: -1.75cqw;
+  top: 50%;
+  width: 1.3cqw;
+  height: 1.3cqw;
+  border-top: 0.28cqw solid var(--sv-accent);
+  border-right: 0.28cqw solid var(--sv-accent);
+  transform: translateY(-50%) rotate(45deg);
+  opacity: 0.7;
+}
+.sv-note {
+  margin: 1.2cqw 0 0;
+  font-size: 1.7cqw;
+  line-height: 1.35;
+  color: var(--sv-muted);
+}
+.sv-foot {
+  margin: 1.8cqw 0 0;
+  font-size: 1.55cqw;
+  line-height: 1.3;
+  color: var(--sv-muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ───── the sheet a page is read in ───── */
+.sheet-main > .slide-view {
+  align-self: center;
+  width: 100%;
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+.sv-notes {
+  white-space: pre-wrap;
+}
+
+@media (max-width: 1024px) {
+  .slidestrip {
+    gap: 28px;
+  }
+}

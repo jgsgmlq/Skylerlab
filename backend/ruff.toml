@@ -1,0 +1,16 @@
+# Lint rules for the backend. Kept in the project so the result does not depend on machine-wide settings.
+target-version = "py312"
+line-length = 120
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "C4"]
+ignore = [
+    "B008",   # FastAPI's Depends() in parameter defaults is the framework's own idiom
+]
+
+[format]
+quote-style = "preserve"
+
+[lint.per-file-ignores]
+# Fixture documents (feeds, pages, API bodies) are data; their line breaks are part of what is being parsed.
+"tests/fixtures.py" = ["E501"]
