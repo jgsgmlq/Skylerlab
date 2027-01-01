@@ -11,7 +11,18 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
-from app.models import Explainer, Item, ItemContent, ItemMention, ItemRelation, Topic, TutorMessage, item_topics
+from app.models import (
+    Explainer,
+    Item,
+    ItemContent,
+    ItemMention,
+    ItemRelation,
+    KbCase,
+    KbPoint,
+    Topic,
+    TutorMessage,
+    item_topics,
+)
 from app.serializers import item_card, item_detail, topic_dict
 from app.services import tutor as tutor_service
 from app.services.analysis import KINDS, analyze_items
@@ -73,6 +84,11 @@ def list_items(
     has_note: bool = False,
     unread: bool = False,
     unopened: bool = False,
+    opened: bool = False,
+    focus: list[str] | None = Query(None),
+    has_content: bool = False,
+    on_tree: bool = False,
+    first_hand: bool | None = None,
     is_demo: bool | None = None,
     min_tech: int | None = None,
     max_pop: int | None = None,
@@ -97,6 +113,11 @@ def list_items(
             has_note=has_note,
             unread=unread,
             unopened=unopened,
+            opened=opened,
+            focuses=focus or [],
+            has_content=has_content,
+            on_tree=on_tree,
+            first_hand=first_hand,
             is_demo=is_demo,
             min_tech=min_tech,
             max_pop=max_pop,
@@ -108,7 +129,32 @@ def list_items(
             page_size=page_size,
         ),
     )
-    return {"items": [item_card(row) for row in rows], "total": total, "page": page, "page_size": page_size}
+    cards = [item_card(row) for row in rows]
+    marks = _tree_marks(session, [card["id"] for card in cards])
+    for card in cards:
+        card["tree"] = marks.get(card["id"], {"cards": 0, "points": 0, "cases": 0})
+    return {"items": cards, "total": total, "page": page, "page_size": page_size}
+
+
+def _tree_marks(session: Session, item_ids: list[str]) -> dict[str, dict[str, int]]:
+    """What the knowledge tree holds from each of these items: the cards it gave statements to and how many,
+    and the practice cases recorded from it. One query each for the whole page."""
+    marks: dict[str, dict[str, int]] = {}
+    if not item_ids:
+        return marks
+    for item_id, cards, points in session.execute(
+        select(KbPoint.item_id, func.count(func.distinct(KbPoint.node_id)), func.count(KbPoint.id))
+        .where(KbPoint.item_id.in_(item_ids))
+        .group_by(KbPoint.item_id)
+    ).all():
+        marks[item_id] = {"cards": cards, "points": points, "cases": 0}
+    for item_id, cases in session.execute(
+        select(KbCase.item_id, func.count())
+        .where(KbCase.item_id.in_(item_ids), KbCase.status == "active")
+        .group_by(KbCase.item_id)
+    ).all():
+        marks.setdefault(item_id, {"cards": 0, "points": 0, "cases": 0})["cases"] = cases
+    return marks
 
 
 @items.get("/{item_id}")

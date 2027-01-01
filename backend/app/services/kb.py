@@ -2299,6 +2299,7 @@ def point_dict(
         "state": point.state,
         "state_label": STATE_LABEL.get(point.state, point.state),
         "starred": point.starred,
+        "origin": point.origin or "",  # reader: the reader's own sentence, 「我确认的」
         "created_at": iso(point.created_at),
         "item": _item_ref(item),
         # where a 成稿 writes it: empty for a statement that comes from an article only
@@ -2388,6 +2389,8 @@ def case_node(case: KbCase, parent_id: str) -> dict[str, Any]:
         "cards": 0,
         "has_fresh": False,
         "has_new": False,
+        "stale": 0,
+        "publishers": {},
         "sources": dict.fromkeys(SOURCE_LABEL, 0),
         "children": [],
     }
@@ -2440,6 +2443,25 @@ def tree(session: Session) -> dict[str, Any]:
         ).all()
     )
     sources = card_sources(session)
+    # statements a newer first-hand article showed to be 过时, per card: what the 依据过时 lens of the map lights
+    stale = dict(
+        session.execute(
+            select(KbPoint.node_id, func.count())
+            .where(KbPoint.stale_by.isnot(None))
+            .group_by(KbPoint.node_id)
+        ).all()
+    )
+    # the official authors who published this month and how many of their articles stand under each card:
+    # what the 官方作者这个月 lens lights (by published date, or the day the library took it in)
+    month_ago = utcnow() - timedelta(days=30)
+    publishers: dict[str, dict[str, int]] = {}
+    for node_id, publisher, count in session.execute(
+        select(kb_node_items.c.node_id, Item.publisher, func.count())
+        .join(Item, Item.id == kb_node_items.c.item_id)
+        .where(func.coalesce(Item.published_at, Item.fetched_at) >= month_ago, Item.publisher != "")
+        .group_by(kb_node_items.c.node_id, Item.publisher)
+    ):
+        publishers.setdefault(node_id, {})[publisher] = count
     leaves: dict[str, list[KbCase]] = {}
     for case in session.execute(
         select(KbCase)
@@ -2455,10 +2477,19 @@ def tree(session: Session) -> dict[str, Any]:
             kids.extend(case_node(case, node.id) for case in leaves.get(node.id, []))
         data = node_dict(node, sources.get(node.id, ""))
         data.update(
-            points=points.get(node.id, 0), items=items.get(node.id, 0), cases=cases.get(node.id, 0), children=kids
+            points=points.get(node.id, 0),
+            items=items.get(node.id, 0),
+            cases=cases.get(node.id, 0),
+            stale=stale.get(node.id, 0),
+            publishers=dict(publishers.get(node.id, {})) if is_card(node) else {},
+            children=kids,
         )
         data["cards"] = int(is_card(node)) + sum(kid["cards"] for kid in kids)
         data["cases"] = data["cases"] + sum(kid["cases"] for kid in kids)
+        data["stale"] = data["stale"] + sum(kid["stale"] for kid in kids)
+        for kid in kids:  # a branch's publishers are its cards' publishers, added
+            for key, number in kid["publishers"].items():
+                data["publishers"][key] = data["publishers"].get(key, 0) + number
         tally = dict.fromkeys(SOURCE_LABEL, 0)
         if is_card(node) and data["source"] in tally:
             tally[data["source"]] += 1
@@ -2589,15 +2620,15 @@ def card_detail(session: Session, node: KbNode) -> dict[str, Any]:
     ]
     children = [child for child in active_nodes(session) if child.parent_id == node.id]
     data["children"] = [node_dict(child) for child in children]
-    # Where the card may be moved to: every other active node that is not inside it.
+    # Where the card may be moved to: every other active node that is not inside it. The tree is read once:
+    # a path per node from a fresh query made this page take two seconds.
     inside = descendants(session, [node.id]) | {node.id}
-    places = []
-    for other in active_nodes(session):
-        if other.id in inside:
-            continue
-        places.append(
-            {"id": other.id, "name": other.name, "path": " › ".join([*node_path(session, other), other.name])}
-        )
+    by_id = {row.id: row for row in session.execute(select(KbNode)).scalars()}
+    places = [
+        {"id": other.id, "name": other.name, "path": " › ".join([*_path_of(by_id, other), other.name])}
+        for other in active_nodes(session)
+        if other.id not in inside
+    ]
     data["places"] = places
     return data
 
@@ -2678,7 +2709,7 @@ def item_knowledge(session: Session, item: Item) -> dict[str, Any]:
         ids = [card.id for card in cards]
         for point in session.execute(
             select(KbPoint)
-            .where(KbPoint.node_id.in_(ids), KbPoint.item_id == item.id)
+            .where(KbPoint.node_id.in_(ids), KbPoint.item_id == item.id, KbPoint.origin != "reader")
             .order_by(KbPoint.sort_order, KbPoint.created_at)
         ).scalars():
             given.setdefault(point.node_id or "", []).append(point)
@@ -2733,8 +2764,10 @@ def card_statements(
     session: Session, node_id: str, *, limit: int = 6, without_item: str | None = None
 ) -> list[tuple[KbPoint, Item | None]]:
     """Points of one card with the article each comes from, starred and cross-validated first. Those from
-    ``without_item`` are left out, as are the ones with no article to cite."""
-    stmt = select(KbPoint).where(KbPoint.node_id == node_id, KbPoint.item_id.is_not(None))
+    ``without_item`` are left out, as are the ones with no article to cite, and the reader's own (``origin``)."""
+    stmt = select(KbPoint).where(
+        KbPoint.node_id == node_id, KbPoint.item_id.is_not(None), KbPoint.origin != "reader"
+    )
     if without_item:
         stmt = stmt.where(KbPoint.item_id != without_item)
     points = list(
@@ -2744,6 +2777,52 @@ def card_statements(
     )
     items = _items_by_id(session, [point.item_id for point in points if point.item_id])
     return [(point, items.get(point.item_id or "")) for point in points]
+
+
+def add_reader_point(
+    session: Session, *, node: KbNode, text: str, facet: str = "", item: Item | None = None, quote: str = ""
+) -> KbPoint:
+    """A sentence the reader puts on a card by hand: ``origin='reader'`` (我确认的), with the article it rests on as
+    evidence. The same words on the same card are not written twice; the point already there comes back. ``facet``
+    is a facet key or the label the pages show, and anything the card has no room for lands in its first facet."""
+    clean = truncate(squash_ws(text), 300)
+    if not clean:
+        raise ValueError("请写一句话")
+    if not is_card(node) or node.status != "active":
+        raise ValueError("这里不是一张在用的卡")
+    key = name_key(clean)
+    for point in session.execute(select(KbPoint).where(KbPoint.node_id == node.id)).scalars():
+        if name_key(point.text) == key:
+            return point
+    allowed = FACETS[node.card_kind]
+    chosen = FACET_KEYS.get(squash_ws(facet), "")
+    point_facet = chosen if chosen in allowed else (facet if facet in allowed else allowed[0])
+    point = KbPoint(
+        node_id=node.id,
+        facet=point_facet,
+        text=clean,
+        quote=truncate(squash_ws(quote), 240),
+        state="single",
+        origin="reader",
+        item_id=item.id if item is not None else None,
+        sort_order=0,
+    )
+    session.add(point)
+    session.flush()
+    return point
+
+
+def reader_points(session: Session, *, limit: int = 200) -> list[tuple[KbPoint, KbNode | None, Item | None]]:
+    """The sentences the reader sank onto the tree, newest first, with the card and the article each rests on."""
+    rows = session.execute(
+        select(KbPoint, KbNode, Item)
+        .outerjoin(KbNode, KbNode.id == KbPoint.node_id)
+        .outerjoin(Item, Item.id == KbPoint.item_id)
+        .where(KbPoint.origin == "reader")
+        .order_by(KbPoint.created_at.desc())
+        .limit(limit)
+    ).all()
+    return [(point, node, item) for point, node, item in rows]
 
 
 def search_points(session: Session, query: str, limit: int = 8) -> list[dict[str, Any]]:
@@ -2772,7 +2851,9 @@ def search_points(session: Session, query: str, limit: int = 8) -> list[dict[str
             select(KbDoc.id, KbDoc.title).where(KbDoc.id.in_({row["doc"] for row in written.values()}))
         ).all()
     )
-    readable = or_(KbPoint.item_id.is_not(None), KbPoint.id.in_(written))
+    readable = and_(
+        or_(KbPoint.item_id.is_not(None), KbPoint.id.in_(written)), KbPoint.origin != "reader"
+    )
     found: list[tuple[KbPoint, KbNode | None, KbCase | None]] = []
     found += [
         (point, card, None)
@@ -2856,17 +2937,28 @@ def search_points(session: Session, query: str, limit: int = 8) -> list[dict[str
     return rows
 
 
-def authors(session: Session) -> list[dict[str, Any]]:
-    """The 一手作者 registry, with how many first-hand articles on a 关注点 each has in the library."""
-    counts = dict(
-        session.execute(
-            select(Item.publisher, func.count())
-            .where(Item.publisher != "", Item.first_hand.is_(True), Item.focus.in_(FOCUS))
-            .group_by(Item.publisher)
-        ).all()
-    )
+def authors(session: Session, days: int | None = None) -> list[dict[str, Any]]:
+    """The 一手作者 registry, with how many first-hand articles on a 关注点 each has in the library, and with
+    ``days``, how many of them are that recent."""
+    where = [Item.publisher != "", Item.first_hand.is_(True), Item.focus.in_(FOCUS)]
+    counts = dict(session.execute(select(Item.publisher, func.count()).where(*where).group_by(Item.publisher)).all())
+    recent: dict[str, int] = {}
+    if days:
+        since = utcnow() - timedelta(days=days)
+        recent = dict(
+            session.execute(
+                select(Item.publisher, func.count())
+                .where(*where, func.coalesce(Item.published_at, Item.created_at) >= since)
+                .group_by(Item.publisher)
+            ).all()
+        )
     return [
-        {"key": publisher.key, "name": publisher.name, "articles": counts.get(publisher.key, 0)}
+        {
+            "key": publisher.key,
+            "name": publisher.name,
+            "articles": counts.get(publisher.key, 0),
+            "recent": recent.get(publisher.key, 0),
+        }
         for publisher in PUBLISHERS
     ]
 

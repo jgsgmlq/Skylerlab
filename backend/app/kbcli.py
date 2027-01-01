@@ -17,6 +17,9 @@
                                                         read a 成稿 into the knowledge layer (ADR 0010)
     .venv/bin/python -m app.kbcli --import-doc … --sections 8   only one chapter and the sections under it;
                                                         on a 成稿 read before, that chapter alone is replaced
+    .venv/bin/python -m app.kbcli --articles           write the article of each daily issue that has none (ADR 0011)
+    .venv/bin/python -m app.kbcli --articles --limit 1   the same for the newest issue only, to see how it reads
+    .venv/bin/python -m app.kbcli --articles --run <id>  write the article of that one issue again
 
 ``--judge`` and ``--extract`` can be given together. The model judges what was analysed (it may feed the cards)
 and what still waits for analysis, newest first; the rest of the library is marked by the keywords.
@@ -28,6 +31,11 @@ first slice before the rest. Each article is asked once; an article already extr
 preferences, and takes off the tree, or brings back, what rests on them. Stars are on the repositories already;
 a paper is asked from OpenAlex once. What falls short is not analysed and not carded; a threshold changed later
 undoes it. ``--tidy`` is what follows every scan, run by hand.
+
+``--articles`` asks for the article of each daily issue that has none, newest first; ``--limit`` keeps it to that
+many, and ``--run`` names one issue to write again. An article written before there were headlines gets its
+headline alone. The lines and the headlines the issue stored are all it is written from, and what the calls use
+is added onto what the scan had used.
 """
 
 from __future__ import annotations
@@ -47,7 +55,7 @@ from app.config import load_settings
 from app.container import Services
 from app.models import Item, ItemContent, KbCase
 from app.seed import seed
-from app.services import docs, kb, signal
+from app.services import brief, docs, kb, signal
 from app.services.backlog import worth_analysing
 from app.services.preferences import get_preferences
 from app.utils import utcnow
@@ -197,10 +205,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--doc-edition", default="", help="what the text says of itself: a revision or a date")
     parser.add_argument("--doc-dated", default="", help="the day this edition stands for, YYYY-MM-DD")
     parser.add_argument("--sections", default="", help="with --import-doc: only this chapter and the sections under it")
+    parser.add_argument(
+        "--articles", action="store_true", help="write the article of each daily issue that has none, newest first"
+    )
+    parser.add_argument("--run", default="", help="with --articles: the issue to write again, by its id")
     args = parser.parse_args(argv)
     work = (
         args.judge or args.extract or args.judge_cases or args.file or args.leads or args.signal or args.tidy
-        or args.import_doc
+        or args.import_doc or args.articles
     )
     if not work:
         parser.print_help()
@@ -258,10 +270,17 @@ def main(argv: list[str] | None = None) -> int:
                 _say("done", f"读完成稿《{doc.title}》：{docs.describe(total)}")
                 for line in docs.report(session, doc):
                     _say("tree", line)
+            if args.articles:
+                written = brief.rewrite_articles(
+                    services, session, emit=_say, limit=max(0, args.limit), only=args.run
+                )
+                missed = f"，没写成 {written['unwritten']} 期" if written["unwritten"] else ""
+                titled = f"，补标题 {written['titled']} 期" if written["titled"] else ""
+                _say("done", f"简报正文：写成 {written['written']} 期" + missed + titled)
     finally:
         # The rows of the model calls are written by a thread of their own: let it finish before the count.
         services.close()
-    if args.import_doc:
+    if args.import_doc or args.articles:
         with sqlite3.connect(settings.db_path) as base:
             rows = base.execute(
                 "SELECT count(*), coalesce(sum(prompt_tokens), 0), coalesce(sum(completion_tokens), 0) "

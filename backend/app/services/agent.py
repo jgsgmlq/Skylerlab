@@ -123,6 +123,29 @@ class SourceRegistry:
                 ref.read_depth = read_depth
         return number
 
+    @classmethod
+    def restored(cls, rows: list[dict[str, Any]]) -> SourceRegistry:
+        """The registry as a finished run stored its ``sources``, so a call made for that run later hands out
+        the numbers it had, and new ones only after them."""
+        registry = cls()
+        for row in rows:
+            item_id = str(row.get("item_id") or "")
+            registry._index[item_id] = len(registry._refs) + 1
+            registry._refs.append(
+                SourceRef(
+                    n=len(registry._refs) + 1,
+                    item_id=item_id,
+                    title=str(row.get("title") or ""),
+                    url=str(row.get("url") or ""),
+                    source_name=str(row.get("source_name") or ""),
+                    source_type=str(row.get("source_type") or ""),
+                    published_at=row.get("published_at"),
+                    snippet=str(row.get("snippet") or ""),
+                    read_depth=row.get("read_depth") or "snippet",
+                )
+            )
+        return registry
+
     def get(self, number: int) -> SourceRef | None:
         return self._refs[number - 1] if 0 < number <= len(self._refs) else None
 

@@ -6,11 +6,14 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api import get_session
-from app.models import Item, KbCase, KbDoc
-from app.services import docs, kb
+from app.api import get_services, get_session
+from app.api.research import _guard_capacity
+from app.models import Item, KbCase, KbDoc, KbProposal
+from app.serializers import run_brief
+from app.services import docs, imports, kb
 from app.utils import iso, utcnow
 
 router = APIRouter(prefix="/kb", tags=["kb"])
@@ -42,6 +45,25 @@ class PointPatch(BaseModel):
     starred: bool | None = None
     # false takes off the 过时 mark; the machine marks, the reader only unmarks
     stale: bool | None = None
+
+
+class NewCard(BaseModel):
+    parent_id: str
+    card_kind: str = ""
+    name: str = Field(min_length=1, max_length=80)
+    name_en: str = Field(default="", max_length=80)
+
+
+class PointCreate(BaseModel):
+    """A sentence the reader sinks onto the tree: onto a card that is there (``card_id``) or a new one
+    (``new_card``), with the article it rests on as evidence."""
+
+    text: str = Field(min_length=1, max_length=600)
+    card_id: str | None = None
+    new_card: NewCard | None = None
+    facet: str = ""
+    item_id: str | None = None
+    quote: str = Field(default="", max_length=600)
 
 
 class CasePatch(BaseModel):
@@ -121,6 +143,44 @@ def patch_point(point_id: str, body: PointPatch, session: Session = Depends(get_
     )
 
 
+@router.post("/points", status_code=201)
+def add_point(body: PointCreate, session: Session = Depends(get_session)) -> dict[str, Any]:
+    """沉淀一句到知识树: the reader's sentence goes onto one facet of a card as 「我确认的」 (``origin`` reader), with
+    the article it rests on as evidence. A card that is not there yet is made first, where the reader put it."""
+    if bool(body.card_id) == bool(body.new_card):
+        raise ValueError("选一张已有的卡，或者新建一张")
+    if body.new_card is not None:
+        node = kb.add_node(session, kind="card", **body.new_card.model_dump())
+    else:
+        node = kb.load_node(session, body.card_id or "")
+    item = session.get(Item, body.item_id) if body.item_id else None
+    point = kb.add_reader_point(session, node=node, text=body.text, facet=body.facet, item=item, quote=body.quote)
+    session.flush()
+    return {
+        "point": kb.point_dict(point, item),
+        "card": {"id": node.id, "name": node.name, "path": kb.node_path(session, node)},
+    }
+
+
+@router.get("/points")
+def list_points(origin: str = Query(default="reader"), session: Session = Depends(get_session)) -> dict[str, Any]:
+    """The sentences the reader sank (``origin`` reader, the only kind this lists), newest first, for 「我的」."""
+    if origin != "reader":
+        raise ValueError("这里只列读者沉淀的句子")
+    paths: dict[str, list[str]] = {}
+    rows = []
+    for point, node, item in kb.reader_points(session):
+        if node is not None and node.id not in paths:
+            paths[node.id] = kb.node_path(session, node)
+        rows.append(
+            {
+                **kb.point_dict(point, item),
+                "card": {"id": node.id, "name": node.name, "path": paths[node.id]} if node is not None else None,
+            }
+        )
+    return {"points": rows}
+
+
 @router.get("/cases")
 def get_cases(
     session: Session = Depends(get_session), limit: int = Query(12, ge=1, le=100), team: str = ""
@@ -153,9 +213,47 @@ def get_doc(doc_id: str, session: Session = Depends(get_session)) -> dict[str, A
     return docs.detail(session, doc)
 
 
+class DocImport(BaseModel):
+    markdown: str = Field(min_length=imports.MIN_CHARS, max_length=400_000)
+    url: str = Field(default="", max_length=500)  # an address imported before is read again in place
+    edition: str = Field(default="", max_length=60)
+
+
+@router.post("/docs", status_code=202)
+def import_doc(
+    body: DocImport, services=Depends(get_services), session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    """「导入成稿」: the text is put in the database and read with the model as a run the task panel follows."""
+    _guard_capacity(services, session)
+    run = imports.enqueue(services, session, markdown=body.markdown, url=body.url, edition=body.edition)
+    return {"run": run_brief(run)}
+
+
+@router.get("/docs/{doc_id}/text")
+def get_doc_text(doc_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
+    doc = session.get(KbDoc, doc_id)
+    if doc is None:
+        raise LookupError("成稿不存在")
+    return docs.text(session, doc)
+
+
 @router.get("/authors")
-def get_authors(session: Session = Depends(get_session)) -> dict[str, Any]:
-    return {"authors": kb.authors(session)}
+def get_authors(session: Session = Depends(get_session), days: int | None = None) -> dict[str, Any]:
+    """The 一手作者 registry; with ``days``, each also says how many of its articles are that recent."""
+    return {"authors": kb.authors(session, days)}
+
+
+@router.get("/proposals")
+def list_proposals(
+    session: Session = Depends(get_session), status: str | None = None, limit: int = 50
+) -> dict[str, Any]:
+    """What the machine proposed, newest first: open ones to decide, or the applied and dismissed ones as history.
+    The tree endpoint carries the open ones; this is for the rest."""
+    stmt = select(KbProposal)
+    if status in ("open", "applied", "dismissed", "auto"):
+        stmt = stmt.where(KbProposal.status == status)
+    rows = session.execute(stmt.order_by(KbProposal.created_at.desc()).limit(max(1, min(limit, 200)))).scalars()
+    return {"proposals": [kb.proposal_dict(row, session) for row in rows]}
 
 
 # -- what the machine proposes -----------------------------------------------------------

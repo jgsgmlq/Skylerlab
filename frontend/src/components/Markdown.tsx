@@ -37,9 +37,18 @@ function citedNumbers(group: string): number[] {
   });
 }
 
+/** The marks that keep a citation on the line of the Chinese character it follows; a line never opens on a lone number. */
+const JOIN = "\u2060";
+const NO_BREAK_SPACE = "\u00a0";
+
 /**
  * The text with every citation turned into what it refers to. The number opens the entry of the knowledge base,
  * and the arrow after it opens the original in a new tab. A number that matches no source is left as it was written.
+ *
+ * A citation written after a Chinese character is joined to it: Chinese text may break between any two characters,
+ * and without the join the last line of a paragraph now and then holds the number and its full stop alone. The
+ * space a model writes before the number, after a Chinese character or an English name, becomes one that does
+ * not break.
  */
 function linkCitations(markdown: string, sources: SourceRef[]): string {
   const byNumber = new Map(sources.map((source) => [source.n, source]));
@@ -47,11 +56,21 @@ function linkCitations(markdown: string, sources: SourceRef[]): string {
   const quote = (text: string) => text.replace(/"/g, '\\"').replace(/[\r\n]+/g, " ");
   const link = (source: SourceRef) =>
     `[[${source.n}]](#/item/${source.item_id} "${quote(source.title)}")` + (source.url ? `[↗](<${source.url}>)` : "");
-  return markdown.replace(CITATION, (match, code: string, group: string) => {
-    if (code) return match;
+  let out = "";
+  let last = 0;
+  for (const match of markdown.matchAll(CITATION)) {
+    const [whole, code, group] = match;
+    const at = match.index;
+    if (code) continue;  // a code span is left as it was written
     const links = citedNumbers(group).map((number) => byNumber.get(number)).map((source) => source && link(source));
-    return links.every(Boolean) ? links.join("") : match;
-  });
+    if (!links.every(Boolean)) continue;
+    out += markdown.slice(last, at);
+    if (CJK.test(markdown[at - 1] ?? "")) out += JOIN;
+    else if (markdown[at - 1] === " ") out = out.slice(0, -1) + NO_BREAK_SPACE;
+    out += links.join("");
+    last = at + whole.length;
+  }
+  return out + markdown.slice(last);
 }
 
 const components: Components = {
@@ -62,7 +81,7 @@ const components: Components = {
     if (cite) {
       // The number opens the entry inside the app; only an address written by the author opens a new tab.
       return (
-        <a className="cite" href={href ?? undefined} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined} title={title ?? href}>
+        <a className="cite" href={href ?? undefined} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined} title={title ?? href} data-n={cite[1]}>
           [{cite[1]}]
         </a>
       );
@@ -116,7 +135,8 @@ function lastGlyphs(block: HTMLElement, count: number): Glyph[] {
 
 /** The width of the last character when the last line of a block holds one character and nothing but marks after it; otherwise 0. */
 function shortTail(block: HTMLElement): number {
-  const glyphs = lastGlyphs(block, 8);
+  // A citation of three digits and its arrow are seven glyphs: the window reaches past them to the text before.
+  const glyphs = lastGlyphs(block, 16);
   if (glyphs.length < 2) return 0;
   const line = glyphs.filter((glyph) => Math.abs(glyph.top - glyphs[0].top) < 2);
   if (line.length === glyphs.length) return 0;

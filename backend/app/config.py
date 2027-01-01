@@ -80,7 +80,9 @@ class Settings(BaseSettings):
     app_name: str = "My AI Intelligence Hub"
     data_dir: Path = ROOT_DIR / "data"
     database_path: Path | None = None
-    frontend_dist: Path = ROOT_DIR / "frontend" / "dist"
+    # The front end is the static folder web/, served by this process.
+    # FRONTEND_DIST points elsewhere to serve another one (frontend/dist is the old React build).
+    frontend_dist: Path = ROOT_DIR / "web"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     log_level: str = "INFO"
     host: str = "127.0.0.1"

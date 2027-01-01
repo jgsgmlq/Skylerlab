@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import String, cast, exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import AgentQuestion, Feed, Item, ItemAnalysis, ItemRelation, Topic, item_topics
+from app.models import AgentQuestion, Feed, Item, ItemAnalysis, ItemRelation, KbCase, KbPoint, Topic, item_topics
 from app.search.base import relevance_terms
 from app.utils import host_of, similarity, utcnow
 
@@ -31,6 +31,11 @@ class ItemFilter:
     has_note: bool = False
     unread: bool = False
     unopened: bool = False  # never opened by the reader
+    opened: bool = False  # opened at least once
+    focuses: list[str] = field(default_factory=list)  # build | eval | background
+    has_content: bool = False  # the page was read in full (有全文)
+    on_tree: bool = False  # gave a card a statement, or is the article a case was recorded from (上了知识树)
+    first_hand: bool | None = None
     ids: list[str] = field(default_factory=list)
     pending_analysis: bool = False
     is_demo: bool | None = None
@@ -103,6 +108,21 @@ def query_items(session: Session, f: ItemFilter) -> tuple[list[Item], int]:
         conditions.append(Item.status.in_(f.statuses))
     if f.unopened:
         conditions.append(Item.opened_at.is_(None))
+    if f.opened:
+        conditions.append(Item.opened_at.isnot(None))
+    if f.first_hand is not None:
+        conditions.append(Item.first_hand.is_(f.first_hand))
+    if f.focuses:
+        conditions.append(Item.focus.in_(f.focuses))
+    if f.has_content:
+        conditions.append(Item.content_status == "fulltext")
+    if f.on_tree:
+        conditions.append(
+            or_(
+                exists(select(1).where(KbPoint.item_id == Item.id)),
+                exists(select(1).where(KbCase.item_id == Item.id, KbCase.status == "active")),
+            )
+        )
     if f.starred:
         conditions.append(Item.starred.is_(True))
     if f.has_note:

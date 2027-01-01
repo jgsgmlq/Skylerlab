@@ -18,7 +18,7 @@ from app.llm import LLMError
 from app.models import Lead, Run, RunEvent
 from app.prompts import RESEARCH_SYSTEM, describe_sources
 from app.search import KINDS
-from app.services import demo
+from app.services import demo, synthesis
 from app.services.agent import (
     AgentRunner,
     Cancelled,
@@ -46,7 +46,9 @@ DEPTH: dict[str, dict[str, Any]] = {
 _DEMO_KINDS = ("papers", "code", "community", "models")
 
 
-def create_research(session: Session, *, question: str, depth: str = "standard", hints: str = "") -> Run:
+def create_research(
+    session: Session, *, question: str, depth: str = "standard", hints: str = "", topic_id: str | None = None
+) -> Run:
     question = squash_ws(question)
     if len(question) < 4:
         raise ValueError("请描述要研究的问题")
@@ -54,6 +56,7 @@ def create_research(session: Session, *, question: str, depth: str = "standard",
         type="research",
         scope="",
         question=question[:1000],
+        topic_id=topic_id,
         status="queued",
         depth=depth if depth in DEPTH else "standard",
         params={"hints": squash_ws(hints)[:2000]},
@@ -146,6 +149,9 @@ def execute_research(services: Any, run_id: str, cancel: Any) -> None:
         )
         emit("done", f"报告完成：引用 {validation['cited']} 条资料，正文 {len(final)} 字")
         session.commit()
+        if run.topic_id:
+            # a report on a 课题: its 研究现状 is rewritten from what the report found
+            synthesis.after_run(services, session, run, "report")
     except Cancelled:
         _mark(services, session, run_id, "cancelled", "用户取消了研究")
     except Exception as exc:
@@ -183,12 +189,15 @@ def _agent_research(
     usable = services.search.usable_groups(prefs.get("enabled_providers") or None)
     labels = {name: provider.label for name, provider in services.search.providers.items()}
     hints = (run.params or {}).get("hints") or ""
+    # a report on a 课题 starts from the 课题's current 研究现状 and the reader's notes (plan 5.4)
+    context = "\n".join(synthesis.context_lines(session, run.topic_id))
     user = (
         f"研究目标：{run.question}\n" + (f"用户补充：{hints}\n" if hints else "") + f"今天是 {utcnow():%Y-%m-%d}。\n"
         f"用户关注点：{'、'.join(prefs['tracked_entities'][:15]) or '未指定'}\n\n"
         f"知识库中已有的相关资料（可以直接引用，编号已分配）：\n"
         + "\n".join(kb_lines)
         + ("\n\n" if kb_lines else "（暂无）\n\n")
+        + (f"{context}\n\n" if context else "")
         + f"可用信息源：\n{describe_sources(usable, labels)}\n\n"
         f"预算：最多 {depth['max_steps']} 轮工具调用，每轮可以同时调用几个工具；"
         f"时间上限 {depth['time_budget'] // 60} 分钟。现在开始研究，完成后只输出最终报告。"

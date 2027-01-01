@@ -4,7 +4,8 @@ asleep then runs it on the first tick after it wakes. A scheduled scan that fail
 more. When it has ended the user is told once, and only when there is something to tell.
 
 The same look hands the model the articles from official sources it has not judged yet, so one that
-came in outside a scan does not wait for the next one (ADR 0006).
+came in outside a scan does not wait for the next one (ADR 0006). And once a week it rewrites the 研究现状
+of a tracking 课题 whose linked cards gained something since (plan 5.4), under the same guards.
 
 Nothing is started or asked on a tick that does not follow the one before by about a minute: with the lid
 closed a Mac only stirs for some seconds, and what begins there runs into the next sleep (ADR 0007)."""
@@ -20,7 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import RadarPreset, Run
-from app.services import brief, kb
+from app.services import brief, kb, synthesis
 from app.services.brief import preview as brief_preview
 from app.services.desktop import keep_awake, notify, release
 from app.services.preferences import get_preferences, parse_clock
@@ -33,6 +34,7 @@ LEAD_MINUTES = 30  # a scan takes 10 to 17 minutes; it starts this long before t
 RETRY_AFTER = timedelta(minutes=15)  # after a failure; doubled after each further one, so the retries reach noon
 RETRY_UNTIL = timedelta(hours=6)  # a retry is worth its tokens until this long after the start, not later
 JUDGE_AGAIN_AFTER = timedelta(minutes=15)  # doubled each time the model answers nothing, up to four hours
+SYNTHESIZE_AGAIN_AFTER = timedelta(minutes=15)  # the same for a weekly synthesis that failed to start or to write
 MAX_ATTEMPTS = 4
 AWAKE_WITHIN = 2.5  # a tick is "a minute after the last one" when it came within this many ticks
 OPEN = ("queued", "running")
@@ -63,6 +65,9 @@ class Scheduler:
         self._awake: Any = None
         self._judge_again_at: datetime | None = None  # before this moment the official sources are not asked again
         self._judge_misses = 0  # asks in a row at which the model judged nothing
+        self._synthesis_watching: str | None = None  # the weekly synthesis this process started and has not seen end
+        self._synthesis_again_at: datetime | None = None  # before this moment no 课题 is asked for its 研究现状
+        self._synthesis_misses = 0  # weekly syntheses in a row that failed
         self._last_tick: datetime | None = None  # when the look before this one came; None until the first has
 
     def start(self) -> None:
@@ -95,6 +100,7 @@ class Scheduler:
             awake = self._properly_awake(now)
             if awake:
                 self._judge_official(session, now)
+                self._synthesize_weekly(session, now)
             prefs = get_preferences(session)
             if not prefs["auto_scan"]:
                 return None
@@ -196,6 +202,56 @@ class Scheduler:
             self._judge_again_at = now + wait
             logger.warning("the model judged no article from official sources; asking again in %s", wait)
         return judged
+
+    def _synthesize_weekly(self, session: Session, now: datetime) -> Run | None:
+        """Rewrite the 研究现状 of the tracking 课题 that is due (``synthesis.due_weekly``): a week after its
+        last one, when its linked cards gained statements or a 过时 mark since. Returns the run or None.
+
+        Under the same guards as the judge step: only when the Mac is properly awake, which ``tick`` has seen to;
+        never while a run is open; not in demo mode. A synthesis that failed, or a look that could not find the
+        due 课题, makes the next wait twice as long each time. And a 课题 whose synthesis failed within a day is
+        passed over (``due_weekly``), so two failed starts in a row do not become a loop."""
+        if self.services.is_demo:
+            return None
+        if self._synthesis_watching is not None:
+            run = session.get(Run, self._synthesis_watching)
+            if run is not None and run.status in OPEN:
+                return None
+            self._synthesis_watching = None
+            if run is not None and run.status == "failed":
+                self._wait_synthesis(now, "the weekly synthesis %s failed", run.id)
+                return None
+        if self._synthesis_again_at is not None and now < self._synthesis_again_at:
+            return None
+        try:
+            busy = session.execute(select(Run.id).where(Run.status.in_(OPEN))).scalars().first()
+            topic = None if busy is not None else synthesis.due_weekly(session, as_utc(now))
+        except Exception:
+            logger.exception("looking for a 课题 whose 研究现状 is due failed")
+            session.rollback()
+            self._wait_synthesis(now, "the look for a due 课题 failed")
+            return None
+        if topic is None:
+            self._synthesis_misses, self._synthesis_again_at = 0, None
+            return None
+        try:
+            run = synthesis.create_synthesis(session, topic, trigger="weekly")
+            synthesis.start_synthesis(self.services, run)
+        except Exception:
+            logger.exception("starting the weekly synthesis of 课题 %s failed", topic.id)
+            session.rollback()
+            self._wait_synthesis(now, "starting the weekly synthesis of 课题 %s failed", topic.id)
+            return None
+        self._synthesis_watching = run.id
+        self._synthesis_misses, self._synthesis_again_at = 0, None
+        logger.info("weekly synthesis %s started for 课题 %s", run.id, topic.id)
+        return run
+
+    def _wait_synthesis(self, now: datetime, message: str, *args: Any) -> None:
+        wait = min(SYNTHESIZE_AGAIN_AFTER * 2**self._synthesis_misses, timedelta(hours=4))
+        self._synthesis_misses += 1
+        self._synthesis_again_at = now + wait
+        logger.warning(message + "; asking again in %s", *args, wait)
 
     def _report(self, session: Session) -> None:
         """Of the scheduled run this process started: end the keep-awake once it is over, and tell the user once."""

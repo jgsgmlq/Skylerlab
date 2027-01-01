@@ -7,7 +7,7 @@ import json
 import re
 
 from app.llm.base import LLMError, LLMResponse
-from app.prompts import COLLECT_SYSTEM, RADAR_SYSTEM, RESEARCH_SYSTEM
+from app.prompts import ARTICLE_SYSTEM, COLLECT_SYSTEM, RADAR_SYSTEM, RESEARCH_SYSTEM
 from app.seed import seed
 from tests.conftest import start_scan, wait_run
 from tests.fixtures import ScriptedLLM, tool_results, tool_step
@@ -366,7 +366,8 @@ def test_the_tutor_is_told_what_the_tree_holds_from_the_item_and_its_cards(make_
 def test_the_daily_scan_collects_and_its_brief_is_written_from_the_tree_afterwards(make_client):
     """The scan the scheduler starts asks its agent to collect and nothing more: it carries nothing over from
     the issue before and writes no digest. What came in is judged and analysed onto the tree first; then the
-    brief is asked for a line per change, shown the card's statements, and its line cites the article."""
+    brief is asked for a line per change, shown the card's statements, and its line cites the article. Last the
+    article is asked for from the lines, and its section names the line it draws from."""
     from tests.test_kb import _concept
 
     shown: list[dict] = []
@@ -391,14 +392,22 @@ def test_the_daily_scan_collects_and_its_brief_is_written_from_the_tree_afterwar
             number = re.search(r"\[(\d+)\]", block["statements"][0]).group(1)
             line = {"id": block["id"], "text": f"情景记忆按场景存取经验 [{number}]"}
             return LLMResponse(content=json.dumps({"lines": [line]}, ensure_ascii=False))
+        if "这一期的简报材料：\n" in prompt:  # the article, from the line just written
+            (line,) = json.loads(prompt.split("\n", 1)[1])["lines"]
+            number = re.search(r"\[(\d+)\]", line["text"]).group(1)  # the article cites what its line cites
+            section = {"title": "记忆", "text": f"按场景存取经验 [{number}]", "lines": [line["id"]]}
+            article = {"title": "记忆按场景存取", "lead": "今天树上的记忆多了一张卡。", "sections": [section]}
+            return LLMResponse(content=json.dumps(article, ensure_ascii=False))
         raise AssertionError(f"a call the test did not expect: {prompt[:40]}")
 
-    model = ScriptedLLM([tool_step("search_papers", "c1", query="agent memory"), collect, *[answer] * 8])
+    model = ScriptedLLM([tool_step("search_papers", "c1", query="agent memory"), collect, *[answer] * 9])
     model.script_extraction = True
+    model.script_article = True
     with make_client(model) as (client, _):
         run = start_scan(client, scope="industry", question=QUESTION, time_range="week")
         assert wait_run(client, run["id"])["status"] == "completed"
         result = client.get(f"/api/runs/{run['id']}").json()["result"]
+        rows = client.get("/api/radar/runs").json()["runs"]
 
     first = model.calls[0]["messages"]
     assert first[0] == {"role": "system", "content": COLLECT_SYSTEM}
@@ -409,14 +418,25 @@ def test_the_daily_scan_collects_and_its_brief_is_written_from_the_tree_afterwar
     assert line["text"] == f"情景记忆按场景存取经验 [{line['cites'][0]}]"
     assert result["sources"][line["cites"][0] - 1]["item_id"] == line["items"][0]  # the number opens the article
     assert shown[0]["statements"][0].startswith("让评审比较两份输出。 [")  # the model saw the card's statement
+    article = result["brief"]["article"]
+    assert article["title"] == "记忆按场景存取" and article["lead"] == "今天树上的记忆多了一张卡。"
+    assert article["closing"] == ""
+    # the list of issues shows the title
+    assert [row["headline"] for row in rows if row["id"] == run["id"]] == ["记忆按场景存取"]
+    assert article["sections"] == [
+        {"title": "记忆", "text": f"按场景存取经验 [{line['cites'][0]}]", "lines": [line["id"]]}
+    ]
+    # asked for once: it cites by number
+    asks = [call for call in model.calls if call["messages"][-1]["content"].startswith("这一期的简报材料：")]
+    assert len(asks) == 1 and asks[0]["messages"][0]["content"] == ARTICLE_SYSTEM
     assert result["delta"] == {"new": 1, "again": 0, "background": result["brief"]["counts"]["background"]}
     assert result["digest"] == f"新增 1 张卡片。背景消息 {result['brief']['counts']['background']} 条。"
     assert result["mode"] == "live" and result["unknown_citations"] == []
 
 
 def test_a_brief_the_model_cannot_write_leaves_the_scan_finished_with_a_line_per_change(make_client):
-    """The brief is the last thing a scan does. The model failing there costs a warning and rule-written
-    lines, not the scan."""
+    """The brief is the last thing a scan does. The model failing at its lines, or at its article, costs a
+    warning and rule-written lines, or an issue without an article, not the scan."""
     from app.llm.base import LLMError
 
     def collect(messages):
@@ -425,7 +445,7 @@ def test_a_brief_the_model_cannot_write_leaves_the_scan_finished_with_a_line_per
 
     def answer(messages):
         prompt = messages[-1]["content"]
-        if "上一期之后知识树上的变化：\n" in prompt:
+        if "上一期之后知识树上的变化：\n" in prompt or "这一期的简报材料：\n" in prompt:
             raise LLMError("模型服务超时")
         if "判断以下材料：\n" in prompt:
             return _intake_step(messages)
@@ -438,8 +458,9 @@ def test_a_brief_the_model_cannot_write_leaves_the_scan_finished_with_a_line_per
             return LLMResponse(content=json.dumps({"concepts": [concept], "practice": None}, ensure_ascii=False))
         raise AssertionError(f"a call the test did not expect: {prompt[:40]}")
 
-    model = ScriptedLLM([tool_step("search_papers", "c1", query="agent memory"), collect, *[answer] * 8])
+    model = ScriptedLLM([tool_step("search_papers", "c1", query="agent memory"), collect, *[answer] * 9])
     model.script_extraction = True
+    model.script_article = True
     with make_client(model) as (client, _):
         run = start_scan(client, scope="industry", question=QUESTION, time_range="week")
         assert wait_run(client, run["id"])["status"] == "completed"
@@ -447,4 +468,6 @@ def test_a_brief_the_model_cannot_write_leaves_the_scan_finished_with_a_line_per
 
     (line,) = detail["result"]["brief"]["lines"]
     assert line["kind"] == "card_new" and line["text"].startswith("新卡「情景记忆」：让评审比较两份输出。 [")
+    assert detail["result"]["brief"]["article"] is None
     assert any("结论没有写成" in event["message"] for event in detail["events"])
+    assert any("正文没有写成" in event["message"] for event in detail["events"])

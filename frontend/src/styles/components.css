@@ -2437,7 +2437,8 @@ a.chip.static:hover {
   border-radius: 0;
   background: transparent;
 }
-/* the underline lights up from the left when the field is used */
+/* the underline lights up from the left when the field is used. The border under it keeps its grey: were it to turn
+   glacier as well, the line would stand there whole in the first frame and the drawing would not be seen */
 .search-lg::after {
   content: "";
   position: absolute;
@@ -2454,7 +2455,6 @@ a.chip.static:hover {
   transform: scaleX(1);
 }
 .search-lg:focus-within {
-  border-bottom-color: var(--glacier);
   box-shadow: none;
 }
 .search-lg > svg {

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Intelligence Hub</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="Skylerlab.svg">
+<link rel="apple-touch-icon" href="Skylerlab.png">
+<link rel="preload" href="press.js" as="script">
+<link rel="preload" href="boot.js" as="script">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="c1.css">
+<link rel="stylesheet" href="c2.css">
+<link rel="stylesheet" href="c3.css">
+<link rel="stylesheet" href="layout.css">
+<link rel="stylesheet" href="filters.css">
+<link rel="stylesheet" href="reading.css">
+<link rel="stylesheet" href="editions.css">
+<link rel="stylesheet" href="press.css">
+<link rel="stylesheet" href="wander.css">
+</head>
+<body data-view="home" data-open="first" data-theme="light">
+
+<nav class="spaces" id="spaces" aria-label="空间">
+  <a href="#" data-go="home">首页</a>
+  <a href="#" data-go="explore">探索</a>
+  <a href="#" data-go="topics">课题</a>
+  <a href="#" data-go="lib">资料库</a>
+  <a href="#" data-go="studio">成果</a>
+  <span class="sp"></span>
+  <span class="date mono" id="nav-date"></span>
+  <button type="button" id="nav-toggle" aria-controls="nav-tools" aria-expanded="false">更多</button>
+  <span id="nav-tools">
+    <button class="pill cpill" data-c="#palette" aria-label="搜索，快捷键 Command K" title="搜索（⌘K）">搜索 <kbd>⌘K</kbd></button>
+    <button class="pill cpill" data-c="#chat" aria-label="对话">对话</button>
+    <button class="pill cpill" data-c="#tasks" aria-label="任务面板"><span id="nav-tasks">任务</span></button>
+    <a class="pill" href="#/lib/mine" aria-label="我的：星标、看过的、对话、沉淀的句子、足迹、笔记">我的</a>
+    <button class="pill cpill" data-go="settings" aria-label="偏好设置">设置</button>
+    <span class="nseg" id="nav-theme" role="group" aria-label="纸"><button type="button" data-theme="light" aria-pressed="false">亮纸</button><button type="button" data-theme="dark" aria-pressed="false">暗纸</button></span>
+  </span>
+</nav>
+
+<main id="page">
+  <section class="hero" id="hero" aria-label="今天">
+    <header class="mast">
+      <div class="signature"><span class="brand">AI Intelligence Hub</span>
+        <button type="button" id="play-wind" aria-label="重播风场开场" title="重播风场开场" hidden>
+          <svg viewBox="0 0 25 18" aria-hidden="true"><path d="M2 6H13C19 6 17 0 14 2"/><path d="M1 9H19C24 9 25 3 21 3"/><path d="M5 12H14C20 12 18 18 15 16"/></svg>
+        </button>
+      </div>
+      <span class="date"><span class="mono" id="mast-date"></span><span class="cn" id="mast-wd"></span><span class="no" id="mast-no"></span></span>
+    </header>
+    <div class="rule"></div>
+    <div class="body">
+      <div class="main" id="hero-main"><p class="boot mono" id="boot">正在读今天的库…</p></div>
+      <div class="side" id="hero-side"></div>
+    </div>
+  </section>
+
+  <article class="brief" id="brief" aria-label="今天的简报">
+    <div class="cols">
+      <div class="body" id="article"></div>
+      <aside class="margin" id="margin" aria-label="旁注"></aside>
+    </div>
+  </article>
+
+  <section class="after" id="after"><div class="cols" id="after-cols"></div></section>
+</main>
+
+<section class="sheet" id="sheet" aria-live="polite" hidden>
+  <div class="thread" id="thread" aria-label="来路"></div>
+  <div class="sheet-scroll" id="sheet-body"></div>
+</section>
+<div class="scrim" id="scrim" hidden></div>
+
+<section class="stroll" id="stroll" hidden aria-label="漫步">
+  <div class="trailbar">
+    <span class="stroll-k">一张接一张地翻：按数字键走下一站，Esc 离开。</span>
+    <div class="trail-head mono" id="trail-head"></div>
+    <div class="trail mono" id="trail"></div>
+    <div class="trail-acts">
+      <button class="pill" id="see-map" title="回到地形图，落到现在这张卡上">看地貌</button>
+      <button class="pill" id="save-trail" aria-pressed="false">保存足迹</button>
+      <button class="pill" id="leave-stroll">离开 <kbd>Esc</kbd></button>
+    </div>
+  </div>
+  <div class="strip" aria-label="横条：和这张卡有关的卡，离正中越近关联越近；点名字换一张"><div class="strip-inner" id="strip"></div></div>
+  <div class="stop-body" id="stop-body"></div>
+</section>
+
+<section class="lib" id="library" hidden aria-label="资料库"></section>
+
+<section class="lib" id="explore" hidden aria-label="探索"></section>
+
+<section class="lib" id="topics" hidden aria-label="课题"></section>
+
+<section class="lib" id="studio" hidden aria-label="成果"></section>
+
+<section class="topic" id="topic" hidden aria-label="课题"></section>
+
+<div class="cscrim" id="cscrim" hidden></div>
+<section class="cpanel" id="palette" hidden aria-label="搜索"><div class="cbody"></div></section>
+<section class="cpanel wide" id="tasks" hidden aria-label="任务面板"><header class="chead"><h2 class="display">任务</h2><button class="cx mono" data-close="1">Esc 关</button></header><div class="cbody"></div></section>
+<aside class="chat" id="chat" hidden aria-label="对话"><header class="chead"><h2 class="display">对话</h2><button class="cx mono" data-close="1">Esc 关</button></header><div class="ctx mono"></div><div class="cbody"></div><form class="cform" id="chat-form"><input id="chat-in" type="text" placeholder="问一句，回答带着出处" autocomplete="off" spellcheck="false" aria-label="问一句"><button class="btn acc" type="submit" data-chat-send="1">问</button></form></aside>
+<section class="lib" id="settings" hidden aria-label="偏好设置"></section>
+<svg class="tie" id="tie" aria-hidden="true"></svg>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="press.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>

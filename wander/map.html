@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>探索 · 漫游</title>
+<script>
+  window.WANDER_HUB = parent.HUB;
+  document.documentElement.dataset.theme = parent.document.documentElement.dataset.theme;
+  // 正式站从同源字体表加载。单文件预览只复制显式标记的字体样式。
+  const font = parent.document.querySelector('link[href="fonts.css"],style[data-hub-fonts]');
+  if (font) {
+    const copy = font.cloneNode(true);
+    if (font.href) copy.href = font.href;
+    document.head.append(copy);
+  }
+</script>
+<style>/* CSS */</style>
+</head>
+<body data-state="intro">
+<main id="stage">
+  <canvas id="gl" aria-label="知识地貌，可拖动观察或从知识索引中选择坐标"></canvas>
+  <div id="labels"></div>
+  <header id="nav">
+    <button id="brand" data-act="reset" aria-label="回到全景">←　全景</button>
+    <nav class="right" aria-label="漫游操作">
+      <button data-act="drift" title="开始漂流 (D)" aria-label="漂流"><svg viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></svg><span>漂流</span></button>
+      <button data-act="index" title="知识索引 (I)" aria-label="知识索引"><svg viewBox="0 0 24 24"><path d="M4 4v16M9 4v16m4-15 5 15m-4-12 4-1.3 4 12-4 1.3"/></svg><span>知识索引</span></button>
+      <button data-list title="更多入口：五种起点和关联" aria-label="更多入口"><svg viewBox="0 0 24 24"><path d="M3 6h15m-4-4 4 4-4 4M21 17H6m4-4-4 4 4 4"/></svg><span>更多入口</span></button>
+      <button data-act="fullscreen" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></svg></button>
+      <button data-act="settings" aria-label="漫游设置" title="漫游设置" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>
+    </nav>
+  </header>
+  <div id="title">
+    <h1>漫游<em lang="en">Wander</em></h1>
+    <p id="motto">看地貌、挑起点、随风去一处。</p>
+    <button class="gust" data-act="gust" data-ui title="随风去一处（空格）">随风去一处 <span>→</span></button>
+  </div>
+  <nav id="lenses" data-ui aria-label="镜头"></nav>
+  <div id="journey" data-ui>
+    <button data-act="reset" class="round" aria-label="回到全景" title="回到全景 (Esc)"><svg viewBox="0 0 24 24"><path d="M21 12H4m7-7-7 7 7 7"/></svg></button>
+    <div id="trailbar"></div>
+  </div>
+  <aside id="next" aria-label="下一站"></aside>
+  <section id="index" aria-label="知识索引"><div id="index-body"></div></section>
+
+  <div id="drift-note" aria-live="polite"></div>
+  <button id="drift-hint" class="glass" data-ui data-act="drift"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></svg>退出漂流</button>
+  <div id="toast" role="status"></div>
+
+  <div id="map-tools">
+    <div class="glass">
+      <button data-act="zoom-in" title="拉近 (+)" aria-label="拉近"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+      <button data-act="zoom-out" title="拉远 (-)" aria-label="拉远"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+    </div>
+    <button data-act="reset" class="round glass" title="重置视角 (R)" aria-label="重置视角"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M2 12h4m12 0h4M12 2v4m0 12v4"/></svg></button>
+  </div>
+
+  <footer id="bar">
+    <button id="compass" data-act="reset" aria-label="回到初始视角" title="回到初始视角：大小和角度都回去">
+      <svg viewBox="0 0 70 70" aria-hidden="true">
+        <circle cx="35" cy="35" r="29" stroke-dasharray="0.7 3.096"/>
+        <circle cx="35" cy="35" r="27" stroke-width="6" stroke-dasharray="1 13.137" opacity=".58"/>
+        <path d="m35 16 5.5 22L35 35l-5.5 3Z" fill="currentColor" stroke="none"/>
+        <path d="m35 54 5.5-16L35 35l-5.5 3Z" fill="currentColor" opacity=".38" stroke="none"/>
+      </svg>
+      <span>N</span>
+    </button>
+    <div id="location"><span id="step">全景</span><span id="coords"></span></div>
+    <div id="legend"><span><span id="map-total"></span> 张卡</span><span class="new">今天新长的 <b id="new-count"></b> 张</span></div>
+    <nav id="modes" class="glass" aria-label="地貌">
+      <button data-mode="0" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4.8 7C8 4 10 4.6 13 3c5-2.6 9 3.3 9 8s-2 5.5-5 8-5 4-9 2-9-9-3.2-14Z"/><path d="M8 9c2-1.6 3-1.1 5.3-2.5 4.7-2.6 7 5 3.5 8.3-2 2-4.6 4.9-8 2-2-1.8-3.2-5.5-.8-7.8Z"/><path d="M11.6 10.7c2.1-1.8 4.5.6 2.2 2.7s-4.4-.9-2.2-2.7Z"/></svg>等高线</button>
+      <button data-mode="1" aria-pressed="true" class="on"><svg viewBox="0 0 24 24"><path d="m12 3 10 5.5L12 14 2 8.5ZM2 12l10 5.5L22 12M2 15.5 12 21l10-5.5M7 5.75l10 5.5m0-5.5-10 5.5"/></svg>网格</button>
+      <button data-mode="2" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M5 6h.01M12 4h.01M19 6h.01M4 12h.01M12 12h.01M20 12h.01M5 18h.01M12 20h.01M19 18h.01" stroke-width="3"/></svg>字云</button>
+    </nav>
+    <button id="help" aria-label="操作指南" data-act="help" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.4 9.3C9.4 6 15 6 15 9c0 2.7-3 2.4-3 5m0 3v.1"/></svg>操作指南</button>
+  </footer>
+
+  <aside id="settings" data-ui class="popover glass" hidden aria-label="漫游设置">
+    <div class="heading">漫游设置<button data-act="dismiss" aria-label="关闭设置">×</button></div>
+    <div class="pref-label">输入设备</div>
+    <div id="devices"><button data-input="auto">自动</button><button data-input="trackpad">触控板</button><button data-input="mouse">鼠标</button></div>
+    <p id="device-note"></p>
+    <button role="switch" data-act="auto">闲置 45 秒后自动漂流<i></i></button>
+    <button role="switch" data-act="pause">暂停环境动效<i></i></button>
+    <button data-act="random">从未读卡片开始 <span>↗</span></button>
+  </aside>
+  <aside id="guide" class="popover glass" hidden aria-label="操作指南">
+    <div class="heading">操作指南<button data-act="dismiss" aria-label="关闭指南">×</button></div>
+    <p>一座山峰对应一张知识卡。来源和案例越多，山峰越高。蓝点标记今天新长的卡。点击卡名靠近，再点一次阅读。</p>
+    <dl>
+      <dt>带起阵风</dt><dd>鼠标划过山脊，越快风越强</dd>
+      <dt>旋转视角</dt><dd>拖动</dd>
+      <dt>平移</dt><dd>双指滑动 / Shift 拖动</dd>
+      <dt>缩放</dt><dd>捏合 / 滚轮 / ⌥ 滑动</dd>
+      <dt>随风去一处</dt><dd>空格</dd>
+      <dt>前往下一站 / 阅读当前卡</dt><dd>1–5 / Enter</dd>
+      <dt>漂流 / 索引</dt><dd>D / I</dd>
+      <dt>切换地貌 / 明暗</dt><dd>M / T</dd>
+      <dt>暂停动效 / 重置</dt><dd>P / R</dd>
+      <dt>返回上一层</dt><dd>Esc</dd>
+    </dl>
+    <button data-act="settings">调整输入设备 <span>↗</span></button>
+    <small>漫游足迹仅保存在本机</small>
+  </aside>
+</main>
+<script>/* JS */</script>
+</body>
+</html>

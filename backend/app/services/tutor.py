@@ -152,7 +152,10 @@ def explain(services: Any, session: Session, item_id: str, *, force: bool = Fals
             + (f"\n\n{tree}" if tree else "")
         )
         with services.usage.scope("explainer"):
-            markdown = services.llm.complete_text(TUTOR_EXPLAIN_SYSTEM, user)
+            # thinking off: glm-5.4's reasoning counts as output and can spend the whole cap before any answer
+            markdown = services.llm.complete_text(
+                TUTOR_EXPLAIN_SYSTEM, user, extra_body={"thinking": {"type": "disabled"}}
+            )
         markdown, valid, unknown = validate_citations(markdown, registry)
         model = str(services.llm.describe().get("model") or "")
 

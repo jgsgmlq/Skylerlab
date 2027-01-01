@@ -133,6 +133,8 @@ def run_brief(run: Run) -> dict[str, Any]:
         "time_range": run.time_range,
         "preset_id": run.preset_id,
         "question_id": run.question_id,
+        # the 课题 a dig, a report or a synthesis belongs to
+        "topic_id": run.topic_id,
         # set on the scan the scheduler starts
         "trigger": (run.params or {}).get("trigger"),
         "scheduled_for": (run.params or {}).get("scheduled_for"),
@@ -152,6 +154,8 @@ def run_brief(run: Run) -> dict[str, Any]:
         "prompt_tokens": run.prompt_tokens,
         "completion_tokens": run.completion_tokens,
         "total_tokens": run.total_tokens,
+        # what the run did step by step: searches, pages read, full texts, … (counters only)
+        "stats": run.stats or {},
     }
     if run.type == "radar":
         brief["digest"] = truncate(result.get("digest") or "", 300)
@@ -161,6 +165,8 @@ def run_brief(run: Run) -> dict[str, Any]:
         brief["delta"] = result.get("delta") or None
         # what the daily brief counted (ADR 0009); absent on a scan of a tracked question
         brief["brief"] = (result.get("brief") or {}).get("counts") or None
+        # the headline of its article (ADR 0011); absent until the model wrote one
+        brief["headline"] = ((result.get("brief") or {}).get("article") or {}).get("title") or None
     if run.type == "slide":
         # set when the run completes; until then the request that queued it says which page it is for
         brief["deck_id"] = result.get("deck_id") or (run.params or {}).get("deck_id")

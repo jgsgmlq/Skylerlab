@@ -83,6 +83,9 @@ class BaseLLM(ABC):
         ]
         response = self.chat(messages, json_mode=True, **kwargs)
         value = extract_json(response.content)
+        if value is None and response.finish_reason == "length" and not (response.content or "").strip():
+            # cut off by the output limit: asking the same way again would cost the same again
+            raise LLMError("模型的回答被输出上限截断了，没有给出 JSON")
         if value is None:
             messages.append(response.message())
             messages.append(

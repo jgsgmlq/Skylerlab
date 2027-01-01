@@ -1,0 +1,107 @@
+/* 第二批加的样式。c1：通用能力（对话、任务、偏好设置、搜索）；c2：探索、课题、主路径；c3：成果、资料库、首页 */
+
+/* 课题列表：示例的小标，跟在课题的题目后面 */
+.trow .ex { font-size: 11px; color: var(--ink-3); padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; margin-left: 10px; vertical-align: middle; white-space: nowrap; }
+/* 跟踪中的问题：暂停中的记号（状态小牌的样式，不加字形） */
+.trow .tm .state.paused { color: var(--ink-2); }
+
+/* 简报结尾的线索：每条带着它的三个动作，和漫游里线索行的动作一个样子 */
+.leadline .li { display: inline; margin-right: 10px; }
+.leadline .la { display: inline-flex; gap: 12px; margin-left: 10px; font-size: 12px; }
+.leadline .la button { color: var(--ink-3); font-family: var(--mono); font-size: 12px; background: none; border: 0; padding: 0; cursor: pointer; }
+.leadline .la button:hover { color: var(--accent); }
+
+/* 说了不感兴趣的一行先淡下去，接口答应了才从名单里下去 */
+.ld.gone, .leadline .li.gone { opacity: 0; transition: opacity .28s var(--ease); }
+
+/* 去向一行里的「撤销」 */
+.doneline .dlx.undo { font-size: 12.5px; color: var(--paper); text-decoration: underline; text-underline-offset: 3px; }
+
+/* 确认底片里「没开始」的那一行：底片是深色的，墨色看不见，用纸色 */
+.sheet .boot.err.c-err { color: var(--paper); }
+
+/* 第三批：课题从接口读。课题页画在 #topics 里，用原型里课题页（.topic 下面的那些规则）的字和行距；原型里 .topic 是固定的一层（#topic），这里只要它的字，定位改回跟着文档走 */
+#topics .topic { position: static; inset: auto; z-index: auto; background: none; overflow: visible; padding: 0; }
+#topics .topic h1.q { font-family: var(--display); font-weight: 400; font-size: 52px; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
+/* 动词行下面的那一句（还没有研究现状）：贴着动词行，不留 30 的空 */
+#topics .topic .verbs + .rule { margin: -14px 0 28px; }
+/* 说法前面的编号：争议里引的就是它 */
+.topic .cno { font-family: var(--mono); font-size: 12px; color: var(--ink-3); margin-right: 8px; }
+.topic .cno::before { content: "["; } .topic .cno::after { content: "]"; }
+/* 从争议跳过来时那一条亮一下；你驳回过的那组收在一起 */
+.topic .claim { transition: background .4s var(--ease); }
+.topic .claim.flash { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.topic .claims.rejected { margin-top: 8px; }
+/* 这一版退役的：划掉，缘由的小字也淡 */
+.topic .claim.retired .chg b { color: var(--ink-3); }
+/* 修订里的「旧说法：」三个字不划，划的是后面的原话 */
+.topic .chg .from { text-decoration: none; }
+.topic .chg .from s { text-decoration: line-through; text-decoration-color: var(--ink-3); }
+/* 未解的问题：解决了的划掉，每条后面一个「解决了 / 撤销」；下面一个输入框加一条 */
+.topic .open li { display: flex; gap: 12px; align-items: baseline; }
+.topic .open li > span { flex: 1 1 auto; }
+.topic .open li.done > span { text-decoration: line-through; text-decoration-thickness: 1.5px; text-decoration-color: var(--ink); color: var(--ink-3); }
+.topic .open .who { font-family: var(--mono); font-style: normal; font-size: 11px; color: var(--ink-3); margin-left: 8px; }
+.topic .open .opx { font-size: 12px; color: var(--ink-3); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.topic .open .opx:hover { color: var(--ink); }
+.topic .open-add { display: flex; gap: 12px; align-items: baseline; margin: 10px 0 0; max-width: 560px; }
+.topic .open-add input { flex: 1 1 auto; min-width: 0; font-family: var(--ui); font-size: 15.5px; line-height: 1.6; padding: 6px 0; border: 0; border-bottom: 1.5px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); outline: none; }
+.topic .open-add input::placeholder { color: var(--ink-3); }
+.topic .open-add input:focus { border-color: var(--accent); }
+.topic .open-add .btn { padding: 5px 12px 6px; font-size: 12px; }
+/* 争议：一句话，后面跟着它说的是第几条 */
+.topic .dsps { margin: 0; padding-left: 1.2em; font-size: 15.5px; line-height: 1.8; }
+.topic .dsps li { margin-bottom: 6px; }
+.topic .dsps .refs { margin-left: 8px; }
+.topic .dsps .refs button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0 1px; cursor: pointer; }
+/* 笔记后面的「删」：停上去才出现 */
+.topic .notes li { position: relative; padding-right: 48px; }
+.topic .notes .nx { position: absolute; right: 0; top: 8px; font-size: 11.5px; color: var(--ink-3); background: none; border: 0; padding: 2px 4px; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.topic .notes li:hover .nx, .topic .notes .nx:focus-visible { opacity: 1; }
+.topic .notes .nx:hover { color: var(--ink); }
+/* 历史：失败的写原因；进行中、完成以后的动作是链接式的字 */
+.hist li.failed .fail { color: var(--ink-2); }
+.hist .linkish { color: var(--ink-2); }
+.hist .linkish:hover { color: var(--accent); }
+.hist a { color: var(--accent); border: 0; }
+/* 关联的卡片：芯片里是名字、位置、几条，后面一个 ×；最后一个芯片是「关联一张卡」 */
+.chips.tpcards { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.chips.tpcards .chip { display: inline-flex; align-items: baseline; gap: 8px; cursor: default; }
+.chips.tpcards .chip a { color: var(--ink); text-decoration: none; }
+.chips.tpcards .chip a:hover { color: var(--accent); }
+.chips.tpcards .chip i { font-style: normal; font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); }
+.chips.tpcards .chip.go { cursor: pointer; color: var(--accent); }
+/* 课题列表：一行里的「为什么」只写一行，放不下的省略（整句在 title 里） */
+.trow .twhy.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 简报的记录里跟成了课题的线索：「去课题」是链接 */
+.ld .la a { color: var(--accent); text-decoration: none; }
+.ld .la a:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* 底片里：两版差异的两个版本选择、沿用的那组、链接式的字（深色的底片上用纸色） */
+.sheet .tp-sel { display: flex; gap: 8px 22px; flex-wrap: wrap; margin: 4px 0 18px; font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); }
+.sheet .tp-sel select { font-family: var(--mono); font-size: 12.5px; background: var(--ink); color: var(--paper); border: 1px solid var(--line); border-radius: 0; padding: 4px 6px; margin-left: 8px; max-width: 260px; }
+.sheet .linkish { color: var(--paper); }
+.sheet .linkish:hover { color: var(--ink-2); }
+.sheet .ca .did { color: var(--ink-2); }
+/* 底片里的一版研究现状、两版的差异：说法的那些行在深色的底片上用纸色。页面上它们靠 .topic 下面的规则，底片里没有那一级，这里补上 */
+.sheet .ca { display: flex; gap: 14px; flex-wrap: wrap; align-items: baseline; margin-top: 10px; font-size: 12px; }
+.sheet .ca button { font-family: var(--mono); font-size: 12px; color: var(--ink-3); background: none; border: 0; padding: 0; cursor: pointer; }
+.sheet .ca button:hover { color: var(--paper); }
+.sheet .ca .did { color: var(--ink-2); }
+.sheet .claim .ev button { color: var(--ink-2); }
+.sheet .claim .ev button b { color: var(--paper); }
+.sheet .claim .ev button:hover { border-color: var(--paper); }
+.sheet .claim .why, .sheet .orig { color: var(--ink-3); }
+.sheet .orig { font-size: 13.5px; line-height: 1.7; margin: 6px 0 0; }
+.sheet .claim.retired .tx { text-decoration-color: var(--paper); }
+.sheet .chg { color: var(--ink-2); }
+.sheet .chg .from s { text-decoration-color: var(--ink-3); }
+.sheet .cno { color: var(--ink-3); }
+/* 沉淀底片里：新建卡的位置下拉，选项要落在浅色上才读得清；「换一张」这类小链接在深色底片上用纸色 */
+.sheet select.sinkq { font-family: var(--ui); font-size: 15px; padding: 6px 0; cursor: pointer; }
+.sheet select.sinkq option { color: var(--ink); background: var(--paper); font-family: var(--ui); }
+.sheet .picked .linkish { color: var(--paper); opacity: .8; margin-left: 10px; }
+.sheet .picked .linkish:hover { opacity: 1; }
+/* 导入成稿底片：选文件那一行，地址和版次两格 */
+.sheet .import-file { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); margin: 8px 0 6px; }
+.sheet .import-file input[type="file"] { font-family: var(--ui); font-size: 13px; color: var(--ink-2); margin-left: 6px; max-width: 260px; }
+.sheet input.sinkq + input.sinkq { margin-top: 8px; font-size: 15px; }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 from typing import Any
@@ -16,6 +17,7 @@ from app.api import get_services, get_session
 from app.models import Deck, Run, Slide
 from app.serializers import deck_brief, deck_dict, run_brief, slide_dict
 from app.services.slides import pipeline as slides_service
+from app.services.slides import plan as slides_plan
 from app.utils import squash_ws
 
 decks = APIRouter(prefix="/slides/decks", tags=["slides"])
@@ -82,6 +84,75 @@ async def upload_deck(
         session, services, data=data, filename=file.filename or "template.pptx", title=title or ""
     )
     return deck_dict(deck)
+
+
+@decks.get("/plan/{report_id}")
+def deck_plan(report_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
+    """「做成演示」: the page plan cut from the report, and the templates the decks keep so far."""
+    run = session.get(Run, report_id)
+    if run is None:
+        raise LookupError("报告不存在")
+    templates, seen = [], set()
+    for deck in session.execute(select(Deck).order_by(Deck.created_at.desc())).scalars():
+        if deck.template_name and deck.template_name not in seen:
+            seen.add(deck.template_name)
+            templates.append(
+                {"deck_id": deck.id, "name": deck.template_name, "ratio": (deck.meta or {}).get("ratio") or ""}
+            )
+    return {"report_id": run.id, **slides_plan.from_report(run), "templates": templates}
+
+
+@decks.post("/from-report", status_code=202)
+async def deck_from_report(
+    services: Any = Depends(get_services),
+    session: Session = Depends(get_session),
+    report_id: str = Form(...),
+    pages: str = Form(...),
+    title: str | None = Form(default=None),
+    template_deck_id: str | None = Form(default=None),
+    file: UploadFile | None = File(default=None),
+) -> dict[str, Any]:
+    """Make a deck from a report: the template is an uploaded file or the one another deck keeps; each page
+    chosen from the plan is one run, and they start together."""
+    run = session.get(Run, report_id)
+    if run is None:
+        raise LookupError("报告不存在")
+    try:
+        chosen = json.loads(pages)
+    except json.JSONDecodeError as exc:
+        raise ValueError("页面计划的格式不对") from exc
+    wanted = []
+    for row in chosen if isinstance(chosen, list) else []:
+        question = squash_ws(str((row or {}).get("question", ""))) if isinstance(row, dict) else ""
+        if len(question) >= 4:
+            wanted.append({"question": question[:500], "instruction": str(row.get("instruction", ""))[:1000]})
+    if not wanted:
+        raise ValueError("至少勾一页")
+    wanted = wanted[: slides_plan.MAX_PAGES]
+    _guard_capacity(services, session)
+    upload, template_deck = None, None
+    if file is not None and file.filename:
+        limit = services.settings.max_upload_mb * 1024 * 1024
+        data = await file.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError(f"模板太大，请上传 {services.settings.max_upload_mb} MB 以内的文件")
+        upload = (data, file.filename)
+    elif template_deck_id:
+        template_deck = session.get(Deck, template_deck_id)
+        if template_deck is None:
+            raise LookupError("那套演示不在了")
+    else:
+        raise ValueError("选一个模板，或者上传一个")
+    deck, runs = slides_plan.make_deck(
+        services,
+        session,
+        run=run,
+        pages=wanted,
+        title=squash_ws(title or "") or f"{slides_plan.from_report(run)['title']} · 演示",
+        template_deck=template_deck,
+        upload=upload,
+    )
+    return {"deck": deck_dict(deck), "runs": [run_brief(new) for new in runs]}
 
 
 @decks.get("")

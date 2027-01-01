@@ -19,6 +19,7 @@ from app.container import Services
 from app.seed import seed
 from app.services.jobs import close_interrupted_runs
 from app.services.scheduler import Scheduler
+from app.services.trails import prune as prune_trails
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +57,7 @@ def create_app(
     with services.db.session() as session:
         seed(session)
         interrupted = close_interrupted_runs(session)
+        prune_trails(session)  # walks nobody kept that stopped growing 30 days ago
         session.commit()
     if interrupted:
         logger.warning("%d 个任务在服务停止时被中断，已标记为失败", interrupted)
@@ -102,13 +104,18 @@ def create_app(
         if (dist / "assets").is_dir():
             app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
 
+        # The front end is read from disk with no build and no versioned file names, so a browser may not reuse a
+        # script or a stylesheet without asking (``no-cache``: store it, revalidate every time; the ETag makes
+        # an unchanged file a 304). Without this Chrome keeps a fresh-enough old ``app.js`` on a normal reload.
+        no_cache = {"Cache-Control": "no-cache"}
+
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str) -> Any:
             if path.startswith("api/"):
                 raise HTTPException(status_code=404, detail="Not Found")
             candidate = dist / path
             if path and candidate.is_file():
-                return FileResponse(candidate)
-            return FileResponse(dist / "index.html")
+                return FileResponse(candidate, headers=no_cache)
+            return FileResponse(dist / "index.html", headers=no_cache)
 
     return app

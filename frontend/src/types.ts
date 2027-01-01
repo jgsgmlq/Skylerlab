@@ -207,6 +207,8 @@ export interface Run {
   delta?: { new: number; again: number; background?: number } | null;
   /** What the daily brief counted (ADR 0009); absent on a scan of a tracked question. */
   brief?: DailyBrief["counts"] | null;
+  /** The title of the daily brief's article (ADR 0011); absent until the model wrote one. */
+  headline?: string | null;
   /** A slide run: the deck and the page it is for (kept since 2026-12-21; absent on other runs). */
   deck_id?: string | null;
   slide_id?: string | null;
@@ -232,6 +234,8 @@ export interface ActiveRun {
 
 /** One line of the daily brief: a conclusion about one thing the tree gained since the issue before. */
 export interface BriefLine {
+  /** What the line is about, as `card:<id>`, `case:<id>`, `stale:<id>` or `doc:<id>`; a section of the article names the lines it draws from by it. Absent on issues written before the article. */
+  id?: string;
   kind: "card_new" | "card_updated" | "case" | "stale" | "doc";
   /** With its sources cited as [n]; a number nobody handed out reads 未核实. */
   text: string;
@@ -244,7 +248,24 @@ export interface BriefLine {
   doc: { id: string; title: string; url: string; edition: string } | null;
 }
 
-/** The daily brief: what the tree gained since the issue before, and the headlines of what came in as 背景. */
+/** One section of the daily brief's article: what it says, and the lines (by `id`) it draws from. */
+export interface BriefSection {
+  title: string;
+  text: string;
+  lines: string[];
+}
+
+/** The article of the daily brief, written from the lines and the headlines (ADR 0011); the page shows it first. */
+export interface BriefArticle {
+  /** The day in one line, as the model wrote it; empty on issues written before there were titles. */
+  title: string;
+  lead: string;
+  sections: BriefSection[];
+  /** The day's 背景 in a short paragraph; empty when there were none. */
+  closing: string;
+}
+
+/** The daily brief: an article, the lines of what the tree gained since the issue before, and the headlines of what came in as 背景. */
 export interface DailyBrief {
   since: string;
   /** `doc` counts the 成稿 read in since the issue before; absent on issues written before it existed. */
@@ -253,6 +274,8 @@ export interface DailyBrief {
   background: Item[];
   cited?: string[];
   unknown_citations?: number[];
+  /** Null when the model could not write it or the issue is of demo mode; absent on issues written before it. */
+  article?: BriefArticle | null;
 }
 
 export interface RadarResult {

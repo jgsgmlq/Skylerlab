@@ -150,7 +150,13 @@ class UsageLedger:
 
     @contextmanager
     def scope(self, kind: str, run_id: str | None = None) -> Iterator[None]:
-        """The model calls made inside belong to ``kind`` of work and, given ``run_id``, to that run's totals."""
+        """The model calls made inside belong to ``kind`` of work and, given ``run_id``, to that run's totals.
+
+        A scope opened without a run inside one that has a run belongs to that run too: a document import
+        (``import``) reads through ``analysis`` calls that name no run, and its tokens are still its own."""
+        outer = _current.get()
+        if run_id is None and outer is not None:
+            run_id = outer.run_id
         scope = UsageScope(kind, run_id, self._tally(run_id) if run_id else None)
         token = _current.set(scope)
         try:
@@ -165,6 +171,16 @@ class UsageLedger:
             tally = self._tallies.pop(run.id, None)
         if tally is not None:
             run.prompt_tokens, run.completion_tokens, run.total_tokens = tally.prompt, tally.completion, tally.total
+
+    def settle_more(self, run: Run) -> None:
+        """The same for work done on a run after it ended, such as an article written into an old issue: what was
+        used since is added onto the run's totals instead of replacing them."""
+        with self._state:
+            tally = self._tallies.pop(run.id, None)
+        if tally is not None:
+            run.prompt_tokens += tally.prompt
+            run.completion_tokens += tally.completion
+            run.total_tokens += tally.total
 
     def record(self, response: LLMResponse, *, latency_ms: int, scope: UsageScope | None) -> None:
         prompt, completion, total = token_counts(response.usage)

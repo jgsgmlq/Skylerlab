@@ -41,7 +41,7 @@ def test_shipped_template_loads_and_keeps_the_defaults(tmp_path: Path):
     assert settings.llm_max_tokens is None
     assert settings.database_path is None
     assert settings.data_dir == ROOT_DIR / "data"
-    assert settings.frontend_dist == ROOT_DIR / "frontend" / "dist"
+    assert settings.frontend_dist == ROOT_DIR / "web"
     assert settings.db_path == ROOT_DIR / "data" / "hub.db"
     assert settings.http_timeout == 40.0
     assert settings.chrome_path is None  # blank: the browser is looked for, the step is not turned off

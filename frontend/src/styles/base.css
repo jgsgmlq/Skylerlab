@@ -173,7 +173,7 @@ ol {
   overflow: hidden;
   line-height: 1;
   opacity: 0;
-  transition: opacity 0.5s var(--ease-soft), transform 1.5s var(--ease-out);
+  transition: opacity 0.5s var(--ease-soft);
 }
 .roll-digit {
   width: 0.52em;
@@ -183,9 +183,11 @@ ol {
   width: 0.24em;
   text-align: center;
 }
+/* the strip is the part that moves, so the transform transition belongs here; on the digit's box it moved nothing */
 .roll-strip {
   display: block;
   transform: translateY(0);
+  transition: transform 1.5s var(--ease-out);
 }
 .roll-strip > span {
   display: block;

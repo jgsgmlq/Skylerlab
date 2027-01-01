@@ -50,10 +50,42 @@ def install_error_handlers(app: FastAPI) -> None:
 def build_api_router() -> Any:
     from fastapi import APIRouter
 
-    from app.api import dashboard, items, kb, preferences, radar, research, slides, system
+    from app.api import (
+        briefs,
+        conversations,
+        dashboard,
+        data,
+        items,
+        kb,
+        preferences,
+        radar,
+        research,
+        research_topics,
+        research_topics_jobs,
+        reviews,
+        slides,
+        system,
+        trails,
+    )
 
     api = APIRouter(prefix="/api")
-    for module in (system, dashboard, radar, research, slides, items, kb, preferences):
+    for module in (
+        system,
+        dashboard,
+        radar,
+        research,
+        research_topics,
+        research_topics_jobs,
+        reviews,
+        slides,
+        items,
+        kb,
+        preferences,
+        briefs,
+        data,
+        conversations,
+        trails,
+    ):
         for router in getattr(module, "routers", []):
             api.include_router(router)
     return api

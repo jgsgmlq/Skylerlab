@@ -10,10 +10,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
+from app.api.research import _guard_capacity
 from app.models import AgentQuestion, RadarPreset, Run, RunEvent
+from app.models_topics import ResearchTopic
 from app.serializers import question_dict, run_brief, run_detail
 from app.services import radar as radar_service
 from app.services.events import log_activity
+from app.services.jobs import retry as retry_run
 
 radar = APIRouter(prefix="/radar", tags=["radar"])
 runs = APIRouter(prefix="/runs", tags=["runs"])
@@ -82,10 +85,13 @@ def delete_preset(preset_id: str, session: Session = Depends(get_session)) -> No
 
 # -- scans --------------------------------------------------------------------------
 # There is no route that starts a scan: the scheduler starts the daily one, 深挖 starts one per tracked
-# question (ADR 0009). What is left here is the history.
+# question (ADR 0009), and a 课题 has its own dig (api/research_topics_jobs.py). What is left here is the history.
 @radar.get("/runs")
-def list_scans(session: Session = Depends(get_session), scope: str | None = None, limit: int = 20) -> dict[str, Any]:
-    stmt = select(Run).where(Run.type == "radar")
+def list_scans(
+    session: Session = Depends(get_session), scope: str | None = None, limit: int = 20, type: str | None = None
+) -> dict[str, Any]:
+    """The issues. With ``type`` another kind of run is listed instead, such as ``synthesis``."""
+    stmt = select(Run).where(Run.type == (type if type in ("radar", "research", "synthesis", "slide") else "radar"))
     if scope in ("industry", "agent"):
         stmt = stmt.where(Run.scope == scope)
     rows = session.execute(stmt.order_by(Run.created_at.desc()).limit(max(1, min(limit, 100)))).scalars()
@@ -96,10 +102,23 @@ def list_scans(session: Session = Depends(get_session), scope: str | None = None
 @runs.get("")
 def list_runs(session: Session = Depends(get_session), type: str | None = None, limit: int = 20) -> dict[str, Any]:
     stmt = select(Run)
-    if type in ("radar", "research", "slide"):
+    if type in ("radar", "research", "slide", "synthesis", "import", "review"):
         stmt = stmt.where(Run.type == type)
     rows = session.execute(stmt.order_by(Run.created_at.desc()).limit(max(1, min(limit, 100)))).scalars()
     return {"runs": [run_brief(row) for row in rows]}
+
+
+@runs.post("/{run_id}/retry", status_code=202)
+def retry_failed(
+    run_id: str, services=Depends(get_services), session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    """「重试」: start a failed run's work again as a new run with the same question, depth and links. The daily
+    scan is refused here (ADR 0009); the page says why."""
+    run = session.get(Run, run_id)
+    if run is None:
+        raise LookupError("运行不存在")
+    _guard_capacity(services, session)
+    return {"run": run_brief(retry_run(services, session, run))}
 
 
 @runs.get("/{run_id}")
@@ -232,8 +251,18 @@ def dig(
     active = session.execute(select(Run).where(Run.status.in_(_OPEN))).scalars().all()
     if len(active) >= max(1, services.settings.max_concurrent_jobs):
         raise ValueError("已有任务在运行，请等待它完成或先取消")
+    # a 课题 made from this question takes the dig as its own
+    topic = (
+        session.execute(select(ResearchTopic.id).where(ResearchTopic.legacy_question_id == row.id)).scalars().first()
+    )
     run = radar_service.create_scan(
-        session, scope="agent", question=row.question, question_id=row.id, time_range=body.time_range, depth=body.depth
+        session,
+        scope="agent",
+        question=row.question,
+        question_id=row.id,
+        topic_id=topic,
+        time_range=body.time_range,
+        depth=body.depth,
     )
     radar_service.start_scan(services, run)
     return run_brief(run)

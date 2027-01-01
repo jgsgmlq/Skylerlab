@@ -540,9 +540,11 @@ def test_leads_turn_into_research_or_tracked_questions(client):
     listed = client.get("/api/leads", params={"status": "accepted"}).json()["leads"]
     assert [row["id"] for row in listed] == [lead["id"]]
 
+    # 跟一跟 makes a 课题 the lead points at (ADR 0013); it does not start a dig unless asked
     tracked = client.post(f"/api/leads/{lead['id']}/track").json()
-    assert tracked["lead"]["target_type"] == "question"
-    assert any(row["id"] == tracked["question_id"] for row in client.get("/api/agent-questions").json()["active"])
+    assert tracked["lead"]["target_type"] == "topic" and tracked["run"] is None
+    followed = client.get(f"/api/research-topics/{tracked['topic_id']}").json()["topic"]
+    assert followed["question"] == lead["title"] and followed["origin"] == "lead"
     assert client.post("/api/leads/nope/research", json={"depth": "quick"}).status_code == 404
 
 

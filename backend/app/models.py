@@ -189,11 +189,13 @@ class Run(TimestampMixin, Base):
     __tablename__ = "runs"
 
     id: Mapped[str] = mapped_column(String(26), primary_key=True, default=new_id)
-    type: Mapped[str] = mapped_column(String(16), nullable=False, index=True)  # radar | research | slide
+    type: Mapped[str] = mapped_column(String(16), nullable=False, index=True)  # radar | research | slide | synthesis
     scope: Mapped[str] = mapped_column(String(16), default="industry")  # industry | agent
     question: Mapped[str] = mapped_column(Text, nullable=False)
     preset_id: Mapped[str | None] = mapped_column(String(26))
     question_id: Mapped[str | None] = mapped_column(String(26), ForeignKey("agent_questions.id", ondelete="SET NULL"))
+    # the 课题 a dig, a report or a synthesis belongs to; a plain reference, so deleting a run leaves the topic
+    topic_id: Mapped[str | None] = mapped_column(String(26))
     status: Mapped[str] = mapped_column(String(16), default="queued", nullable=False, index=True)
     # queued | running | completed | failed | cancelled
     depth: Mapped[str] = mapped_column(String(16), default="standard")  # quick | standard | deep
@@ -349,6 +351,64 @@ class Explainer(Base):
     model: Mapped[str] = mapped_column(String(128), default="")
     citations: Mapped[list] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class Conversation(Base):
+    """A conversation with no one article to read along with: over the whole library, or over one card.
+
+    ``context_type`` and ``context_id`` are empty for the library. A conversation about one article stays a
+    ``TutorSession``, which keeps its messages and its explainer.
+    """
+
+    __tablename__ = "conversations"
+
+    id: Mapped[str] = mapped_column(String(26), primary_key=True, default=new_id)
+    context_type: Mapped[str | None] = mapped_column(String(16), index=True)  # None | card
+    context_id: Mapped[str | None] = mapped_column(String(26), default=None)
+    title: Mapped[str] = mapped_column(String(200), default="")  # the first question
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class ConversationMessage(Base):
+    __tablename__ = "conversation_messages"
+
+    id: Mapped[str] = mapped_column(String(26), primary_key=True, default=new_id)
+    session_id: Mapped[str] = mapped_column(String(26), ForeignKey("conversations.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(16), nullable=False)  # user | assistant
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    citations: Mapped[list] = mapped_column(JSON, default=list)
+    meta: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False, index=True)
+
+
+class Trail(Base):
+    """A walk through the knowledge tree the reader made: the cards, sources and cases visited in turn.
+
+    Every walk of two steps or more is recorded as it grows; one the reader asked to keep (``saved``) stays, the
+    others are pruned after 30 days.
+    """
+
+    __tablename__ = "trails"
+
+    id: Mapped[str] = mapped_column(String(26), primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(String(200), default="")  # first › … › last, written when saved
+    saved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    page: Mapped[str] = mapped_column(String(8), default="")  # map | text: the page the walk was last written from, to go back there
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False, index=True)
+
+
+class TrailStop(Base):
+    __tablename__ = "trail_stops"
+
+    id: Mapped[str] = mapped_column(String(26), primary_key=True, default=new_id)
+    trail_id: Mapped[str] = mapped_column(String(26), ForeignKey("trails.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # card | source | case | other
+    label: Mapped[str] = mapped_column(String(160), default="")
+    ref: Mapped[dict] = mapped_column(JSON, default=dict)  # what opens the stop again: id, or n and issue
+    via: Mapped[str] = mapped_column(String(160), default="")  # why the reader went there, as the page said it
 
 
 class Preference(Base):
@@ -541,6 +601,9 @@ class KbPoint(Base):
     quote: Mapped[str] = mapped_column(Text, default="")
     # single | cross | unverified
     state: Mapped[str] = mapped_column(String(16), default="single", nullable=False)
+    # reader: a sentence the reader sank onto the card by hand, with the article it rests on as evidence. The machine
+    # never reads it as something an article said
+    origin: Mapped[str] = mapped_column(String(16), default="", nullable=False)
     starred: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
@@ -629,9 +692,7 @@ class KbDocRef(Base):
 
     __tablename__ = "kb_doc_refs"
 
-    doc_id: Mapped[str] = mapped_column(
-        String(26), ForeignKey("kb_docs.id", ondelete="CASCADE"), primary_key=True
-    )
+    doc_id: Mapped[str] = mapped_column(String(26), ForeignKey("kb_docs.id", ondelete="CASCADE"), primary_key=True)
     n: Mapped[int] = mapped_column(Integer, primary_key=True)
     title: Mapped[str] = mapped_column(String(300), default="", nullable=False)
     url: Mapped[str] = mapped_column(String(1000), default="", nullable=False)
@@ -676,9 +737,7 @@ class KbProposal(TimestampMixin, Base):
     id: Mapped[str] = mapped_column(String(26), primary_key=True, default=new_id)
     # split | merge | rename | remove
     kind: Mapped[str] = mapped_column(String(16), default="split", nullable=False)
-    node_id: Mapped[str | None] = mapped_column(
-        String(26), ForeignKey("kb_nodes.id", ondelete="CASCADE"), index=True
-    )
+    node_id: Mapped[str | None] = mapped_column(String(26), ForeignKey("kb_nodes.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     why: Mapped[str] = mapped_column(Text, default="")
     payload: Mapped[dict] = mapped_column(JSON, default=dict)
@@ -695,3 +754,7 @@ class ActivityLog(Base):
     message: Mapped[str] = mapped_column(Text, default="")
     data: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False, index=True)
+
+
+# 课题 and its 研究现状 live in their own module but belong to this metadata (create_all must see them)
+from app import models_topics  # noqa: E402,F401

@@ -70,6 +70,15 @@ export function fmtDate(value: string | null | undefined, withTime = false): str
   return withTime ? `${base} ${pad(date.getHours())}:${pad(date.getMinutes())}` : base;
 }
 
+/** A date as a masthead writes it, in the reader's own zone: 2026 年 12 月 26 日 · 周六. */
+export function fmtDateLong(value: string | null | undefined): string {
+  if (!value) return "时间未知";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "时间未知";
+  const day = "日一二三四五六"[date.getDay()];
+  return `${date.getFullYear()} 年 ${date.getMonth() + 1} 月 ${date.getDate()} 日 · 周${day}`;
+}
+
 /** A time of day in the reader's own zone, "06:30". */
 export function fmtClock(value: string | null | undefined): string {
   if (!value) return "时间未知";

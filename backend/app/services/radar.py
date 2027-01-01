@@ -23,7 +23,7 @@ from app.models import AgentQuestion, Item, Lead, RadarPreset, Run, RunEvent, To
 from app.prompts import COLLECT_SYSTEM, RADAR_SYSTEM, describe_sources
 from app.search import KINDS
 from app.seed import demo_queries_for
-from app.services import brief, demo
+from app.services import brief, demo, synthesis
 from app.services.agent import (
     AgentRunner,
     Cancelled,
@@ -66,6 +66,7 @@ def create_scan(
     time_range: str | None = None,
     depth: str = "standard",
     params: dict[str, Any] | None = None,
+    topic_id: str | None = None,
 ) -> Run:
     prefs = get_preferences(session)
     if preset_id:
@@ -87,6 +88,7 @@ def create_scan(
         question=question,
         preset_id=preset_id,
         question_id=question_id,
+        topic_id=topic_id,
         status="queued",
         depth=depth if depth in DEPTH else "standard",
         time_range=time_range if time_range in TIME_LABEL else prefs["default_time_range"],
@@ -105,7 +107,7 @@ def start_scan(services: Any, run: Run) -> None:
 
 def previous_issue(session: Session, run: Run) -> Run | None:
     """The last completed scan of the same question before this one: the issue this one follows. A preset,
-    a tracked question and the same text typed by hand are each the same question as the run before it."""
+    a tracked question, a 课题 and the same text typed by hand are each the same question as the run before it."""
     stmt = select(Run).where(
         Run.type == "radar", Run.status == "completed", Run.scope == run.scope, Run.created_at < run.created_at
     )
@@ -114,6 +116,8 @@ def previous_issue(session: Session, run: Run) -> Run | None:
         same.append(Run.preset_id == run.preset_id)
     if run.question_id:
         same.append(Run.question_id == run.question_id)
+    if run.topic_id:
+        same.append(Run.topic_id == run.topic_id)
     if run.question:
         same.append(Run.question == run.question)
     if not same:
@@ -132,11 +136,15 @@ def cited_items(result: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(by_number.get(n) for n in numbers if by_number.get(n)))
 
 
-def previous_issue_block(session: Session, previous: Run | None) -> tuple[str, set[str]]:
+def previous_issue_block(
+    session: Session, previous: Run | None, topic_id: str | None = None
+) -> tuple[str, set[str]]:
     """What the issue before this one said: its opening paragraph and the items it cited, for the model to
-    carry on from. Returns that text and the set of cited items."""
+    carry on from. Returns that text and the set of cited items. A dig of a 课题 is also told the 课题's current
+    研究现状 and the reader's notes (``synthesis.context_lines``)."""
+    topic_lines = synthesis.context_lines(session, topic_id)
     if previous is None:
-        return "", set()
+        return "\n".join(topic_lines), set()
     result = previous.result or {}
     cited = cited_items(result)
     titles = dict(session.execute(select(Item.id, Item.title).where(Item.id.in_(cited))).all()) if cited else {}
@@ -151,7 +159,7 @@ def previous_issue_block(session: Session, previous: Run | None) -> tuple[str, s
         "上一期写过的条目（工具结果里带 previous_issue 标记的就是它们）：",
         *(f"- {titles[item_id]}" for item_id in cited[:40] if item_id in titles),
     ]
-    return "\n".join(lines), set(cited)
+    return "\n".join([*lines, *(["", *topic_lines] if topic_lines else [])]), set(cited)
 
 
 def execute_scan(services: Any, run_id: str, cancel: Any) -> None:
@@ -182,7 +190,7 @@ def execute_scan(services: Any, run_id: str, cancel: Any) -> None:
         # takes what is first-hand, and its brief is written afterwards from what the tree says changed.
         previous = previous_issue(session, run)
         daily = run.scope == "industry"
-        memory, ctx.reported = ("", set()) if daily else previous_issue_block(session, previous)
+        memory, ctx.reported = ("", set()) if daily else previous_issue_block(session, previous, run.topic_id)
         _sweep_feeds(tools, session, run)
         raw = (
             _demo_scan(services, session, run, tools, registry, ctx, emit, cancel)
@@ -523,6 +531,9 @@ def _finish(
         + (f"；{brief.preview(written)}" if daily else ""),
     )
     session.commit()
+    if run.topic_id:
+        # a dig of a 课题: its 研究现状 is rewritten from what this issue brought
+        synthesis.after_run(services, session, run, "dig")
 
 
 def last_completed_scan(session: Session, scope: str | None = None) -> Run | None:

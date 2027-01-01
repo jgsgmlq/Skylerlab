@@ -10,13 +10,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
-from app.models import Feed, Topic
+from app.models import Feed, Preference, Topic
 from app.serializers import feed_dict
-from app.services import kb, preferences as preferences_service, signal
+from app.services import kb, signal
+from app.services import preferences as preferences_service
 from app.services.events import log_activity
 from app.services.poll import poll_feeds
 from app.services.scheduler import LEAD_MINUTES
-from app.utils import host_of, utcnow
+from app.utils import host_of, iso, utcnow
 
 preferences = APIRouter(prefix="/preferences", tags=["preferences"])
 feeds = APIRouter(prefix="/feeds", tags=["feeds"])
@@ -45,9 +46,18 @@ def _meta(services: Any, session: Session) -> dict[str, Any]:
     }
 
 
+def _saved_at(session: Session) -> dict[str, Any]:
+    """When the reader last saved; None until the first save."""
+    row = session.get(Preference, 1)
+    return {"updated_at": iso(row.updated_at) if row is not None and row.updated_at is not None else None}
+
+
 @preferences.get("")
-def get_preferences_endpoint(services=Depends(get_services), session: Session = Depends(get_session)) -> dict[str, Any]:
-    return {"preferences": preferences_service.get_preferences(session), "meta": _meta(services, session)}
+def get_preferences_endpoint(
+    services=Depends(get_services), session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    data = preferences_service.get_preferences(session)
+    return {"preferences": data, "meta": _meta(services, session), **_saved_at(session)}
 
 
 @preferences.put("")
@@ -63,7 +73,7 @@ def put_preferences(
         # A threshold moved: what each paper and repository has recorded is judged again, and the tree follows.
         signal.rejudge(session, saved)
         settled = kb.settle_signal(session)
-    return {"preferences": saved, "meta": _meta(services, session), "settled": settled}
+    return {"preferences": saved, "meta": _meta(services, session), "settled": settled, **_saved_at(session)}
 
 
 @preferences.post("/reset-learning")

@@ -702,14 +702,63 @@ def _counts(session: Session, doc_id: str = "") -> dict[str, dict[str, int]]:
     return found
 
 
+def _outline(session: Session) -> dict[str, list[dict[str, Any]]]:
+    """Every 成稿's section titles in the order of the text, for a search over them without the text."""
+    outline: dict[str, list[dict[str, Any]]] = {}
+    for section in session.execute(select(KbDocSection).order_by(KbDocSection.sort_order)).scalars():
+        outline.setdefault(section.doc_id, []).append(
+            {"id": section.id, "number": section.number, "title": section.title, "level": section.level}
+        )
+    return outline
+
+
 def listing(session: Session) -> dict[str, Any]:
     """The 成稿 the knowledge layer has read, the latest first, with what each left on the tree."""
     counts = _counts(session)
+    outline = _outline(session)
     return {
         "docs": [
-            {**_head(doc), "counts": counts[doc.id]}
+            {**_head(doc), "counts": counts[doc.id], "sections": outline.get(doc.id, [])}
             for doc in session.execute(select(KbDoc).order_by(KbDoc.imported_at.desc())).scalars()
         ]
+    }
+
+
+def text(session: Session, doc: KbDoc) -> dict[str, Any]:
+    """One 成稿 as it is read: the text of every section in order, with how many statements the tree holds from
+    each and on how many cards, and the reference list. ``detail`` says what the tree holds from a section;
+    the text is the larger part, so it is read only when the 成稿 is opened."""
+    sections = session.execute(
+        select(KbDocSection).where(KbDocSection.doc_id == doc.id).order_by(KbDocSection.sort_order)
+    ).scalars()
+    given = {
+        row[0]: (row[1], row[2])
+        for row in session.execute(
+            select(KbDocPlace.section_id, func.count(KbPoint.id), func.count(func.distinct(KbPoint.node_id)))
+            .join(KbPoint, KbPoint.id == KbDocPlace.point_id)
+            .where(KbDocPlace.doc_id == doc.id)
+            .group_by(KbDocPlace.section_id)
+        ).all()
+    }
+    refs = session.execute(select(KbDocRef).where(KbDocRef.doc_id == doc.id).order_by(KbDocRef.n)).scalars()
+    return {
+        **_head(doc),
+        "sections": [
+            {
+                "id": section.id,
+                "number": section.number,
+                "title": section.title,
+                "level": section.level,
+                "skipped": section.skipped,
+                "text": section.text,
+                "points": given.get(section.id, (0, 0))[0],
+                "cards": given.get(section.id, (0, 0))[1],
+            }
+            for section in sections
+        ],
+        "refs": [
+            {"n": ref.n, "title": ref.title, "url": ref.url, "note": ref.note, "item_id": ref.item_id} for ref in refs
+        ],
     }
 
 

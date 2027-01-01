@@ -16,7 +16,29 @@ __pycache__/
 # 前端
 node_modules/
 frontend/dist/
+frontend/.dist-next/
 *.tsbuildinfo
+
+# docs 里的大文件和二进制：截图、压缩包、PDF、字体
+docs/**/*.zip
+docs/**/*.pdf
+docs/**/*.png
+docs/**/*.jpg
+docs/**/*.jpeg
+docs/**/*.gif
+docs/**/*.woff
+docs/**/*.woff2
+docs/**/*.ttf
+docs/**/*.otf
+
+# 这个仓库是公开的：产品设计过程、视觉研究、给外部设计的需求简报不进仓库。设计规则（type/README.md）留一份
+docs/redesign/*
+!docs/redesign/type/
+docs/redesign/type/*
+!docs/redesign/type/README.md
+docs/视觉研究/
+docs/产品架构与用户体验重构方案.md
+docs/艺术设计与交互原型需求简报.md
 
 # 系统
 .DS_Store

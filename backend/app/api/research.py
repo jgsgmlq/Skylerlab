@@ -10,8 +10,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
-from app.models import AgentQuestion, Lead, Run
+from app.models import Lead, Run
+from app.models_topics import ResearchTopic
 from app.serializers import lead_dict, run_brief
+from app.services import radar as radar_service
 from app.services import research as research_service
 from app.services.events import log_activity
 
@@ -25,6 +27,8 @@ class ResearchRequest(BaseModel):
     question: str = Field(min_length=4, max_length=1000)
     depth: str = "standard"
     hints: str = Field(default="", max_length=2000)
+    # the 课题 the research belongs to, when it was started from one
+    topic_id: str | None = None
 
 
 class LeadRequest(BaseModel):
@@ -47,7 +51,12 @@ def start_research(
     body: ResearchRequest, services=Depends(get_services), session: Session = Depends(get_session)
 ) -> dict[str, Any]:
     _guard_capacity(services, session)
-    run = research_service.create_research(session, question=body.question, depth=body.depth, hints=body.hints)
+    if body.topic_id:
+        if session.get(ResearchTopic, body.topic_id) is None:
+            raise LookupError("课题不存在")
+    run = research_service.create_research(
+        session, question=body.question, depth=body.depth, hints=body.hints, topic_id=body.topic_id
+    )
     research_service.start_research(services, run)
     return run_brief(run)
 
@@ -116,15 +125,32 @@ def research_lead(
     return {"lead": lead_dict(lead), "run": run_brief(run)}
 
 
+class TrackRequest(BaseModel):
+    dig: bool = False
+
+
 @leads.post("/{lead_id}/track", status_code=201)
-def track_lead(lead_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
-    """Turn a direction into a question the Agent radar keeps tracking."""
+def track_lead(
+    lead_id: str,
+    body: TrackRequest | None = None,
+    services=Depends(get_services),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """Turn a direction into a 课题 the reader follows for long (plan 5.4: 跟一跟). ``dig`` starts a dig of it
+    at once; the page asks first."""
     lead = _load_lead(session, lead_id)
-    existing = session.execute(select(AgentQuestion).where(AgentQuestion.question == lead.title)).scalars().first()
+    existing = session.execute(
+        select(ResearchTopic).where(ResearchTopic.question == lead.title, ResearchTopic.status != "archived")
+    ).scalars().first()
     if existing is None:
-        existing = AgentQuestion(question=lead.title, rationale=lead.reason, origin="user", status="active")
+        existing = ResearchTopic(question=lead.title, why=lead.reason, origin="lead", lead_id=lead.id)
         session.add(existing)
         session.flush()
-    lead.status, lead.target_type, lead.target_id = "accepted", "question", existing.id
-    log_activity(session, "agent-radar", f"从研究方向转为跟踪问题：{lead.title[:60]}", {"id": existing.id})
-    return {"lead": lead_dict(lead), "question_id": existing.id}
+    lead.status, lead.target_type, lead.target_id = "accepted", "topic", existing.id
+    log_activity(session, "agent-radar", f"从研究方向转为课题：{lead.title[:60]}", {"id": existing.id})
+    run = None
+    if body is not None and body.dig:
+        _guard_capacity(services, session)
+        run = radar_service.create_scan(session, scope="agent", question=existing.question, topic_id=existing.id)
+        radar_service.start_scan(services, run)
+    return {"lead": lead_dict(lead), "topic_id": existing.id, "run": run_brief(run) if run is not None else None}

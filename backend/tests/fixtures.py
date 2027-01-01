@@ -348,6 +348,9 @@ class ScriptedLLM(BaseLLM):
         self.script_tidy = False
         # The same for the 过时 check that follows an extraction (services/kb.py, mark_stale).
         self.script_stale = False
+        # The same for the article of the daily brief (services/brief.py): off, an issue has no article, as when
+        # the model could not write one.
+        self.script_article = False
 
     # The user prompt of each call the round of tidying makes, by a line only it has, and the key of its answer
     TIDY_PROMPTS = {
@@ -358,6 +361,7 @@ class ScriptedLLM(BaseLLM):
         "分类和它的子类：\n": "issues",
     }
     STALE_PROMPT = "已有的知识点（id：陈述）：\n"  # a line only the 过时 check has
+    ARTICLE_PROMPT = "这一期的简报材料：\n"  # a line only the article of the daily brief has
 
     def chat(
         self, messages, *, tools=None, json_mode=False, temperature=None, max_tokens=None, extra_body=None
@@ -372,6 +376,8 @@ class ScriptedLLM(BaseLLM):
                     return LLMResponse(content=json.dumps({key: []}))
         if not self.script_stale and self.STALE_PROMPT in prompt:
             return LLMResponse(content='{"stale": []}')
+        if not self.script_article and self.ARTICLE_PROMPT in prompt:
+            return LLMResponse(content="{}")
         if not self.script_extraction and "\n一手文章：\n" in prompt:
             return self._nothing_to_keep(messages)
         self.calls.append({"messages": copy.deepcopy(messages), "tools": bool(tools), "json_mode": json_mode})
