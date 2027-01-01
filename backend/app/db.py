@@ -1,18 +1,30 @@
-"""Database engine and session factory (SQLite, WAL mode)."""
+"""Database engine and session factory (SQLite, WAL mode). The tables come from ``Base.metadata``; how a
+database gets them and what a start demands of them is ``ensure_schema`` and ADR 0017."""
 
 from __future__ import annotations
 
-import logging
 from pathlib import Path
 
-from sqlalchemy import create_engine, event, inspect, text
+from sqlalchemy import create_engine, event, inspect
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
-
-logger = logging.getLogger(__name__)
 
 
 class Base(DeclarativeBase):
     pass
+
+
+HOW_TO_MIGRATE = (
+    "在 backend 下先停掉 8000，运行 python -m app.migrate upgrade（在副本上预演），无误后加 --apply 运行，然后重新启动"
+)
+
+
+class SchemaBehind(RuntimeError):
+    """The database is not at the head revision. A start that finds this must not go on."""
+
+    def __init__(self, found: str | None, head: str):
+        super().__init__(f"数据库的表结构是 {found or '没有版本记号'}，代码要的是 {head}。{HOW_TO_MIGRATE}")
+        self.found = found
+        self.head = head
 
 
 class Database:
@@ -39,33 +51,19 @@ class Database:
 
         self.SessionLocal = sessionmaker(bind=self.engine, expire_on_commit=False)
 
-    def create_all(self) -> None:
-        Base.metadata.create_all(self.engine)
-        self._add_missing_columns()
+    def ensure_schema(self) -> None:
+        """An empty database gets every table now and counts as being at the head revision. Any other must
+        already be at head: tables move only by command, on a copy first (ADR 0017), never as a start's effect.
+        ``SchemaBehind`` says which revision the database is at and how to move it."""
+        from app import migrations  # Alembic is loaded only where it is needed
 
-    def _add_missing_columns(self) -> None:
-        """SQLite can add a column to an existing table. A column introduced after the database was
-        created turns up here with its default, so an older ``data/`` directory keeps working."""
-        inspector = inspect(self.engine)
-        with self.engine.begin() as connection:
-            for table in Base.metadata.sorted_tables:
-                existing = {column["name"] for column in inspector.get_columns(table.name)}
-                for column in table.columns:
-                    if column.name in existing:
-                        continue
-                    default = column.default.arg if column.default is not None else None
-                    if not isinstance(default, (str, int, float, bool)):
-                        default = None  # a callable, or something SQLite cannot take as a literal
-                    if not column.nullable and default is None:
-                        logger.warning("%s.%s needs a backfill; add it by hand", table.name, column.name)
-                        continue
-                    clause = (
-                        f"ALTER TABLE {table.name} ADD COLUMN {column.name} {column.type.compile(self.engine.dialect)}"
-                    )
-                    clause += " NOT NULL" if not column.nullable else ""
-                    clause += f" DEFAULT {default!r}" if default is not None else ""
-                    logger.info("schema: %s", clause)
-                    connection.execute(text(clause))
+        if inspect(self.engine).get_table_names():
+            found, head = migrations.current_revision(self.engine), migrations.head_revision()
+            if found != head:
+                raise SchemaBehind(found, head)
+            return
+        Base.metadata.create_all(self.engine)
+        migrations.mark_as_head(self.engine)
 
     def session(self) -> Session:
         return self.SessionLocal()

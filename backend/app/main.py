@@ -53,7 +53,7 @@ def create_app(
     settings = settings or load_settings()
     configure_logging(settings)
     services = services or Services.build(settings)
-    services.db.create_all()
+    services.db.ensure_schema()
     with services.db.session() as session:
         seed(session)
         interrupted = close_interrupted_runs(session)

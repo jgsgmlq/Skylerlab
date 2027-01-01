@@ -50,6 +50,7 @@ def serve(data_dir: Path, port: int) -> None:
     import uvicorn
 
     from app.config import load_settings
+    from app.db import SchemaBehind
     from app.main import create_app
 
     settings = load_settings(
@@ -65,7 +66,14 @@ def serve(data_dir: Path, port: int) -> None:
         github_token=None,
         chrome_path="off",
     )
-    app = create_app(settings, start_scheduler=False)
+    try:
+        app = create_app(settings, start_scheduler=False)
+    except SchemaBehind as behind:
+        # the copy comes from a database that was not brought up yet (copies made before 2027-01-01 did)
+        raise SystemExit(
+            f"the tables of this copy are behind the code: {behind}\n"
+            f"move the copy first: cd backend && .venv/bin/python -m app.migrate upgrade --data-dir {data_dir} --apply"
+        ) from behind
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
 
 

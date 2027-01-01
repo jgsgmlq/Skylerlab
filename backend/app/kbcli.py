@@ -53,6 +53,7 @@ from sqlalchemy import func, or_, select
 
 from app.config import load_settings
 from app.container import Services
+from app.db import SchemaBehind
 from app.models import Item, ItemContent, KbCase
 from app.seed import seed
 from app.services import brief, docs, kb, signal
@@ -225,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
     services = Services.build(settings)
     started = utcnow()
     try:
-        services.db.create_all()
+        services.db.ensure_schema()
         with services.db.session() as session:
             seed(session)
             session.commit()
@@ -279,6 +280,9 @@ def main(argv: list[str] | None = None) -> int:
                 missed = f"，没写成 {written['unwritten']} 期" if written["unwritten"] else ""
                 titled = f"，补标题 {written['titled']} 期" if written["titled"] else ""
                 _say("done", f"简报正文：写成 {written['written']} 期" + missed + titled)
+    except SchemaBehind as behind:  # this database's tables are behind the code; they move by command only
+        print(behind, file=sys.stderr)
+        return 3
     finally:
         # The rows of the model calls are written by a thread of their own: let it finish before the count.
         services.close()

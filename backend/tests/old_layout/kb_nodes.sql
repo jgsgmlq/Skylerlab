@@ -1,0 +1,20 @@
+CREATE TABLE kb_nodes (
+	id VARCHAR(26) NOT NULL, 
+	parent_id VARCHAR(26), 
+	focus VARCHAR(16) NOT NULL, 
+	kind VARCHAR(16) NOT NULL, 
+	card_kind VARCHAR(16) NOT NULL, 
+	name VARCHAR(128) NOT NULL, 
+	name_en VARCHAR(128) NOT NULL, 
+	aliases JSON NOT NULL, 
+	status VARCHAR(16) NOT NULL, 
+	origin VARCHAR(16) NOT NULL, 
+	lead TEXT NOT NULL, 
+	starred BOOLEAN NOT NULL, 
+	opened_at DATETIME, 
+	sort_order INTEGER NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, key VARCHAR(48) NOT NULL DEFAULT '', definition TEXT NOT NULL DEFAULT '', placed_by VARCHAR(16) NOT NULL DEFAULT '', retired_by VARCHAR(16) NOT NULL DEFAULT '', lead_signature TEXT NOT NULL DEFAULT '', check_signature TEXT NOT NULL DEFAULT '', 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(parent_id) REFERENCES kb_nodes (id) ON DELETE SET NULL
+)

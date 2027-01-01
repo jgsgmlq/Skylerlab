@@ -60,7 +60,7 @@ def settings(tmp_path) -> Settings:
 @pytest.fixture
 def services(settings: Settings, web: MockWeb) -> Services:
     built = Services.build(settings, http=web.client(), url_resolver=web.resolver)
-    built.db.create_all()
+    built.db.ensure_schema()
     yield built
     built.close()
 

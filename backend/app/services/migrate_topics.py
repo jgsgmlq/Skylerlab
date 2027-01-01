@@ -29,7 +29,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.config import load_settings
-from app.db import Database
+from app.db import Base, Database
 from app.models import AgentQuestion, Lead, Run
 from app.models_topics import ResearchTopic
 from app.services.backups import create_backup
@@ -388,7 +388,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"备份：{backup}")
     db = Database(path)
     try:
-        db.create_all()
+        Base.metadata.create_all(db.engine)
         with db.session() as session:
             before = counts(session)
             plan = read_plan(session)

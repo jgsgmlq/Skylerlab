@@ -10,10 +10,9 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db import Base
 from app.models import AgentQuestion, Item, KbCase, KbDoc, KbDocPlace, KbDocSection, KbNode, KbPoint, Lead, Run
 from app.models_topics import ResearchTopic, TopicClaim, TopicClaimEvidence, TopicNote, TopicVersion, topic_cards
 from app.services import backups, migrate_topics, synthesis
@@ -21,25 +20,74 @@ from app.utils import iso, utcnow
 
 BASE = "/api/research-topics"
 BRIEF_KEYS = [
-    "id", "question", "why", "status", "origin", "created_at", "updated_at", "last_run_at", "synthesized_at",
-    "version", "claims", "changes", "cards", "runs",
+    "id",
+    "question",
+    "why",
+    "status",
+    "origin",
+    "created_at",
+    "updated_at",
+    "last_run_at",
+    "synthesized_at",
+    "version",
+    "claims",
+    "changes",
+    "cards",
+    "runs",
 ]
 TOPIC_KEYS = [*BRIEF_KEYS, "lead_id", "legacy_question_id", "archived_at"]
 VERSION_KEYS = [
-    "id", "number", "trigger", "run_id", "created_at", "summary", "model", "total_tokens", "disputes", "open",
-    "counts", "claims",
+    "id",
+    "number",
+    "trigger",
+    "run_id",
+    "created_at",
+    "summary",
+    "model",
+    "total_tokens",
+    "disputes",
+    "open",
+    "counts",
+    "claims",
 ]
 CLAIM_KEYS = [
-    "id", "nature", "evidence_state", "stale", "text", "why", "disposition", "replaces_id", "reason", "change",
-    "reader_state", "reader_at", "reader_text", "evidence",
+    "id",
+    "nature",
+    "evidence_state",
+    "stale",
+    "text",
+    "why",
+    "disposition",
+    "replaces_id",
+    "reason",
+    "change",
+    "reader_state",
+    "reader_at",
+    "reader_text",
+    "evidence",
 ]
 EVIDENCE_KEYS = [
-    "n", "kind", "item_id", "point_id", "case_id", "doc_id", "read_depth", "original", "supported", "quote", "ref",
+    "n",
+    "kind",
+    "item_id",
+    "point_id",
+    "case_id",
+    "doc_id",
+    "read_depth",
+    "original",
+    "supported",
+    "quote",
+    "ref",
 ]
 CARD_KEYS = ["id", "name", "card_kind", "card_kind_label", "path", "points", "added_by"]
 FOUND_CARD_KEYS = ["id", "name", "card_kind_label", "path", "points", "linked"]
 NEW_TABLES = {
-    "research_topics", "topic_cards", "topic_versions", "topic_claims", "topic_claim_evidence", "topic_notes",
+    "research_topics",
+    "topic_cards",
+    "topic_versions",
+    "topic_claims",
+    "topic_claim_evidence",
+    "topic_notes",
 }
 
 
@@ -66,8 +114,13 @@ def _seed(session: Session) -> dict:
     session.add(branch)
     session.flush()
     card = KbNode(
-        parent_id=branch.id, name="评审校准", name_en="Judge calibration", aliases=["judge calibration"], kind="card",
-        card_kind="method", focus="eval",
+        parent_id=branch.id,
+        name="评审校准",
+        name_en="Judge calibration",
+        aliases=["judge calibration"],
+        kind="card",
+        card_kind="method",
+        focus="eval",
     )
     session.add(card)
     session.flush()
@@ -87,7 +140,10 @@ def _seed(session: Session) -> dict:
     case = KbCase(team="Acme", title="给 400 段对话打分", item_id=item.id)
     topic = ResearchTopic(question="LLM 评审有多可靠？", why="决定能不能信评审的打分", updated_at=ago)
     old = ResearchTopic(
-        question="旧课题", status="archived", archived_at=ago, created_at=ago - timedelta(days=30),
+        question="旧课题",
+        status="archived",
+        archived_at=ago,
+        created_at=ago - timedelta(days=30),
         updated_at=ago - timedelta(days=1),
     )
     session.add_all([case, topic, old])
@@ -97,7 +153,10 @@ def _seed(session: Session) -> dict:
         type="radar", scope="agent", question=topic.question, status="completed", topic_id=topic.id, created_at=ago
     )
     report = Run(
-        type="research", question=topic.question, status="completed", topic_id=topic.id,
+        type="research",
+        question=topic.question,
+        status="completed",
+        topic_id=topic.id,
         created_at=ago + timedelta(hours=1),
     )
     session.add_all([dig, report])
@@ -106,50 +165,99 @@ def _seed(session: Session) -> dict:
         topic_id=topic.id, number=1, trigger="dig", run_id=dig.id, summary="第一版。", total_tokens=120, created_at=ago
     )
     second = TopicVersion(
-        topic_id=topic.id, number=2, trigger="report", run_id=report.id, summary="第二版。", model="m",
-        total_tokens=900, created_at=ago + timedelta(hours=2),
+        topic_id=topic.id,
+        number=2,
+        trigger="report",
+        run_id=report.id,
+        summary="第二版。",
+        model="m",
+        total_tokens=900,
+        created_at=ago + timedelta(hours=2),
         open=[{"id": "open-1", "text": "谁来复现？", "done": False, "added_by": "model"}],
     )
     session.add_all([first, second])
     session.flush()
     c1 = _claim(
-        session, topic_id=topic.id, version_id=first.id, nature="fact", evidence_state="single",
-        text="评审和人的一致率 81%。", sort_order=0,
+        session,
+        topic_id=topic.id,
+        version_id=first.id,
+        nature="fact",
+        evidence_state="single",
+        text="评审和人的一致率 81%。",
+        sort_order=0,
     )
     c2 = _claim(
-        session, topic_id=topic.id, version_id=first.id, nature="mechanism", evidence_state="single",
-        text="成对比较更稳。", sort_order=1,
+        session,
+        topic_id=topic.id,
+        version_id=first.id,
+        nature="mechanism",
+        evidence_state="single",
+        text="成对比较更稳。",
+        sort_order=1,
     )
     c6 = _claim(
         session, topic_id=topic.id, version_id=first.id, nature="prediction", text="一个月后分数会漂。", sort_order=2
     )
     c3 = _claim(
-        session, topic_id=topic.id, version_id=second.id, nature="measurement", evidence_state="cross", stale=True,
-        text="两个团队都量到一致率 81%。", disposition="revised", replaces_id=c1.id, reason="第二个团队量了",
-        change={"from": "一个团队", "what": "两个团队", "evidence": [1, 2]}, sort_order=0,
+        session,
+        topic_id=topic.id,
+        version_id=second.id,
+        nature="measurement",
+        evidence_state="cross",
+        stale=True,
+        text="两个团队都量到一致率 81%。",
+        disposition="revised",
+        replaces_id=c1.id,
+        reason="第二个团队量了",
+        change={"from": "一个团队", "what": "两个团队", "evidence": [1, 2]},
+        sort_order=0,
     )
     c4 = _claim(
-        session, topic_id=topic.id, version_id=second.id, nature="mechanism", evidence_state="single",
-        text="成对比较更稳。", disposition="kept", reason="仍然成立", sort_order=1,
+        session,
+        topic_id=topic.id,
+        version_id=second.id,
+        nature="mechanism",
+        evidence_state="single",
+        text="成对比较更稳。",
+        disposition="kept",
+        reason="仍然成立",
+        sort_order=1,
     )
     c5 = _claim(
-        session, topic_id=topic.id, version_id=second.id, nature="practice", evidence_state="single",
-        text="校准 50 对就够。", disposition="new", sort_order=2,
+        session,
+        topic_id=topic.id,
+        version_id=second.id,
+        nature="practice",
+        evidence_state="single",
+        text="校准 50 对就够。",
+        disposition="new",
+        sort_order=2,
     )
     second.disputes = [{"text": "一致率是不是够了", "claims": [c1.id, c2.id]}]
     topic.synthesized_at = second.created_at
     session.add_all(
         [
             TopicClaimEvidence(
-                claim_id=c3.id, n=1, kind="item", item_id=item.id, read_depth="fulltext", original=True,
-                supported=True, quote="81%",
+                claim_id=c3.id,
+                n=1,
+                kind="item",
+                item_id=item.id,
+                read_depth="fulltext",
+                original=True,
+                supported=True,
+                quote="81%",
             ),
             TopicClaimEvidence(
                 claim_id=c3.id, n=2, kind="point", point_id=from_article.id, read_depth="snippet", supported=True
             ),
             TopicClaimEvidence(claim_id=c3.id, n=3, kind="case", case_id=case.id, original=True),
             TopicClaimEvidence(
-                claim_id=c5.id, n=1, kind="point", point_id=from_doc.id, read_depth="fulltext", supported=False,
+                claim_id=c5.id,
+                n=1,
+                kind="point",
+                point_id=from_doc.id,
+                read_depth="fulltext",
+                supported=False,
                 quote="81%",
             ),
             TopicClaimEvidence(
@@ -166,8 +274,15 @@ def _seed(session: Session) -> dict:
     session.add_all(notes)
     session.commit()
     return {
-        "topic": topic.id, "old": old.id, "card": card.id, "item": item.id, "case": case.id, "doc": doc.id,
-        "versions": [first.id, second.id], "runs": [report.id, dig.id], "notes": [note.id for note in notes],
+        "topic": topic.id,
+        "old": old.id,
+        "card": card.id,
+        "item": item.id,
+        "case": case.id,
+        "doc": doc.id,
+        "versions": [first.id, second.id],
+        "runs": [report.id, dig.id],
+        "notes": [note.id for note in notes],
         "thoughts": thoughts,
         "claims": {"c1": c1.id, "c2": c2.id, "c3": c3.id, "c4": c4.id, "c5": c5.id, "c6": c6.id},
     }
@@ -180,7 +295,10 @@ def test_a_topic_is_started_from_the_form_and_the_form_is_checked(client):
     topic = made.json()["topic"]
     assert list(topic) == TOPIC_KEYS
     assert (topic["question"], topic["why"], topic["origin"], topic["status"]) == (
-        "多智能体 上下文怎么共享？", "选架构", "new", "tracking",
+        "多智能体 上下文怎么共享？",
+        "选架构",
+        "new",
+        "tracking",
     )
     assert topic["version"] is None and topic["claims"] == []
     assert (topic["changes"], topic["cards"], topic["runs"]) == (0, 0, 0)
@@ -210,7 +328,10 @@ def test_a_topic_is_started_from_a_lead_and_the_lead_is_accepted(client, service
     with services.db.session() as session:
         lead = session.get(Lead, lead_id)
         assert (lead.status, lead.target_type, lead.target_id, lead.resolved_at is not None) == (
-            "accepted", "topic", topic["id"], True,
+            "accepted",
+            "topic",
+            topic["id"],
+            True,
         )
     said = client.post(BASE, json={"question": "怎么校准评审？", "lead_id": lead_id, "why": "自己写的"})
     assert said.json()["topic"]["why"] == "自己写的"
@@ -267,7 +388,9 @@ def test_the_list_shows_the_head_of_the_研究现状_and_the_page_all_of_it(clie
     assert list(brief) == BRIEF_KEYS
     assert brief["question"] == "LLM 评审有多可靠？"
     assert brief["version"] == {
-        "id": seeded["versions"][1], "number": 2, "trigger": "report",
+        "id": seeded["versions"][1],
+        "number": 2,
+        "trigger": "report",
         "created_at": brief["version"]["created_at"],  # whatever it is, it is said once
     }
     # the first three statements held now, and how many of the last update were a change
@@ -280,7 +403,8 @@ def test_the_list_shows_the_head_of_the_研究现状_and_the_page_all_of_it(clie
     assert brief["synthesized_at"] and brief["last_run_at"] is None
     assert [row["question"] for row in client.get(BASE, params={"status": "archived"}).json()["topics"]] == ["旧课题"]
     assert [row["question"] for row in client.get(BASE, params={"status": "all"}).json()["topics"]] == [
-        "LLM 评审有多可靠？", "旧课题",
+        "LLM 评审有多可靠？",
+        "旧课题",
     ]
     assert client.get(BASE, params={"status": "deleted"}).status_code == 400
 
@@ -290,7 +414,10 @@ def test_the_list_shows_the_head_of_the_研究现状_and_the_page_all_of_it(clie
     version = page["version"]
     assert list(version) == VERSION_KEYS
     assert (version["number"], version["trigger"], version["run_id"], version["summary"]) == (
-        2, "report", seeded["runs"][0], "第二版。",
+        2,
+        "report",
+        seeded["runs"][0],
+        "第二版。",
     )
     assert version["counts"] == {"new": 1, "kept": 1, "revised": 1, "retired": 0}
     assert version["disputes"] == [
@@ -299,7 +426,8 @@ def test_the_list_shows_the_head_of_the_研究现状_and_the_page_all_of_it(clie
     assert version["open"] == [{"id": "open-1", "text": "谁来复现？", "done": False, "added_by": "model"}]
     # every version, newest first, with how it disposed of the statements of the one before
     assert [(row["number"], row["id"]) for row in page["versions"]] == [
-        (2, seeded["versions"][1]), (1, seeded["versions"][0]),
+        (2, seeded["versions"][1]),
+        (1, seeded["versions"][0]),
     ]
     assert [row["counts"] for row in page["versions"]] == [
         {"new": 1, "kept": 1, "revised": 1, "retired": 0},
@@ -312,7 +440,11 @@ def test_the_list_shows_the_head_of_the_研究现状_and_the_page_all_of_it(clie
     (linked,) = page["cards"]
     assert list(linked) == CARD_KEYS
     assert (linked["name"], linked["card_kind"], linked["card_kind_label"], linked["path"], linked["points"]) == (
-        "评审校准", "method", "方法卡", ["判分方式"], 2,
+        "评审校准",
+        "method",
+        "方法卡",
+        ["判分方式"],
+        2,
     )
     assert linked["added_by"] == "machine"
     assert client.get(f"{BASE}/none").status_code == 404
@@ -331,14 +463,21 @@ def test_each_statement_carries_what_it_rests_on_and_enough_to_show_the_source(c
     revised = claims[seeded["claims"]["c3"]]
     assert list(revised) == CLAIM_KEYS
     assert (revised["stale"], revised["disposition"], revised["replaces_id"], revised["change"]) == (
-        True, "revised", seeded["claims"]["c1"], {"from": "一个团队", "what": "两个团队", "evidence": [1, 2]},
+        True,
+        "revised",
+        seeded["claims"]["c1"],
+        {"from": "一个团队", "what": "两个团队", "evidence": [1, 2]},
     )
     by_n = {row["n"]: row for row in revised["evidence"]}
     assert list(by_n[1]) == EVIDENCE_KEYS
     # an article: its title, address, source, date and whether it is first-hand
     assert by_n[1]["ref"] == {
-        "id": seeded["item"], "title": "Source 1", "url": "https://probe.example/1",
-        "source_name": "Acme Engineering", "published_at": published, "first_hand": True,
+        "id": seeded["item"],
+        "title": "Source 1",
+        "url": "https://probe.example/1",
+        "source_name": "Acme Engineering",
+        "published_at": published,
+        "first_hand": True,
     }
     assert (by_n[1]["read_depth"], by_n[1]["original"], by_n[1]["supported"]) == ("fulltext", True, True)
     # a statement of a card: its words, the card, and the article it comes from
@@ -357,7 +496,9 @@ def test_each_statement_carries_what_it_rests_on_and_enough_to_show_the_source(c
     assert first["supported"] is False
     # a 成稿 itself: its title, and the section the quoted passage is in
     assert second["ref"] == {
-        "id": seeded["doc"], "title": "怎么做好评测", "section": {"number": "3.1", "title": "评审"},
+        "id": seeded["doc"],
+        "title": "怎么做好评测",
+        "section": {"number": "3.1", "title": "评审"},
     }
     # a source that is gone is not an error: there is nothing to show
     assert gone["ref"] is None
@@ -391,8 +532,13 @@ def test_a_card_on_the_tree_is_linked_and_unlinked_and_found_by_its_names(client
         session.add(branch)
         session.flush()
         card = KbNode(
-            parent_id=branch.id, name="记忆压缩", name_en="Memory compression", aliases=["上下文压缩"], kind="card",
-            card_kind="method", focus="build",
+            parent_id=branch.id,
+            name="记忆压缩",
+            name_en="Memory compression",
+            aliases=["上下文压缩"],
+            kind="card",
+            card_kind="method",
+            focus="build",
         )
         gone = KbNode(
             parent_id=branch.id, name="已归档的卡", kind="card", card_kind="tool", focus="build", status="archived"
@@ -507,7 +653,9 @@ def test_the_reader_confirms_corrects_and_rejects_and_the_rejected_statement_sta
     assert list(corrected) == CLAIM_KEYS
     # the reader's wording goes beside the machine's, which stays as it was written
     assert (corrected["text"], corrected["reader_state"], corrected["reader_text"]) == (
-        "两个团队都量到一致率 81%。", "corrected", "两个团队量到 80%。",
+        "两个团队都量到一致率 81%。",
+        "corrected",
+        "两个团队量到 80%。",
     )
     assert corrected["reader_at"] and corrected["evidence"][0]["ref"]["id"] == seeded["item"]
     confirmed = client.patch(f"{BASE}/claims/{claims['c4']}", json={"state": "confirmed"}).json()["claim"]
@@ -565,7 +713,11 @@ def test_a_kept_statement_that_names_the_one_it_keeps_is_matched_by_that(client,
         second = _claim(session, topic_id=topic.id, version_id=before.id, text="旧说法二", disposition="new")
         # kept with a word changed, but naming the statement it keeps
         kept = _claim(
-            session, topic_id=topic.id, version_id=after.id, text="旧说法一（改了一点）", disposition="kept",
+            session,
+            topic_id=topic.id,
+            version_id=after.id,
+            text="旧说法一（改了一点）",
+            disposition="kept",
             replaces_id=old.id,
         )
         session.commit()
@@ -616,8 +768,11 @@ def _seed_old_style(session: Session) -> dict:
     """The old model: tracked, paused and proposed questions, a lead that says what a proposed one says, and the
     runs a dig and a research left."""
     grade = AgentQuestion(
-        question="How do teams grade LLM judges?", rationale="决定能不能信评审", status="active",
-        last_checked_at=utcnow() - timedelta(days=2), created_at=utcnow() - timedelta(days=40),
+        question="How do teams grade LLM judges?",
+        rationale="决定能不能信评审",
+        status="active",
+        last_checked_at=utcnow() - timedelta(days=2),
+        created_at=utcnow() - timedelta(days=40),
     )
     drift = AgentQuestion(
         question="Judge drift: how fast?",
@@ -629,7 +784,9 @@ def _seed_old_style(session: Session) -> dict:
         question="Do rubrics help?", rationale="先放一放", status="paused", created_at=utcnow() - timedelta(days=20)
     )
     proposed = AgentQuestion(
-        question="Calibrate judges with 50 pairs?", rationale="一手文章这么说", status="proposed",
+        question="Calibrate judges with 50 pairs?",
+        rationale="一手文章这么说",
+        status="proposed",
         created_at=utcnow() - timedelta(days=10),
     )
     repeated = AgentQuestion(
@@ -639,15 +796,25 @@ def _seed_old_style(session: Session) -> dict:
     session.add_all([grade, drift, paused, proposed, repeated, same])
     session.flush()  # the dig below names its question by the id
     preset_dig = Run(
-        type="radar", scope="agent", question="Judge drift: how fast", preset_id="preset-1", status="completed",
+        type="radar",
+        scope="agent",
+        question="Judge drift: how fast",
+        preset_id="preset-1",
+        status="completed",
         finished_at=utcnow() - timedelta(days=1),
     )
     dig = Run(
-        type="radar", scope="agent", question=grade.question, question_id=grade.id, status="completed",
+        type="radar",
+        scope="agent",
+        question=grade.question,
+        question_id=grade.id,
+        status="completed",
         finished_at=utcnow() - timedelta(days=1),
     )
     research = Run(
-        type="research", question="how do teams  grade llm judges", status="completed",
+        type="research",
+        question="how do teams  grade llm judges",
+        status="completed",
         finished_at=utcnow() - timedelta(days=3),
     )
     nowhere = Run(type="research", question="What is new in vector databases?", status="failed")
@@ -655,8 +822,14 @@ def _seed_old_style(session: Session) -> dict:
     session.add_all([preset_dig, dig, research, nowhere, daily])
     session.commit()
     return {
-        "grade": grade.id, "drift": drift.id, "paused": paused.id, "proposed": proposed.id,
-        "repeated": repeated.id, "dig": dig.id, "preset_dig": preset_dig.id, "research": research.id,
+        "grade": grade.id,
+        "drift": drift.id,
+        "paused": paused.id,
+        "proposed": proposed.id,
+        "repeated": repeated.id,
+        "dig": dig.id,
+        "preset_dig": preset_dig.id,
+        "research": research.id,
         "nowhere": nowhere.id,
     }
 
@@ -666,7 +839,11 @@ def _assert_migrated(session: Session, old: dict) -> None:
     assert set(topics) == {old["grade"], old["drift"], old["paused"]}
     graded = topics[old["grade"]]
     assert (graded.question, graded.why, graded.origin, graded.status, graded.archived_at) == (
-        "How do teams grade LLM judges?", "决定能不能信评审", "migrated", "tracking", None,
+        "How do teams grade LLM judges?",
+        "决定能不能信评审",
+        "migrated",
+        "tracking",
+        None,
     )
     # the dig hung on it now finished later than the question remembered
     assert graded.last_run_at == session.get(Run, old["dig"]).finished_at
@@ -681,13 +858,19 @@ def _assert_migrated(session: Session, old: dict) -> None:
     assert set(leads) == {"Share memory across agents", "Calibrate judges with 50 pairs?"}
     made = leads["Calibrate judges with 50 pairs?"]
     assert (made.reason, made.origin, made.status, made.evidence) == (
-        "一手文章这么说", "question", "new", [{"kind": "legacy_question", "id": old["proposed"]}],
+        "一手文章这么说",
+        "question",
+        "new",
+        [{"kind": "legacy_question", "id": old["proposed"]}],
     )
     # the lead that was there already is left as it was
     assert (leads["Share memory across agents"].origin, leads["Share memory across agents"].status) == ("ai", "new")
     questions = {row.id: row.status for row in session.execute(select(AgentQuestion)).scalars()}
     assert questions == {
-        old["grade"]: "active", old["drift"]: "active", old["paused"]: "paused", old["proposed"]: "archived",
+        old["grade"]: "active",
+        old["drift"]: "active",
+        old["paused"]: "paused",
+        old["proposed"]: "archived",
         old["repeated"]: "archived",
     }
     linked = {row.id: row.topic_id for row in session.execute(select(Run).where(Run.topic_id.isnot(None))).scalars()}
@@ -732,27 +915,3 @@ def test_the_migration_makes_topics_leads_and_links_runs_once_after_a_backup(ser
     names = {p.name for p in (path.parent / "backups").glob("*.db")}
     assert len(names) == 2 and name in names  # the first copy is left as it is
     assert re.fullmatch(rf"{re.escape(name[:-3])}-\d{{6}}\.db", (names - {name}).pop())  # the second got a time
-
-
-def test_the_dry_run_reads_a_database_from_before_the_课题_tables_and_writes_nothing(tmp_path: Path):
-    path = tmp_path / "old" / "hub.db"
-    path.parent.mkdir()
-    engine = create_engine(f"sqlite:///{path}")
-    tables = [table for table in Base.metadata.sorted_tables if table.name not in NEW_TABLES]
-    Base.metadata.create_all(engine, tables=tables)
-    with Session(engine) as session:
-        old = _seed_old_style(session)
-    with engine.begin() as connection:  # the column the new model added is not there yet
-        connection.execute(text("alter table runs drop column topic_id"))
-    engine.dispose()
-    before = _dump(path)
-
-    assert migrate_topics.main(["--db", str(path)]) == 0
-    assert _dump(path) == before and not (path.parent / "backups").exists()
-    assert migrate_topics.main(["--db", str(path), "--apply"]) == 0
-    assert [p.name for p in (path.parent / "backups").glob("*.db")] == [f"hub-before-topics-{utcnow():%Y%m%d}.db"]
-    engine = create_engine(f"sqlite:///{path}")
-    with Session(engine) as session:
-        _assert_migrated(session, old)
-    engine.dispose()
-    assert migrate_topics.main(["--db", str(tmp_path / "missing.db")]) == 2

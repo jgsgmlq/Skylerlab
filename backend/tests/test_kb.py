@@ -50,7 +50,7 @@ def _live(settings, web, model: ScriptedLLM, *, tidy: bool = False, stale: bool 
     model.script_tidy = tidy
     model.script_stale = stale
     built = Services.build(settings, llm=model, http=web.client(), url_resolver=web.resolver)
-    built.db.create_all()
+    built.db.ensure_schema()
     with built.db.session() as session:
         seed(session)
         session.commit()

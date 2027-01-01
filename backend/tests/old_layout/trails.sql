@@ -1,0 +1,8 @@
+CREATE TABLE trails (
+	id VARCHAR(26) NOT NULL, 
+	name VARCHAR(200) NOT NULL, 
+	saved BOOLEAN NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, page VARCHAR(8) NOT NULL DEFAULT '', 
+	PRIMARY KEY (id)
+)

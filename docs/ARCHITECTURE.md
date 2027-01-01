@@ -357,7 +357,77 @@ Reddit、X 和知乎没有可用的公开接口。它们只能通过网页搜索
 
 首次启动时，`app/seed.py` 写入起始分类（两个方向，共 21 个子分类）、常用问题、跟踪问题、订阅源和知识树的起始分支。预置的常用问题和跟踪问题会跟随新版本的检索词更新，用户自己添加的不会被改动。
 
-表结构有变化时，`app/db.py` 在启动时给已经存在的表补上新增的列。旧的数据目录可以直接继续使用。
+表怎么建、怎么改、启动时对表做什么，见下面「表结构怎么变」。
+
+## 表结构怎么变
+
+一个表由两样东西说定：`app/models.py` 和 `app/models_topics.py` 里的模型，和 `backend/migrations/` 里的迁移文件（Alembic）。两者必须说同一件事。`tests/test_migrations.py` 拿一个空库对过：迁移文件建出来的表和 `create_all` 建出来的表，建表语句只差表尾几个约束书写的先后。
+
+### 启动时做什么
+
+`Database.ensure_schema()`（`app/db.py`）只认两种情况：
+
+- 空库：`create_all` 建出全部的表，再写下版本记号。测试和第一次安装走这条路。
+- 库的版本记号等于最新一版：什么都不做。
+
+其余情况服务不启动，退出码是 2，屏幕上写着库在哪一版、代码要哪一版、该运行什么：
+
+```text
+没有启动：数据库的表结构是 0001_baseline，代码要的是 0002_align_patched。在 backend 下先停掉 8000，运行 python -m app.migrate upgrade（在副本上预演），无误后加 --apply 运行，然后重新启动
+```
+
+启动不改表。改表只有 `python -m app.migrate upgrade` 这一条路（ADR 0017）。
+
+### 改一张表
+
+1. 改模型，比如给 `items` 加一列。`tests/test_migrations.py` 从这一步起是红的，直到迁移文件补上。
+2. 在 `backend/` 下对着一份库的副本生成迁移文件：
+
+   ```bash
+   DATA_DIR=/tmp/copy .venv/bin/alembic revision --autogenerate -m "说清改了什么"
+   ```
+
+   文件落在 `migrations/versions/`，已经按后端的格式整理过。副本要先升到最新，Alembic 才有东西可比。
+3. 读一遍这个文件。Alembic 看不出三样：改列名（它当成删一列、加一列）、约束改名字、`server_default` 的变化。这三样自己写进 `upgrade()` 和 `downgrade()`。SQLite 改列靠重建整张表，用的是 `op.batch_alter_table`。
+4. 跑 `tests/test_migrations.py`。空库由迁移建出来的样子必须仍和 `create_all` 一样，不一致时测试直接报出是哪一句建表语句。
+5. 在真库上预演：
+
+   ```bash
+   cd backend && .venv/bin/python -m app.migrate upgrade
+   ```
+
+   它先把库拷一份，在副本上跑一遍。副本不过，它就停下来并说出原因。
+6. 加 `--apply` 再运行一次。它先在 `data/backups/` 留下 `hub-before-migrate-日期.db`，再动真库。
+7. 启动 8000。
+
+### 迁移自己查自己
+
+`app/migrations.py` 把一次迁移放进一个事务。它用的连接单独配过：SQLite 的默认驱动不把建表、删表放进事务，那样迁移做到一半失败就留下一半。事务提交之前它查三样，任何一样不过就整体回滚，库回到原样：
+
+- 结构：库和模型一处处对得上（`differences()` 返回空）。
+- 行：没有一张表的行数变少，没有表消失。有意删行的迁移传 `allow_row_loss=True`。
+- 外键：没有新增指不到行的外键。原来就指不到的行不管，那是数据自己的事。现在有 2 行，在 `kb_case_cards` 里。
+
+事务提交后它跑一次 `VACUUM`，收回重建表留下的空页。
+
+### 命令
+
+```bash
+cd backend
+.venv/bin/python -m app.migrate status                        库在哪一版，结构和模型差几处
+.venv/bin/python -m app.migrate upgrade                       预演：在副本上跑一遍并核对。库不动，不留文件
+.venv/bin/python -m app.migrate upgrade --apply               预演、备份，然后动这个库
+.venv/bin/python -m app.migrate upgrade --apply --data-dir D  对另一个数据目录做同样的事，8000 可以不停
+.venv/bin/alembic current                                     Alembic 自己的命令：看看现在在哪一版
+```
+
+不带 `--apply` 时这个命令不写任何东西。端口上有服务在应答时，它拒绝动默认数据目录里的库。
+
+### 2027-01-01 之前建的库
+
+旧版启动时靠 `create_all`，外加一个只会加列的补丁。所以真实库里有 7 张表和模型对不上：`items`、`item_contents`、`runs`、`trails`、`kb_nodes`、`kb_points`、`kb_cases`。补上的列排在表的最后，带着 `DEFAULT`。模型声明的 4 个索引和 `kb_cases` 的 2 个外键一直没有建，补丁建不了。
+
+`0002_align_patched` 把这 7 张表按模型重建，行原样搬过去，rowid 也不变。它看 `ix_items_publisher` 在不在来认出补过的库，用 `PRAGMA user_version = 1` 记下自己重建过；别的代码不读这个数。
 
 ## 配置和密钥
 

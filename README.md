@@ -86,6 +86,15 @@ cd backend
 
 后端代码修改后需要重新启动服务。
 
+改了数据表时多一步。服务发现库的表结构落后于代码，就不启动，屏幕上写着该运行的命令：
+
+```bash
+cd backend && .venv/bin/python -m app.migrate upgrade          # 先在库的副本上预演
+.venv/bin/python -m app.migrate upgrade --apply                 # 再备份、再动真库
+```
+
+怎么写迁移文件，见 `docs/ARCHITECTURE.md` 的「表结构怎么变」。
+
 ## 配置模型
 
 所有配置写在项目根目录的 `.env` 里。每个变量的含义见 [.env.example](.env.example)。
@@ -172,9 +181,13 @@ npm run check          # ESLint、tsc、pyright、node --test、格式检查，�
 │   │   ├── services/        入库、分析、扫描、研究、排序、知识库、知识层、幻灯片
 │   │   ├── config.py        配置
 │   │   ├── models.py        数据表
+│   │   ├── schemas/         接口的返回形状
 │   │   ├── prompts.py       提示词
 │   │   ├── kbcli.py         手动运行的命令：判断库里的资料，从一手文章里抽卡片
+│   │   ├── migrate.py       命令 python -m app.migrate：把库升到最新
 │   │   └── seed.py          首次运行写入的分类、预设、订阅源和知识树的起始分支
+│   ├── migrations/          迁移文件（Alembic），env.py 把它们接到模型和设置上
+│   ├── alembic.ini          Alembic 命令行的配置
 │   ├── tests/               pytest 用例
 │   ├── requirements.txt     运行依赖
 │   └── requirements-dev.txt 测试和检查工具
@@ -194,6 +207,7 @@ npm run check          # ESLint、tsc、pyright、node --test、格式检查，�
 - `data/reports/<任务 ID>.md` 是每份研究报告。
 - `data/decks/<幻灯片编号>/` 是每套幻灯片：上传的模板 `template.pptx`、截取的图和导出的 `export.pptx`。在页面上删除一套幻灯片时，这个目录一并删除。
 - `data/logs/hub.log` 是运行日志。
+- `data/backups/` 是数据库的副本：页面上点出来的备份，和每次迁移之前 `python -m app.migrate upgrade --apply` 留下的 `hub-before-migrate-日期.db`。
 
 备份或迁移时复制整个 `data/` 目录。
 

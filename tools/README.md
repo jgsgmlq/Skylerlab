@@ -40,4 +40,6 @@ ESLint 的警告数写在 `package.json` 的 `lint` 里（`--max-warnings 19`）
 
 库的副本在 `/tmp/hub-live/data/hub.db`，重启后 `/tmp` 可能被清掉，`npm run dev-instance` 会重新复制一份。端口和目录可以用 `HUB_DEV_PORT`、`HUB_DEV_DIR` 改。它拒绝打开正式库：`tools/dev-instance.py` 发现要打开的是 `data/hub.db` 就退出。
 
+副本只有数据库这一个文件，`data/decks/` 这些生成物没有拷过来，所以副本上「下载 PPT」会报 500，这不代表正式库有问题。2027-01-01（B3）之前拷下的副本没有版本记号，起不来；先对副本跑一次 `cd backend && .venv/bin/python -m app.migrate upgrade --data-dir <副本目录> --apply`，提示里也写着这条命令。
+
 点击巡检和截图都要先起隔离实例，并且不对着 8000 跑：巡检会点「开始」这类按钮。两个脚本都起一个无头的 Chrome，用自己的临时 profile，任何一种退出都把它杀掉。

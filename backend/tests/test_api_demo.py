@@ -116,9 +116,7 @@ def test_radar_scan_runs_the_whole_chain_in_demo_mode(client, web):
     presets = client.get("/api/radar/presets").json()["presets"]
     assert {p["scope"] for p in presets} == {"industry", "agent"}
 
-    run = start_scan(
-        client, scope="agent", question="Agent Memory 有哪些新方法？", time_range="week", depth="quick"
-    )
+    run = start_scan(client, scope="agent", question="Agent Memory 有哪些新方法？", time_range="week", depth="quick")
     assert run["status"] == "queued"
     run_id = run["id"]
     assert wait_run(client, run_id)["status"] == "completed"
@@ -276,7 +274,7 @@ def test_runs_cut_off_by_a_restart_are_closed_at_startup(settings, web):
     from tests.conftest import start_scan, use_test_feeds, wait_run
 
     built = Services.build(settings, http=web.client(), url_resolver=web.resolver)
-    built.db.create_all()
+    built.db.ensure_schema()
     with built.db.session() as session:
         run = Run(type="radar", scope="industry", question="服务停止时还在运行的扫描", status="running")
         session.add(run)

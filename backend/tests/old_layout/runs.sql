@@ -1,0 +1,23 @@
+CREATE TABLE runs (
+	id VARCHAR(26) NOT NULL, 
+	type VARCHAR(16) NOT NULL, 
+	scope VARCHAR(16) NOT NULL, 
+	question TEXT NOT NULL, 
+	preset_id VARCHAR(26), 
+	question_id VARCHAR(26), 
+	status VARCHAR(16) NOT NULL, 
+	depth VARCHAR(16) NOT NULL, 
+	time_range VARCHAR(16) NOT NULL, 
+	params JSON NOT NULL, 
+	stats JSON NOT NULL, 
+	result JSON NOT NULL, 
+	report_md TEXT NOT NULL, 
+	report_path TEXT NOT NULL, 
+	error TEXT NOT NULL, 
+	started_at DATETIME, 
+	finished_at DATETIME, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, prompt_tokens INTEGER NOT NULL DEFAULT 0, completion_tokens INTEGER NOT NULL DEFAULT 0, total_tokens INTEGER NOT NULL DEFAULT 0, topic_id VARCHAR(26), 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(question_id) REFERENCES agent_questions (id) ON DELETE SET NULL
+)
