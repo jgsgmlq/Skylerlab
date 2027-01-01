@@ -2,10 +2,10 @@
 
 Two steps turn a collected item into knowledge. The intake judgement (``collect/judge.py``) says whether an
 item is about 搭建, about 测评 or about neither, and whether its author did the work. The signal then says
-whether a paper or a repository is worth a model call at all (``services/signal.py``). Only what passes is
+whether a paper or a repository is worth a model call at all (``signal.py``). Only what passes is
 analysed, which happens in ``collect/analysis.py``. The extraction then takes the statements of a first-hand
 article as points onto cards, and records the article as a practice case when it reports what a team did. The
-tree above the cards is a taxonomy (``app/taxonomy.py``): the model files each card by the definitions, and
+tree above the cards is a taxonomy (``taxonomy.py``): the model files each card by the definitions, and
 after every scan one round of tidying keeps the tree readable (``tidy``): proposals for the reader, and a 导语
 for each branch.
 """
@@ -25,7 +25,6 @@ from typing import Any
 from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from app import taxonomy
 from app.base.llm import LLMError, thinking_option
 from app.base.preferences import get_preferences
 from app.base.search.base import relevance_terms
@@ -33,6 +32,17 @@ from app.base.utils import iso, name_key, similarity, squash_ws, truncate, utcno
 from app.collect.judge import FOCUS, FOCUS_LABEL
 from app.collect.library import contains_any, match_parts
 from app.collect.publishers import PUBLISHERS, publisher_name
+from app.knowledge import signal, taxonomy
+from app.knowledge.prompts import (
+    CASE_FILING_SYSTEM,
+    CASE_JUDGE_SYSTEM,
+    CHECK_SYSTEM,
+    EXTRACT_SYSTEM,
+    FILING_SYSTEM,
+    LEAD_SYSTEM,
+    SPLIT_SYSTEM,
+    STALE_SYSTEM,
+)
 from app.models import (
     Item,
     ItemContent,
@@ -50,17 +60,6 @@ from app.models import (
     kb_node_items,
     kb_node_tags,
 )
-from app.prompts import (
-    CASE_FILING_SYSTEM,
-    CASE_JUDGE_SYSTEM,
-    CHECK_SYSTEM,
-    EXTRACT_SYSTEM,
-    FILING_SYSTEM,
-    LEAD_SYSTEM,
-    SPLIT_SYSTEM,
-    STALE_SYSTEM,
-)
-from app.services import signal
 
 logger = logging.getLogger(__name__)
 

@@ -24,11 +24,12 @@ from sqlalchemy.orm import Session
 from app.base.agent import SourceRegistry, citation_numbers, validate_citations
 from app.base.llm import LLMError, thinking_option
 from app.base.utils import iso, name_key, squash_ws, truncate
+from app.knowledge import kb
+from app.knowledge.kb import CARD_KINDS, node_path
 from app.models import Item, KbCase, KbDoc, KbDocPlace, KbNode, KbPoint, Run
 from app.pipeline.prompts import ARTICLE_SYSTEM, BRIEF_SYSTEM, TITLE_SYSTEM
 from app.serializers import item_card
-from app.services import docs, kb
-from app.services.kb import CARD_KINDS, node_path
+from app.services import docs
 
 logger = logging.getLogger(__name__)
 

@@ -12,9 +12,9 @@ from typing import Any
 
 from pydantic import Field
 
+from app.knowledge.schemas import PointPlace
 from app.schemas._base import Shape
 from app.schemas.base import AnyRun
-from app.schemas.knowledge import PointPlace
 
 
 # -- statements and their evidence ---------------------------------------------------------------------

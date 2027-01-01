@@ -11,10 +11,11 @@ from sqlalchemy import select
 from app.base.agent import SourceRegistry
 from app.base.llm.base import LLMResponse
 from app.base.utils import utcnow
+from app.knowledge import kb
 from app.models import KbCase, KbDoc, KbDocPlace, KbDocRef, KbDocSection, KbPoint, Run
 from app.pipeline import brief
 from app.pipeline.seed import seed
-from app.services import docs, kb
+from app.services import docs
 from tests.fixtures import ScriptedLLM
 from tests.test_kb import _article, _concept, _live, _statements
 

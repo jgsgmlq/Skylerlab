@@ -17,9 +17,9 @@ from app.base.llm import LLMError
 from app.base.utils import iso, squash_ws, truncate, utcnow
 from app.collect.analysis import material_for
 from app.collect.library import quick_search, related_items
+from app.knowledge import kb
 from app.models import Explainer, Item, ItemContent, KbNode, TutorMessage, TutorSession
 from app.prompts import TUTOR_CHAT_SYSTEM, TUTOR_EXPLAIN_SYSTEM
-from app.services import kb
 
 logger = logging.getLogger(__name__)
 _BASIS_LABEL = {"fulltext": "已获取全文", "snippet": "仅有搜索摘要"}

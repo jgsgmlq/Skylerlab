@@ -16,10 +16,10 @@ from app.api import get_services, get_session
 from app.base import preferences as preferences_service
 from app.base.events import log_activity
 from app.base.utils import iso
+from app.knowledge import kb, signal
 from app.models import Preference, Topic
 from app.pipeline.scheduler import LEAD_MINUTES
 from app.schemas.me import PreferencesResponse
-from app.services import kb, signal
 
 preferences = APIRouter(prefix="/preferences", tags=["preferences"])
 

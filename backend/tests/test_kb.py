@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 import pytest
 from sqlalchemy import func, select
 
-from app import kbcli, taxonomy
+from app import kbcli
 from app.base.agent import SourceRegistry, ToolContext, build_tools
 from app.base.llm import LLMError
 from app.base.llm.base import LLMResponse
@@ -21,6 +21,7 @@ from app.collect.backlog import worth_analysing
 from app.collect.ingest import ingest_hits
 from app.collect.radar import create_scan
 from app.container import Services
+from app.knowledge import kb, signal, taxonomy
 from app.models import (
     Item,
     ItemAnalysis,
@@ -36,7 +37,6 @@ from app.models import (
 from app.pipeline.analysis import analyze_collected
 from app.pipeline.scheduler import Scheduler
 from app.pipeline.seed import seed
-from app.services import kb, signal
 from tests.fixtures import ScriptedLLM, analysis_data
 from tests.test_analysis import _analysis_step
 

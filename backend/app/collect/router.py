@@ -94,6 +94,10 @@ from app.collect.schemas import (
     QuestionsResponse,
     TopicsResponse,
 )
+from app.knowledge import signal
+from app.knowledge.kb import (
+    item_knowledge,
+)
 from app.models import (
     AgentQuestion,
     Explainer,
@@ -128,10 +132,6 @@ from app.serializers import (
     run_brief,
     run_detail,
     topic_dict,
-)
-from app.services import signal
-from app.services.kb import (
-    item_knowledge,
 )
 
 items = APIRouter(prefix="/items", tags=["items"])
@@ -366,7 +366,7 @@ def patch_item(item_id: str, body: ItemPatch, session: Session = Depends(get_ses
 def analyze(item_id: str, services=Depends(get_services), session: Session = Depends(get_session)) -> dict[str, Any]:
     item = load_item(session, item_id)
     from app.collect import judge
-    from app.services import kb
+    from app.knowledge import kb
 
     judge.judge_items(services, session, [item])
     outcome = analyze_items(services, session, [item], force=True)
@@ -392,7 +392,7 @@ def analyze_pending(
     it does. Items not judged yet are judged first; the ones about neither 搭建 nor 测评 are left alone, and
     what is first-hand yields its points to the cards."""
     from app.collect import judge
-    from app.services import kb
+    from app.knowledge import kb
 
     rows = list(
         session.execute(

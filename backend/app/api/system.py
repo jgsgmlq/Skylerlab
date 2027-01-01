@@ -17,6 +17,7 @@ from app.base.preferences import get_preferences
 from app.base.utils import utcnow
 from app.collect.analysis import analyze_items
 from app.collect.backlog import worth_analysing
+from app.knowledge import signal
 from app.models import Item, Run, RunEvent
 from app.pipeline.seed import load_demo_papers
 from app.schemas.base import (
@@ -24,7 +25,6 @@ from app.schemas.base import (
     SystemStatus,
 )
 from app.serializers import active_run, activity_dict
-from app.services import signal
 
 router = APIRouter(prefix="/system", tags=["system"])
 routers = [router]

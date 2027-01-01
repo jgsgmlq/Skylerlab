@@ -21,9 +21,10 @@ from typing import Any
 from sqlalchemy import case, delete, func, select, true
 from sqlalchemy.orm import Session
 
-from app import taxonomy
 from app.base.llm import LLMError, thinking_option
 from app.base.utils import iso, name_key, similarity, squash_ws, truncate, utcnow
+from app.knowledge import kb, taxonomy
+from app.knowledge.prompts import DOC_SYSTEM
 from app.models import (
     Item,
     KbCase,
@@ -36,8 +37,6 @@ from app.models import (
     kb_case_cards,
     kb_node_tags,
 )
-from app.prompts import DOC_SYSTEM
-from app.services import kb
 
 logger = logging.getLogger(__name__)
 

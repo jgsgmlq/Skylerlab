@@ -39,7 +39,8 @@
 | `app/models/` | 全部表定义，按域分六个文件。`from app.models import X` 的写法不变。 |
 | `app/pipeline/` | 跨域的编排：种子、演示模式、日程、agent 的工具，和一次运行里跨域的那几步。一次扫描和一个研究任务的全程在 `scan.py`、`research.py`，把收进来的东西变成知识的那条链在 `analysis.py`，写简报在 `brief.py`。 |
 | `app/collect/` | 收集域：信息源、条目、入库判断、分析、排序，和每日扫描的前半段。`router.py` 是它的路由，`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
-| `app/services/` 等 | 知识、研究、成果、我的四个域自己的代码。它们大多还在 `services/` 下，B6 到 B8 逐批搬进各自的包。 |
+| `app/knowledge/` | 知识域：信号门、抽取、实践案例、过时、整理、知识树的读模型、读者的编辑。`kb.py` 先还是一个文件（B6b 按职责切），`signal.py` 是信号门，`taxonomy.py` 是树上面两层的设计。`router.py` 是它的路由，`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
+| `app/services/` 等 | 研究、成果、我的三个域自己的代码，和知识域还没搬的 `docs.py`。它们大多还在 `services/` 下，B6b 到 B8 逐批搬进各自的包。 |
 | `app/api/`、`app/schemas/`、`app/serializers.py`、`app/prompts.py` | HTTP 层和提示词：路由、请求和响应的模型、文本。 |
 
 依赖只能往低处走。一个域可以用比它低的域、表和底座，不用编排层。编排层可以用域。底座可以用表。表不用别的。HTTP 层和入口（`main.py`、`container.py`、`registration.py`、几个命令）可以用任何一层。
@@ -289,11 +290,11 @@ Reddit、X 和知乎没有可用的公开接口。它们只能通过网页搜索
 
 ## 知识层
 
-知识层是一棵知识树，代码在 `app/services/kb.py`，上面两层的设计在 `app/taxonomy.py`。树的节点存 `kb_nodes` 表。根是搭建和测评两个关注点。根下是类别，类别下是子类，再往下是机器长出来的子类。每个分支有一个不变的 key 和一句定义，说明什么算属于这里。卡片是叶子，对应一个有名的东西，分架构卡、方法卡、工具卡、基准卡四种，挂在子类或更深的分支下。卡片不直接挂在根或第一层类别下。这样设计的理由见 [0002](adr/0002-knowledge-tree-as-a-taxonomy-that-grows.md)。
+知识层是一棵知识树，代码在 `app/knowledge/kb.py`，上面两层的设计在 `app/knowledge/taxonomy.py`。树的节点存 `kb_nodes` 表。根是搭建和测评两个关注点。根下是类别，类别下是子类，再往下是机器长出来的子类。每个分支有一个不变的 key 和一句定义，说明什么算属于这里。卡片是叶子，对应一个有名的东西，分架构卡、方法卡、工具卡、基准卡四种，挂在子类或更深的分支下。卡片不直接挂在根或第一层类别下。这样设计的理由见 [0002](adr/0002-knowledge-tree-as-a-taxonomy-that-grows.md)。
 
 每张卡片有栏目。原理和局限是四种卡都有的。架构卡另有适用场景，方法卡另有步骤和优点，工具卡另有能做什么、怎么接入、开源还是收费，基准卡另有构成与指标、当前成绩、已知问题。测评下的工具卡，能做什么写作能测什么。栏目下是知识点，存 `kb_points` 表。一条知识点是一句陈述，加上它出自哪条资料和原文里对应的一小段。
 
-论文和仓库在分析之前先过一道信号门，代码在 `app/services/signal.py`，理由见 [0003](adr/0003-a-signal-gate-before-the-knowledge-layer.md)。四种放行：出自大公司技术团队，被顶会顶刊接收，仓库 star 不少于 `repo_min_stars`（500），论文引用不少于 `paper_min_citations`（30）。前两种看论文的作者单位和 arXiv 备注里的接收信息。两个数在偏好设置里。知识树只留半年以内的内容：文章按发布时间，仓库按最近一次更新（`items.event_at`）。团队自己写的博客和发布页不受限。没到门槛的条目留在资料库里，不分析，不抽卡，不算进待分析。论文的引用数和作者单位问 OpenAlex，按 arXiv 编号查一次，结果存在 `items.extra.signal`。仓库的 star 在收集时读到，存在 `items.extra.stars`。读不到数时先放行，下次再问。
+论文和仓库在分析之前先过一道信号门，代码在 `app/knowledge/signal.py`，理由见 [0003](adr/0003-a-signal-gate-before-the-knowledge-layer.md)。四种放行：出自大公司技术团队，被顶会顶刊接收，仓库 star 不少于 `repo_min_stars`（500），论文引用不少于 `paper_min_citations`（30）。前两种看论文的作者单位和 arXiv 备注里的接收信息。两个数在偏好设置里。知识树只留半年以内的内容：文章按发布时间，仓库按最近一次更新（`items.event_at`）。团队自己写的博客和发布页不受限。没到门槛的条目留在资料库里，不分析，不抽卡，不算进待分析。论文的引用数和作者单位问 OpenAlex，按 arXiv 编号查一次，结果存在 `items.extra.signal`。仓库的 star 在收集时读到，存在 `items.extra.stars`。读不到数时先放行，下次再问。
 
 门槛也管已经在树上的卡。一张卡引用的条目全部没到门槛，卡片归档，`kb_nodes.retired_by` 记 `signal`；放行了但都超过半年，记 `stale`。读者建的、亲手放的、标星的卡不动。`settle_signal` 只看条目上记着的数做这件事，所以改了门槛，树立刻跟着变，达标的卡从归档里回来。文章没到门槛的案例改成不是案例，理由写在 `kb_cases.review`。
 
@@ -338,7 +339,7 @@ Reddit、X 和知乎没有可用的公开接口。它们只能通过网页搜索
 
 建议在知识树页面的「待整理的建议」里，读者点应用才动树，点忽略之后同一个分支三十天内不再提。机器长出来的子类标「新增」，读者展开一次之后去掉。
 
-读者在卡片上能做的操作有六个。星标，改名，移动到别的分支或卡片下，合并到另一张卡，删除，加子节点。知识点可以星标，可以移到同一张卡的别的栏目，文字不能改。删除是归档。卡片离开知识树，它下面的节点上移，名字留着，机器不再重建。案例可以标为不是案例。接口在 `app/api/kb.py`。页面是 `frontend/src/pages/Knowledge.tsx` 和两个阅读层，`CardDetail.tsx` 和 `CaseDetail.tsx`。
+读者在卡片上能做的操作有六个。星标，改名，移动到别的分支或卡片下，合并到另一张卡，删除，加子节点。知识点可以星标，可以移到同一张卡的别的栏目，文字不能改。删除是归档。卡片离开知识树，它下面的节点上移，名字留着，机器不再重建。案例可以标为不是案例。接口在 `app/knowledge/router.py`。页面是 `frontend/src/pages/Knowledge.tsx` 和两个阅读层，`CardDetail.tsx` 和 `CaseDetail.tsx`。
 
 知识点旁边有两个入口。「摘录」在卡片上原地展开出处里对应的那一小段话，最多 240 字。「原文」打开出处条目的正文，把这一段标出来并滚到眼前，地址是 `#/item/<id>?tab=source&q=<摘录>`。`frontend/src/lib/passage.ts` 负责找：大小写、引号、破折号和换行不计，整段对不上时取开头能对上的最长一段，至少 12 个字。正文还没取过的，打开时就取。已获取的文字里找不到时，页面明说，并提示右上角的按钮可以打开原网页。案例的知识点没有摘录，「原文」打开文章正文。
 
@@ -506,9 +507,9 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 |---|---|---|
 | `base.py` | 系统状态、可用模型、用量、备份、任务（`Run`、`RadarRun`、`SlideRun` 和各自的详情）、事件、一条被引用的资料 | `api/system.py`、`api/data.py`、`collect/router.py` |
 | `app/collect/schemas.py` | 条目（列表行、详情、正文、相关条目）、扫描预设、预设问题、线索、订阅源、领域 | `collect/router.py`、`api/research.py`、`api/preferences.py` |
-| `knowledge.py` | 知识树的节点、卡片详情、知识点、实践案例、作者、待整理的建议 | `api/kb.py` |
+| `app/knowledge/schemas.py` | 知识树的节点、卡片详情、知识点、实践案例、作者、待整理的建议 | `knowledge/router.py` |
 | `research.py` | 课题（名单、详情）、研究现状的一版、版本差异、用量估计、可关联的卡片 | `api/research_topics.py`、`api/research_topics_jobs.py` |
-| `studio.py` | 成稿、演示和它的页、演示计划、回顾 | `api/kb.py`、`api/slides.py`、`api/reviews.py` |
+| `studio.py` | 成稿、演示和它的页、演示计划、回顾 | `knowledge/router.py`、`api/slides.py`、`api/reviews.py` |
 | `me.py` | 首页的「今天」、足迹、对话、讲解、偏好设置、简报列表 | `api/dashboard.py`、`api/trails.py`、`api/conversations.py`、`api/tutor.py`、`api/preferences.py`、`collect/router.py` |
 
 ### 写模型的规则

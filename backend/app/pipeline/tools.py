@@ -20,8 +20,8 @@ from app.collect.ingest import PRIMARY_RANK, create_item_from_page, store_conten
 from app.collect.library import quick_search
 from app.collect.publishers import feed_publisher, publisher_name
 from app.collect.ranking import update_attention
+from app.knowledge import kb
 from app.models import Feed, Item, ItemContent
-from app.services import kb
 
 # knowledge points returned before the items, whatever max_results the model asked for
 POINT_RESULTS = 6

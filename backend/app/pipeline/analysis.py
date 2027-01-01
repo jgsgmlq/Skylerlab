@@ -15,8 +15,8 @@ from app.base.preferences import get_preferences
 from app.collect import judge
 from app.collect.analysis import AnalysisOutcome, analyze_items
 from app.collect.ingest import PRIMARY_RANK
+from app.knowledge import kb, signal
 from app.models import Item
-from app.services import kb, signal
 
 
 def analyze_collected(
@@ -32,7 +32,7 @@ def analyze_collected(
     model analysis is capped per run, most first-hand and most cited items first.
 
     Everything collected is judged first (collect/judge.py): an item about neither 搭建 nor 测评 stays with its
-    title and snippet. A paper or repository the signal keeps out stays there too (services/signal.py), and
+    title and snippet. A paper or repository the signal keeps out stays there too (knowledge/signal.py), and
     takes no slot. What was analysed and is first-hand has its page read when it holds nothing but a snippet,
     then yields its points to the cards, and one round of tidying follows on the tree (``kb.tidy``)."""
 

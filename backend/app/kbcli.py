@@ -58,10 +58,11 @@ from app.base.utils import utcnow
 from app.collect import judge
 from app.collect.backlog import worth_analysing
 from app.container import Services
+from app.knowledge import kb, signal
 from app.models import Item, ItemContent, KbCase
 from app.pipeline import brief
 from app.pipeline.seed import seed
-from app.services import docs, kb, signal
+from app.services import docs
 
 CHUNK = judge.JUDGE_BATCH * 10
 SIGNAL_CHUNK = 200

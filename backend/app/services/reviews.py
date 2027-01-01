@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.base.events import Emitter, log_activity
 from app.base.utils import iso, squash_ws, truncate, utcnow
+from app.knowledge import kb
 from app.models import (
     Conversation,
     Deck,
@@ -33,7 +34,6 @@ from app.models import (
     Trail,
 )
 from app.prompts import REVIEW_SYSTEM
-from app.services import kb
 
 logger = logging.getLogger(__name__)
 

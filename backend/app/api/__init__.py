@@ -50,14 +50,13 @@ def install_error_handlers(app: FastAPI) -> None:
 def build_api_router() -> Any:
     """Every router under ``/api``, mounted in the order the routes had before the domains got packages of their
     own, so `/api/openapi.json` lists them as it always did. A domain that has moved brings its routers itself
-    (``app.collect.router``); the others stay in ``app/api/`` until their batch."""
+    (``app.collect.router``, ``app.knowledge.router``); the others stay in ``app/api/`` until their batch."""
     from fastapi import APIRouter
 
     from app.api import (
         conversations,
         dashboard,
         data,
-        kb,
         preferences,
         research,
         research_topics,
@@ -69,6 +68,7 @@ def build_api_router() -> Any:
         tutor,
     )
     from app.collect import router as collect
+    from app.knowledge import router as knowledge
 
     api = APIRouter(prefix="/api")
     for router in (
@@ -85,7 +85,7 @@ def build_api_router() -> Any:
         collect.items,
         *tutor.routers,
         collect.topics,
-        *kb.routers,
+        *knowledge.routers,
         *preferences.routers,
         collect.feeds,
         collect.briefs,

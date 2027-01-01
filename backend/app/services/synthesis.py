@@ -20,6 +20,7 @@ from app.base.agent import Cancelled, SourceRegistry, validate_citations
 from app.base.events import Emitter, log_activity
 from app.base.llm import LLMError
 from app.base.utils import name_key, new_id, squash_ws, truncate, utcnow
+from app.knowledge import kb
 from app.models import (
     Item,
     ItemContent,
@@ -38,7 +39,6 @@ from app.models import (
     topic_cards,
 )
 from app.prompts import TOPIC_SYNTHESIS_SYSTEM
-from app.services import kb
 from app.services.research_topics import load_topic
 
 logger = logging.getLogger(__name__)

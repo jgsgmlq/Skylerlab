@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session
 from app.api import get_services, get_session
 from app.api.research import _guard_capacity
 from app.base.utils import iso, utcnow
-from app.models import Item, KbCase, KbDoc, KbProposal
-from app.schemas.knowledge import (
+from app.knowledge import kb
+from app.knowledge.schemas import (
     AuthorsResponse,
     CardDetail,
     CasesResponse,
@@ -21,9 +21,10 @@ from app.schemas.knowledge import (
     ProposalsResponse,
     TreeResponse,
 )
+from app.models import Item, KbCase, KbDoc, KbProposal
 from app.schemas.studio import DocsResponse
 from app.serializers import run_brief
-from app.services import docs, imports, kb
+from app.services import docs, imports
 
 router = APIRouter(prefix="/kb", tags=["kb"])
 routers = [router]

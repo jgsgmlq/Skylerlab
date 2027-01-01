@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.base.utils import iso, name_key, new_id, squash_ws, utcnow
+from app.knowledge import kb
 from app.models import (
     Item,
     KbCase,
@@ -32,7 +33,6 @@ from app.models import (
     topic_cards,
 )
 from app.serializers import run_brief
-from app.services import kb
 
 STATUSES = ("tracking", "archived")
 # what the reader said of a claim; "" until they said anything

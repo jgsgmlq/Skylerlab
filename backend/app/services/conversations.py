@@ -19,9 +19,10 @@ from app.base.agent import AgentRunner, SourceRegistry, ToolContext, build_tools
 from app.base.llm import LLMError
 from app.base.utils import iso, squash_ws, truncate, utcnow
 from app.collect.library import quick_search
+from app.knowledge import kb
 from app.models import Conversation, ConversationMessage, Item, KbDoc, KbNode, KbPoint, Run
 from app.prompts import LIBRARY_CHAT_SYSTEM
-from app.services import docs, kb
+from app.services import docs
 from app.services import research_topics as topics
 from app.services.synthesis import NATURE_LABEL, READER_LABEL, STATE_LABEL
 

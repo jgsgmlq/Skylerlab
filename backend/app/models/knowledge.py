@@ -49,8 +49,9 @@ class KbNode(TimestampMixin, Base):
     """One node of the knowledge tree: a branch, a category that sums up what hangs under it, or a card, a leaf
     that has facets.
 
-    The two roots are the 关注点 搭建 and 测评. The first two levels are designed (``app/taxonomy.py``); below them
-    the machine grows branches. Cards hang under a sub-category. A few cards the reader nested hang under a card."""
+    The two roots are the 关注点 搭建 and 测评. The first two levels are designed (``knowledge/taxonomy.py``); below
+    them the machine grows branches. Cards hang under a sub-category. A few cards the reader nested hang under a
+    card."""
 
     __tablename__ = "kb_nodes"
 
@@ -127,7 +128,7 @@ class KbPoint(Base):
     id: Mapped[str] = mapped_column(String(26), primary_key=True, default=new_id)
     node_id: Mapped[str | None] = mapped_column(String(26), ForeignKey("kb_nodes.id", ondelete="CASCADE"), index=True)
     case_id: Mapped[str | None] = mapped_column(String(26), ForeignKey("kb_cases.id", ondelete="CASCADE"), index=True)
-    # A facet key of FACETS, or of CASE_FACETS (services/kb.py)
+    # A facet key of FACETS, or of CASE_FACETS (knowledge/kb.py)
     facet: Mapped[str] = mapped_column(String(24), nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     # The article the statement comes from, and the passage it rests on

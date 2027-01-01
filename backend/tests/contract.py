@@ -35,15 +35,12 @@ from app.collect.prompts import (
     COLLECT_SYSTEM,
     RADAR_SYSTEM,
 )
+from app.knowledge.prompts import DOC_SYSTEM
 from app.pipeline.prompts import (
     ARTICLE_SYSTEM,
     TITLE_SYSTEM,
 )
-from app.prompts import (
-    DOC_SYSTEM,
-    RESEARCH_SYSTEM,
-    TOPIC_SYNTHESIS_SYSTEM,
-)
+from app.prompts import RESEARCH_SYSTEM, TOPIC_SYNTHESIS_SYSTEM
 from tests.conftest import start_scan
 from tests.fixtures import ScriptedLLM, tool_step
 from tests.test_analysis import _analysis_step

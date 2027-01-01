@@ -9,7 +9,7 @@ model has not judged yet counts when it is a paper, a repository, a model card o
 is judged first, and the ones about neither 搭建 nor 测评 drop out. A judgement by the keywords alone does not
 count: the model confirms it, within minutes for an official source (``collect/judge.py``,
 ``unjudged_official``) and otherwise when
-the item comes up. A paper or repository the signal refused does not count either (``services/signal.py``): it
+the item comes up. A paper or repository the signal refused does not count either (``knowledge/signal.py``): it
 stays in the library until its number rises. The rest stays 「未分析」 by choice and can still be analysed one at
 a time from its own page.
 """

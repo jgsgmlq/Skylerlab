@@ -365,13 +365,13 @@ class ScriptedLLM(BaseLLM):
     def __init__(self, steps: list[Any]):
         self.steps = list(steps)
         self.calls: list[dict[str, Any]] = []
-        # Whether an extraction prompt (services/kb.py) takes a step like every other call. A test that is not
+        # Whether an extraction prompt (knowledge/kb.py) takes a step like every other call. A test that is not
         # about the knowledge layer leaves this off: its runs extract from an unknown number of articles.
         self.script_extraction = False
         # The same for the round of tidying that follows every scan (filing, leads, split and cleanup proposals):
         # off, those prompts are answered with an empty result and take no step.
         self.script_tidy = False
-        # The same for the 过时 check that follows an extraction (services/kb.py, mark_stale).
+        # The same for the 过时 check that follows an extraction (knowledge/kb.py, mark_stale).
         self.script_stale = False
         # The same for the article of the daily brief (pipeline/brief.py): off, an issue has no article, as when
         # the model could not write one.
@@ -414,7 +414,7 @@ class ScriptedLLM(BaseLLM):
     @staticmethod
     def _nothing_to_keep(messages: list[dict[str, Any]]) -> LLMResponse:
         """Beyond its steps, the only call worth answering is the knowledge layer's extraction prompt
-        (services/kb.py): it gets an article with nothing worth keeping, so a test stays about its own steps."""
+        (knowledge/kb.py): it gets an article with nothing worth keeping, so a test stays about its own steps."""
         prompt = messages[-1]["content"]
         if "\n一手文章：\n" in prompt:
             return LLMResponse(content='{"concepts": [], "practice": null}')
