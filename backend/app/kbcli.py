@@ -51,15 +51,15 @@ from typing import Any
 
 from sqlalchemy import func, or_, select
 
-from app.config import load_settings
+from app.base.config import load_settings
+from app.base.db import SchemaBehind
+from app.base.preferences import get_preferences
+from app.base.utils import utcnow
 from app.container import Services
-from app.db import SchemaBehind
 from app.models import Item, ItemContent, KbCase
-from app.seed import seed
+from app.pipeline.seed import seed
 from app.services import brief, docs, kb, signal
 from app.services.backlog import worth_analysing
-from app.services.preferences import get_preferences
-from app.utils import utcnow
 
 CHUNK = kb.JUDGE_BATCH * 10
 SIGNAL_CHUNK = 200

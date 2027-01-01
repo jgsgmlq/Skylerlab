@@ -17,8 +17,8 @@ from pathlib import Path
 from sqlalchemy import create_engine, text
 
 import app.models  # noqa: F401  every table in the metadata
-from app import migrations
-from app.db import Base
+from app.base import migrations
+from app.base.db import Base
 
 LAYOUT = Path(__file__).parent / "old_layout"
 UNEVEN = ("items", "item_contents", "runs", "trails", "kb_nodes", "kb_points", "kb_cases")

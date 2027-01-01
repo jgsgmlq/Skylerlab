@@ -10,9 +10,9 @@ from typing import Any
 from sqlalchemy import String, cast, exists, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.base.search.base import relevance_terms
+from app.base.utils import host_of, similarity, utcnow
 from app.models import AgentQuestion, Feed, Item, ItemAnalysis, ItemRelation, KbCase, KbPoint, Topic, item_topics
-from app.search.base import relevance_terms
-from app.utils import host_of, similarity, utcnow
 
 _CJK_RUN = re.compile(r"[\u4e00-\u9fff]{2,}")
 _RELATION_LABEL = {"ai": "AI 判断相关", "user": "手动关联"}

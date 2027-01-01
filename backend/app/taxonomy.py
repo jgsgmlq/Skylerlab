@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
+from app.base.utils import name_key, squash_ws
 from app.models import KbNode
-from app.utils import name_key, squash_ws
 
 
 @dataclass(frozen=True)

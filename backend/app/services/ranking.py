@@ -8,10 +8,10 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.base.preferences import DEFAULT_WEIGHTS
+from app.base.utils import clamp, utcnow
 from app.models import Item, TagAffinity
-from app.utils import clamp, utcnow
 
-DEFAULT_WEIGHTS = {"technical": 35, "popularity": 15, "relevance": 20, "recency": 30}
 NEUTRAL = 2.5  # an unassessed dimension neither helps nor hurts
 PUBLISHER_BONUS = 0.06  # a followed company's own writing, about as much as three extra sources
 

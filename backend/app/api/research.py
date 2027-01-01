@@ -10,8 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
-from app.models import Lead, Run
-from app.models_topics import ResearchTopic
+from app.base.events import log_activity
+from app.models import Lead, ResearchTopic, Run
 from app.schemas.base import (
     RunsResponse,
 )
@@ -21,7 +21,6 @@ from app.schemas.collect import (
 from app.serializers import lead_dict, run_brief
 from app.services import radar as radar_service
 from app.services import research as research_service
-from app.services.events import log_activity
 
 research = APIRouter(prefix="/research", tags=["research"])
 leads = APIRouter(prefix="/leads", tags=["leads"])

@@ -6,8 +6,8 @@ card, statements (one starred, one 过时), a case; two research topics with 研
 report; runs of every kind, one failed, one cancelled; a deck with two slides; a brief; trails; conversations.
 
 It only talks to the API, as the pages do. Behind the scenes two things are pinned so that two runs give the
-same bytes: the clock (``app.utils.utcnow``, and ``datetime.now`` where the backup file name reads it) and the
-id generator (``app.utils.new_id``). Both are swapped on the function object itself, so modules that copied
+same bytes: the clock (``app.base.utils.utcnow``, and ``datetime.now`` where the backup file name reads it) and the
+id generator (``app.base.utils.new_id``). Both are swapped on the function object itself, so modules that copied
 the name at import, the ORM column defaults and modules imported later all see the pinned one.
 """
 
@@ -27,9 +27,10 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-import app.utils as utils
+import app.base.utils as utils
 from app.api import data as api_data
-from app.llm.base import LLMError, LLMResponse
+from app.base import backups
+from app.base.llm.base import LLMError, LLMResponse
 from app.prompts import (
     ARTICLE_SYSTEM,
     COLLECT_SYSTEM,
@@ -39,7 +40,6 @@ from app.prompts import (
     TITLE_SYSTEM,
     TOPIC_SYNTHESIS_SYSTEM,
 )
-from app.services import backups
 from tests.conftest import start_scan
 from tests.fixtures import ScriptedLLM, tool_step
 from tests.test_analysis import _analysis_step
@@ -172,9 +172,9 @@ def frozen_clock() -> Iterator[Clock]:
         delattr(utils, "_CONTRACT_USAGE_THREAD")
 
 
-# The two bodies below are given to ``app.utils.utcnow`` and ``app.utils.new_id`` and then run with that module's
-# globals (a swapped function keeps its own): ``_CROCKFORD`` and ``UTC`` are its own, the two ``_CONTRACT_*``
-# names are what ``frozen_clock`` leaves there while it holds the clock.
+# The two bodies below are given to ``app.base.utils.utcnow`` and ``app.base.utils.new_id`` and then run with
+# that module's globals (a swapped function keeps its own): ``_CROCKFORD`` and ``UTC`` are its own, the two
+# ``_CONTRACT_*`` names are what ``frozen_clock`` leaves there while it holds the clock.
 
 
 def _frozen_utcnow() -> datetime:

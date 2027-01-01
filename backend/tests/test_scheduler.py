@@ -9,11 +9,11 @@ from typing import Any
 import pytest
 from sqlalchemy import select
 
+from app.base.preferences import get_preferences, parse_clock, save_preferences
+from app.base.utils import iso
 from app.models import Preference, Run
+from app.pipeline.scheduler import LEAD_MINUTES, Scheduler, as_utc, slot
 from app.serializers import active_run, run_brief
-from app.services.preferences import get_preferences, parse_clock, save_preferences
-from app.services.scheduler import LEAD_MINUTES, Scheduler, as_utc, slot
-from app.utils import iso
 
 
 def local(hour: int, minute: int = 0, days: int = 0) -> datetime:
@@ -36,8 +36,8 @@ class FakeJobs:
 @pytest.fixture
 def rig(services, monkeypatch):
     notes: list[tuple[str, str]] = []
-    monkeypatch.setattr("app.services.scheduler.notify", lambda title, body: notes.append((title, body)) or True)
-    monkeypatch.setattr("app.services.scheduler.keep_awake", lambda: SimpleNamespace(terminate=lambda: None))
+    monkeypatch.setattr("app.pipeline.scheduler.notify", lambda title, body: notes.append((title, body)) or True)
+    monkeypatch.setattr("app.pipeline.scheduler.keep_awake", lambda: SimpleNamespace(terminate=lambda: None))
     services.jobs = FakeJobs()
     with services.db.session() as session:
         save_preferences(session, {"auto_scan": True, "daily_scan_by": "07:00"})

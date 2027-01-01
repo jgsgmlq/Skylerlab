@@ -14,8 +14,8 @@ from typing import Any
 
 import httpx
 
-from app.llm.base import BaseLLM, LLMResponse
-from app.utils import utcnow
+from app.base.llm.base import BaseLLM, LLMResponse
+from app.base.utils import utcnow
 
 
 def _d(days_ago: int, hour: int = 10) -> Any:
@@ -425,7 +425,7 @@ class ScriptedLLM(BaseLLM):
 
 
 def tool_step(name: str, call_id: str, **arguments: Any) -> LLMResponse:
-    from app.llm.base import ToolCall
+    from app.base.llm.base import ToolCall
 
     return LLMResponse(
         content=None,

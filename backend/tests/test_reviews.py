@@ -8,11 +8,10 @@ from typing import Any
 
 import pytest
 
-from app.llm.base import LLMResponse
-from app.models import Item, KbDoc, KbNode, KbPoint, Lead, Run
-from app.models_topics import ResearchTopic
+from app.base.llm.base import LLMResponse
+from app.base.utils import utcnow
+from app.models import Item, KbDoc, KbNode, KbPoint, Lead, ResearchTopic, Run
 from app.services import reviews
-from app.utils import utcnow
 from tests.conftest import wait_run
 from tests.fixtures import ScriptedLLM
 

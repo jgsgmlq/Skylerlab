@@ -8,12 +8,12 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import select
 
-from app.llm.base import LLMResponse
+from app.base.agent import SourceRegistry
+from app.base.llm.base import LLMResponse
+from app.base.utils import utcnow
 from app.models import KbCase, KbDoc, KbDocPlace, KbDocRef, KbDocSection, KbPoint, Run
-from app.seed import seed
+from app.pipeline.seed import seed
 from app.services import brief, docs, kb
-from app.services.agent import SourceRegistry
-from app.utils import utcnow
 from tests.fixtures import ScriptedLLM
 from tests.test_kb import _article, _concept, _live, _statements
 

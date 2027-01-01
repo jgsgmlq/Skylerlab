@@ -7,7 +7,7 @@ chooses which tools to call, how often and in what order.
 
 from __future__ import annotations
 
-from app.search.service import KINDS
+from app.base.search.service import KINDS
 
 # The enumerated values are listed in one piece so the model sees them exactly as they are stored.
 _KIND_VALUES = (

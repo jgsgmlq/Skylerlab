@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from app.config import load_settings
+from app.base.config import load_settings
 from app.container import Services
 from app.main import create_app
 

@@ -16,14 +16,14 @@ from PIL import Image
 from pptx import Presentation
 from sqlalchemy import select
 
-from app.config import load_settings
+from app.base.agent import SourceRegistry
+from app.base.config import load_settings
+from app.base.llm.base import LLMResponse
+from app.base.search.base import SearchHit
 from app.container import Services
-from app.llm.base import LLMResponse
 from app.main import create_app
 from app.models import ItemContent, ModelCall, Run, Slide
-from app.search.base import SearchHit
 from app.services import ingest
-from app.services.agent import SourceRegistry
 from app.services.slides import capture, render, spec, template
 from tests.conftest import use_test_feeds, wait_run
 from tests.fixtures import ScriptedLLM

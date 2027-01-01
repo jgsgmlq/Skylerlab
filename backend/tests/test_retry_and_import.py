@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.models import Deck, Run
-from app.seed import seed
+from app.pipeline.seed import seed
 from tests.conftest import wait_run
 from tests.fixtures import ScriptedLLM
 from tests.test_docs import ANSWER, TEXT, URL, _answer

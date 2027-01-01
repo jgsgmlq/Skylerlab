@@ -18,13 +18,7 @@ from typing import Any
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.llm import LLMError, extract_json
-from app.models import AgentQuestion, Item, Lead, RadarPreset, Run, RunEvent, Topic
-from app.prompts import COLLECT_SYSTEM, RADAR_SYSTEM, describe_sources
-from app.search import KINDS
-from app.seed import demo_queries_for
-from app.services import brief, demo, synthesis
-from app.services.agent import (
+from app.base.agent import (
     AgentRunner,
     Cancelled,
     SourceRegistry,
@@ -33,11 +27,16 @@ from app.services.agent import (
     citation_numbers,
     validate_citations,
 )
+from app.base.events import Emitter, log_activity
+from app.base.llm import LLMError, extract_json
+from app.base.preferences import get_preferences
+from app.base.search import KINDS
+from app.base.utils import iso, squash_ws, truncate, utcnow
+from app.models import AgentQuestion, Item, Lead, RadarPreset, Run, RunEvent, Topic
+from app.prompts import COLLECT_SYSTEM, RADAR_SYSTEM, describe_sources
+from app.services import brief, synthesis
 from app.services.analysis import analyze_collected
-from app.services.events import Emitter, log_activity
 from app.services.knowledge import match_topic
-from app.services.preferences import get_preferences
-from app.utils import iso, squash_ws, truncate, utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -224,14 +223,25 @@ def _mark(services: Any, session: Session, run_id: str, status: str, message: st
     session.commit()
 
 
+def _queries_hint(session: Session, preset_id: str | None, question_id: str | None) -> Any:
+    """The vetted queries of the preset or the tracked question behind a scan, if there is one."""
+    if preset_id:
+        preset = session.get(RadarPreset, preset_id)
+        if preset is not None:
+            return preset.queries_hint
+    if question_id:
+        question = session.get(AgentQuestion, question_id)
+        if question is not None:
+            return question.queries_hint
+    return None
+
+
 def _sweep_feeds(tools: dict[str, Any], session: Session, run: Run) -> None:
     """The sources the user chose to follow are always checked, regardless of strategy.
 
     The WeChat accounts are searched by topic rather than by date: search engines hold no date for
     these pages, so a date range would drop nearly all of them (see search/wechat.py)."""
-    from app.seed import demo_queries_for
-
-    hints = demo_queries_for(session, run.preset_id, run.question_id) or {}
+    hints = _queries_hint(session, run.preset_id, run.question_id) or {}
     topic = " ".join(dict.fromkeys([run.question, *(term for terms in hints.values() for term in terms)]))
     sweeps = (
         ("scan_feeds", {"keywords": "", "time_range": run.time_range, "max_results": 8}),  # absent when switched off
@@ -317,14 +327,14 @@ def _demo_scan(
     cancel: Any,
 ) -> dict[str, Any]:
     """No model, no planning: a fixed multi-source search with the same tools the agent uses."""
-    hints = demo_queries_for(session, run.preset_id, run.question_id)
+    hints = _queries_hint(session, run.preset_id, run.question_id)
     kinds = (
         ["community", "papers", "code", "models"]
         if run.scope == "industry"
         else ["papers", "community", "code", "models"]
     )
     kinds = [kind for kind in kinds if _TOOL_BY_KIND[kind] in tools]  # a kind with no usable source has no tool
-    plan = {kind: demo.translate_query(run.question, hints, kind, run.scope)[:2] for kind in kinds}
+    plan = {kind: services.demo.translate_query(run.question, hints, kind, run.scope)[:2] for kind in kinds}
     emit(
         "status",
         "演示模式：按固定策略多源检索（没有模型参与规划）",
@@ -339,8 +349,8 @@ def _demo_scan(
             except Exception as exc:
                 emit("warn", f"{KINDS[kind][0]}检索失败：{exc}")
     # News questions are answered by what was published; technical ones by papers first.
-    technical = run.scope == "agent" or demo.scope_of(run.question) == "agent"
-    for source in demo.reading_order(registry.to_list(), "agent" if technical else "industry"):
+    technical = run.scope == "agent" or services.demo.scope_of(run.question) == "agent"
+    for source in services.demo.reading_order(registry.to_list(), "agent" if technical else "industry"):
         if cancel is not None and cancel.is_set():
             raise Cancelled()
         try:
@@ -357,8 +367,8 @@ def _demo_scan(
         if source["item_id"] in ctx.reported:
             source["previous_issue"] = True
     return {
-        "digest": "" if run.scope == "industry" else demo.radar_digest(described, missing),
-        "highlights": demo.radar_highlights(described),
+        "digest": "" if run.scope == "industry" else services.demo.radar_digest(described, missing),
+        "highlights": services.demo.radar_highlights(described),
         "proposals": [],
         "gaps": "演示模式没有模型分析，无法判断哪些方面未被覆盖。",
         "stats": {"mode": "demo"},

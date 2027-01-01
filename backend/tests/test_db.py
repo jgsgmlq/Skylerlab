@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 from sqlalchemy import create_engine
 
-from app import migrations
+from app.base import migrations
+from app.base.db import Database, SchemaBehind
 from app.container import Services
-from app.db import Database, SchemaBehind
 from app.main import create_app
 from tests import old_database
 

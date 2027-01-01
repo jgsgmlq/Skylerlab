@@ -14,8 +14,8 @@ from pathlib import Path
 
 from sqlalchemy import create_engine
 
-from app import migrations
-from app.config import Settings, load_settings
+from app.base import migrations
+from app.base.config import Settings, load_settings
 from app.migrate import main, status, upgrade
 from tests import old_database
 from tests.old_database import rows

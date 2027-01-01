@@ -11,8 +11,9 @@ from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
 from app.api.research import _guard_capacity
-from app.models import AgentQuestion, RadarPreset, Run, RunEvent
-from app.models_topics import ResearchTopic
+from app.base.events import log_activity
+from app.base.jobs import retry as retry_run
+from app.models import AgentQuestion, RadarPreset, ResearchTopic, Run, RunEvent
 from app.schemas.base import (
     AnyRunDetail,
     RunEventsResponse,
@@ -24,8 +25,6 @@ from app.schemas.collect import (
 )
 from app.serializers import question_dict, run_brief, run_detail
 from app.services import radar as radar_service
-from app.services.events import log_activity
-from app.services.jobs import retry as retry_run
 
 radar = APIRouter(prefix="/radar", tags=["radar"])
 runs = APIRouter(prefix="/runs", tags=["runs"])

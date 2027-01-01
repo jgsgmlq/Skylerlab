@@ -13,10 +13,27 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import AgentQuestion, Item, KbCase, KbDoc, KbDocPlace, KbDocSection, KbNode, KbPoint, Lead, Run
-from app.models_topics import ResearchTopic, TopicClaim, TopicClaimEvidence, TopicNote, TopicVersion, topic_cards
-from app.services import backups, migrate_topics, synthesis
-from app.utils import iso, utcnow
+from app.base import backups
+from app.base.utils import iso, utcnow
+from app.models import (
+    AgentQuestion,
+    Item,
+    KbCase,
+    KbDoc,
+    KbDocPlace,
+    KbDocSection,
+    KbNode,
+    KbPoint,
+    Lead,
+    ResearchTopic,
+    Run,
+    TopicClaim,
+    TopicClaimEvidence,
+    TopicNote,
+    TopicVersion,
+    topic_cards,
+)
+from app.services import migrate_topics, synthesis
 
 BASE = "/api/research-topics"
 BRIEF_KEYS = [

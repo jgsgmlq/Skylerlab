@@ -4,20 +4,20 @@ from a single place instead of importing module-level singletons."""
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
-from app.config import Settings
-from app.db import Database
-from app.llm import BaseLLM, DemoLLM, OpenAICompatibleLLM
-from app.search import SearchService
-from app.services.fetch import FetchService
-from app.services.usage import UsageLedger
+from app.base.config import Settings
+from app.base.db import Database
+from app.base.fetch import FetchService
+from app.base.llm import BaseLLM, DemoLLM, OpenAICompatibleLLM
+from app.base.search import SearchService
+from app.base.usage import UsageLedger
 
 if TYPE_CHECKING:
-    from app.services.jobs import JobManager
+    from app.base.jobs import JobManager
 
 
 def build_llms(settings: Settings) -> tuple[BaseLLM, BaseLLM]:
@@ -43,6 +43,14 @@ def build_llms(settings: Settings) -> tuple[BaseLLM, BaseLLM]:
     return main, main
 
 
+def _demo_module() -> Any:
+    """The stand-in for a model (``pipeline/demo.py``), looked up when the services are built: it reads the domains,
+    so the container does not import it at the top."""
+    from app.pipeline import demo
+
+    return demo
+
+
 @dataclass
 class Services:
     settings: Settings
@@ -54,6 +62,7 @@ class Services:
     fetcher: FetchService
     http: httpx.Client
     jobs: JobManager
+    demo: Any = field(default_factory=_demo_module)  # handed to the domains, which do not import it (ADR 0014)
 
     @property
     def is_demo(self) -> bool:
@@ -70,7 +79,10 @@ class Services:
         http: httpx.Client | None = None,
         url_resolver: Callable[..., list] | None = None,
     ) -> Services:
-        from app.services.jobs import JobManager
+        from app.base.jobs import JobManager
+        from app.registration import register_all
+
+        register_all()  # the base learns what to call back before anything can ask it to
 
         http = http or httpx.Client(
             timeout=httpx.Timeout(settings.http_timeout, connect=10.0),

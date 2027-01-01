@@ -10,7 +10,9 @@ from typing import Any
 
 from sqlalchemy import select, update
 
-from app.llm.base import LLMError, LLMResponse
+from app.base.llm.base import LLMError, LLMResponse
+from app.base.preferences import save_preferences
+from app.base.utils import utcnow
 from app.models import (
     Item,
     ItemAnalysis,
@@ -22,15 +24,18 @@ from app.models import (
     KbNode,
     KbPoint,
     ModelCall,
+    ResearchTopic,
     Run,
+    TopicClaim,
+    TopicClaimEvidence,
+    TopicNote,
+    TopicVersion,
     kb_case_cards,
+    topic_cards,
 )
-from app.models_topics import ResearchTopic, TopicClaim, TopicClaimEvidence, TopicNote, TopicVersion, topic_cards
+from app.pipeline.scheduler import Scheduler, as_utc
 from app.prompts import RADAR_SYSTEM, RESEARCH_SYSTEM, TOPIC_SYNTHESIS_SYSTEM
 from app.services import synthesis
-from app.services.preferences import save_preferences
-from app.services.scheduler import Scheduler, as_utc
-from app.utils import utcnow
 from tests.conftest import wait_run
 from tests.fixtures import ScriptedLLM, analysis_data, tool_step
 from tests.test_analysis import _analysis_step, _intake_step

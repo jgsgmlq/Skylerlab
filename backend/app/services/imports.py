@@ -9,10 +9,10 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.base.events import Emitter, log_activity
+from app.base.utils import truncate, utcnow
 from app.models import Run, RunEvent
 from app.services import docs
-from app.services.events import Emitter, log_activity
-from app.utils import truncate, utcnow
 
 logger = logging.getLogger(__name__)
 

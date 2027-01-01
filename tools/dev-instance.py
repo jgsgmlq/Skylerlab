@@ -49,8 +49,8 @@ def serve(data_dir: Path, port: int) -> None:
 
     import uvicorn
 
-    from app.config import load_settings
-    from app.db import SchemaBehind
+    from app.base.config import load_settings
+    from app.base.db import SchemaBehind
     from app.main import create_app
 
     settings = load_settings(

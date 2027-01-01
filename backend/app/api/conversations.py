@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
 from app.api.items import _message_dict
+from app.base.utils import iso
 from app.models import Conversation
 from app.schemas.me import (
     ConversationMessages,
@@ -19,7 +20,6 @@ from app.schemas.me import (
     CurrentConversation,
 )
 from app.services import conversations as conversation_service
-from app.utils import iso
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 routers = [router]

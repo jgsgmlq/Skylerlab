@@ -9,9 +9,9 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
+from app.base.utils import utcnow
 from app.models import Feed, HomeVisit, Item, ItemMention
 from app.services import poll
-from app.utils import utcnow
 from tests.conftest import TEST_FEED
 
 

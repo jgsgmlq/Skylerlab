@@ -15,9 +15,9 @@ import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 
-from app import migrations
-from app.db import Base, Database
-from app.migrations import (
+from app.base import migrations
+from app.base.db import Base, Database
+from app.base.migrations import (
     MigrationFailed,
     baseline_revision,
     current_revision,

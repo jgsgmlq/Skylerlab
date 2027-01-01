@@ -5,10 +5,7 @@ import json
 import httpx
 import pytest
 
-from app.llm.base import LLMResponse
-from app.llm.json_utils import extract_json
-from app.llm.openai_compat import OpenAICompatibleLLM
-from app.services.agent import (
+from app.base.agent import (
     AgentRunner,
     Cancelled,
     SourceRegistry,
@@ -19,7 +16,10 @@ from app.services.agent import (
     unregistered_urls,
     validate_citations,
 )
-from app.utils import utcnow
+from app.base.llm.base import LLMResponse
+from app.base.llm.json_utils import extract_json
+from app.base.llm.openai_compat import OpenAICompatibleLLM
+from app.base.utils import utcnow
 
 
 class _Ref:
@@ -88,7 +88,7 @@ class _Model:
 
 
 def _call(call_id: str, name: str, arguments: dict | None = None):
-    from app.llm.base import ToolCall
+    from app.base.llm.base import ToolCall
 
     return LLMResponse(content=None, tool_calls=[ToolCall(id=call_id, name=name, arguments=arguments or {})])
 
@@ -227,9 +227,9 @@ def test_openai_client_sends_a_compliant_request_and_parses_tool_calls():
 
 
 def test_openai_client_retries_transient_failures_and_explains_permanent_ones(monkeypatch):
-    from app.llm.base import LLMError
+    from app.base.llm.base import LLMError
 
-    monkeypatch.setattr("app.llm.openai_compat.time.sleep", lambda _: None)
+    monkeypatch.setattr("app.base.llm.openai_compat.time.sleep", lambda _: None)
     statuses = iter([429, 503, 200])
     bodies = iter([{"error": {"message": "busy"}}, {}, {"choices": [{"message": {"content": "ok"}}], "usage": {}}])
 
@@ -284,7 +284,7 @@ def test_openai_client_drops_json_mode_and_repairs_unparseable_output():
 
 
 def test_openai_client_requires_base_url_and_model():
-    from app.llm.base import LLMError
+    from app.base.llm.base import LLMError
 
     with pytest.raises(LLMError, match="LLM_MODEL"):
         OpenAICompatibleLLM(api_key="k", base_url="https://chat.mock/v1", model="")
@@ -297,9 +297,9 @@ def test_extract_json_handles_curly_quotes_in_strings():
 
 
 def test_openai_client_gives_up_after_a_second_timeout_without_resending_json_mode(monkeypatch):
-    from app.llm.base import LLMTimeout
+    from app.base.llm.base import LLMTimeout
 
-    monkeypatch.setattr("app.llm.openai_compat.time.sleep", lambda _: None)
+    monkeypatch.setattr("app.base.llm.openai_compat.time.sleep", lambda _: None)
     bodies = []
 
     def handler(request):
@@ -319,9 +319,9 @@ def test_openai_client_gives_up_after_a_second_timeout_without_resending_json_mo
 
 
 def test_openai_client_resends_once_when_the_connection_drops_and_gives_up_after_the_second(monkeypatch):
-    from app.llm.base import LLMError
+    from app.base.llm.base import LLMError
 
-    monkeypatch.setattr("app.llm.openai_compat.time.sleep", lambda _: None)
+    monkeypatch.setattr("app.base.llm.openai_compat.time.sleep", lambda _: None)
     answer = {"choices": [{"message": {"content": "ok"}}], "usage": {}}
     drops = [
         # a connection pooled before a sleep is closed by the server; or the network is not up yet
@@ -349,9 +349,9 @@ def test_openai_client_resends_once_when_the_connection_drops_and_gives_up_after
 
 
 def test_search_tools_are_offered_only_with_a_usable_source(services):
+    from app.base.agent import ToolContext, build_tools
+    from app.base.preferences import get_preferences, save_preferences
     from app.prompts import describe_sources
-    from app.services.agent import ToolContext, build_tools
-    from app.services.preferences import get_preferences, save_preferences
 
     def offered(session):
         ctx = ToolContext(

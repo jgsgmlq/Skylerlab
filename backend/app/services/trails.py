@@ -12,8 +12,8 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.base.utils import iso, squash_ws, truncate, utcnow
 from app.models import Trail, TrailStop
-from app.utils import iso, squash_ws, truncate, utcnow
 
 KEEP_DAYS = 30
 MAX_STEPS = (

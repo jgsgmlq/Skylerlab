@@ -14,9 +14,17 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Item, KbCase, KbDoc, KbDocSection, KbNode, KbPoint, Lead, Run
-from app.models_topics import (
+from app.base.utils import iso, name_key, new_id, squash_ws, utcnow
+from app.models import (
+    Item,
+    KbCase,
+    KbDoc,
+    KbDocSection,
+    KbNode,
+    KbPoint,
+    Lead,
     ResearchTopic,
+    Run,
     TopicClaim,
     TopicClaimEvidence,
     TopicNote,
@@ -25,7 +33,6 @@ from app.models_topics import (
 )
 from app.serializers import run_brief
 from app.services import kb
-from app.utils import iso, name_key, new_id, squash_ws, utcnow
 
 STATUSES = ("tracking", "archived")
 # what the reader said of a claim; "" until they said anything

@@ -1,15 +1,15 @@
 """Alembic's environment for this app: the models are the target and the database is the one the settings name.
 
 From the command line (``cd backend && .venv/bin/alembic …``, configured by ``alembic.ini``) it connects by
-itself, to wherever ``DATA_DIR`` points. The server never comes here that way: ``app.migrations`` hands over a
+itself, to wherever ``DATA_DIR`` points. The server never comes here that way: ``app.base.migrations`` hands over a
 connection through ``config.attributes`` and owns its transaction.
 """
 
 from alembic import context
 
 import app.models  # noqa: F401  brings the 课题 tables in, so autogenerate compares all of them
-from app.config import load_settings
-from app.db import Base
+from app.base.config import load_settings
+from app.base.db import Base
 
 config = context.config
 target_metadata = Base.metadata
@@ -31,8 +31,8 @@ def _configure(connection) -> None:
 
 
 def _by_hand() -> None:
-    """The command line: one transaction on the engine from ``app.migrations``, which makes the DDL safe."""
-    from app.migrations import migration_engine
+    """The command line: one transaction on the engine from ``app.base.migrations``, which makes the DDL safe."""
+    from app.base.migrations import migration_engine
 
     if context.is_offline_mode():
         raise SystemExit("不支持 --sql：迁移在一个事务里跑，还要先关掉外键检查，脚本里写不下")

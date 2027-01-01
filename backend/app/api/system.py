@@ -12,18 +12,18 @@ from sqlalchemy.orm import Session
 
 from app import __version__
 from app.api import get_services, get_session
+from app.base.events import recent_activity
+from app.base.preferences import get_preferences
+from app.base.utils import utcnow
 from app.models import Item, Run, RunEvent
+from app.pipeline.seed import load_demo_papers
 from app.schemas.base import (
     ModelsResponse,
     SystemStatus,
 )
-from app.seed import load_demo_papers
 from app.serializers import active_run, activity_dict
 from app.services.analysis import analyze_items
 from app.services.backlog import worth_analysing
-from app.services.events import recent_activity
-from app.services.preferences import get_preferences
-from app.utils import utcnow
 
 router = APIRouter(prefix="/system", tags=["system"])
 routers = [router]

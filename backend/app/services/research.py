@@ -14,12 +14,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.llm import LLMError
-from app.models import Lead, Run, RunEvent
-from app.prompts import RESEARCH_SYSTEM, describe_sources
-from app.search import KINDS
-from app.services import demo, synthesis
-from app.services.agent import (
+from app.base.agent import (
     AgentRunner,
     Cancelled,
     SourceRef,
@@ -30,11 +25,16 @@ from app.services.agent import (
     unregistered_urls,
     validate_citations,
 )
+from app.base.events import Emitter, log_activity
+from app.base.llm import LLMError
+from app.base.preferences import get_preferences
+from app.base.search import KINDS
+from app.base.utils import squash_ws, truncate, utcnow
+from app.models import Lead, ResearchTopic, Run, RunEvent
+from app.prompts import RESEARCH_SYSTEM, describe_sources
+from app.services import synthesis
 from app.services.analysis import analyze_collected
-from app.services.events import Emitter, log_activity
 from app.services.knowledge import quick_search
-from app.services.preferences import get_preferences
-from app.utils import squash_ws, truncate, utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -215,9 +215,9 @@ def _agent_research(
 def _demo_research(
     services: Any, session: Session, run: Run, tools: dict[str, Any], registry: SourceRegistry, emit: Any, cancel: Any
 ) -> str:
-    scope = demo.scope_of(run.question)
+    scope = services.demo.scope_of(run.question)
     kinds = [kind for kind in _DEMO_KINDS if _TOOL_BY_KIND[kind] in tools]  # no usable source, no tool
-    plan = {kind: demo.translate_query(run.question, None, kind, scope)[:2] for kind in kinds}
+    plan = {kind: services.demo.translate_query(run.question, None, kind, scope)[:2] for kind in kinds}
     emit("status", "演示模式：按固定策略多源检索并阅读全文（没有模型参与规划和综合）", {"queries": plan})
     for kind in kinds:
         for query in plan[kind]:
@@ -227,7 +227,7 @@ def _demo_research(
                 tools[_TOOL_BY_KIND[kind]].handler(query=query, max_results=8)
             except Exception as exc:
                 emit("warn", f"{KINDS[kind][0]}检索失败：{exc}")
-    for source in demo.reading_order(registry.to_list(), scope):
+    for source in services.demo.reading_order(registry.to_list(), scope):
         if cancel is not None and cancel.is_set():
             raise Cancelled()
         try:
@@ -239,7 +239,7 @@ def _demo_research(
         for event in session.execute(select(RunEvent).where(RunEvent.run_id == run.id).order_by(RunEvent.seq)).scalars()
         if event.kind in ("search", "read", "kb", "warn")
     ]
-    return demo.research_report(run.question, registry.describe(session), events)
+    return services.demo.research_report(run.question, registry.describe(session), events)
 
 
 _TOOL_BY_KIND = {
@@ -314,3 +314,13 @@ def _apply_proposals(session: Session, run: Run, proposals: list[dict[str, str]]
                 )
             )
     session.flush()
+
+
+def retry_research(services: Any, session: Session, old: Run) -> Run:
+    """Start the research again as a new run with the same question, depth, hints and 课题 (``base.jobs.retry``)."""
+    hints = (old.params or {}).get("hints") or ""
+    if old.topic_id and session.get(ResearchTopic, old.topic_id) is None:
+        raise LookupError("课题不存在")
+    new = create_research(session, question=old.question, depth=old.depth, hints=hints, topic_id=old.topic_id)
+    start_research(services, new)
+    return new

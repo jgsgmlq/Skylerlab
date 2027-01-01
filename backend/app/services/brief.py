@@ -21,14 +21,14 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.llm import LLMError
+from app.base.agent import SourceRegistry, citation_numbers, validate_citations
+from app.base.llm import LLMError
+from app.base.utils import iso, name_key, squash_ws, truncate
 from app.models import Item, KbCase, KbDoc, KbDocPlace, KbNode, KbPoint, Run
 from app.prompts import ARTICLE_SYSTEM, BRIEF_SYSTEM, TITLE_SYSTEM
 from app.serializers import item_card
 from app.services import docs, kb
-from app.services.agent import SourceRegistry, citation_numbers, validate_citations
 from app.services.kb import CARD_KINDS, _thinking, node_path
-from app.utils import iso, name_key, squash_ws, truncate
 
 logger = logging.getLogger(__name__)
 

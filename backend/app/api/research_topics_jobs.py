@@ -11,8 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
-from app.models import Run
-from app.models_topics import ResearchTopic
+from app.models import ResearchTopic, Run
 from app.schemas.research import (
     TopicEstimate,
 )

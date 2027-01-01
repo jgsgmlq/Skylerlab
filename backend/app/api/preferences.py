@@ -10,7 +10,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
+from app.base import preferences as preferences_service
+from app.base.events import log_activity
+from app.base.utils import host_of, iso, utcnow
 from app.models import Feed, Preference, Topic
+from app.pipeline.scheduler import LEAD_MINUTES
 from app.schemas.collect import (
     FeedsResponse,
 )
@@ -19,11 +23,7 @@ from app.schemas.me import (
 )
 from app.serializers import feed_dict
 from app.services import kb, signal
-from app.services import preferences as preferences_service
-from app.services.events import log_activity
 from app.services.poll import poll_feeds
-from app.services.scheduler import LEAD_MINUTES
-from app.utils import host_of, iso, utcnow
 
 preferences = APIRouter(prefix="/preferences", tags=["preferences"])
 feeds = APIRouter(prefix="/feeds", tags=["feeds"])
@@ -83,7 +83,7 @@ def put_preferences(
 @preferences.post("/reset-learning")
 def reset_learning(services=Depends(get_services), session: Session = Depends(get_session)) -> dict[str, Any]:
     preferences_service.reset_learning(session)
-    preferences_service.refresh_all(session, preferences_service.get_preferences(session)["weights"])
+    preferences_service.preferences_changed(session, preferences_service.get_preferences(session))
     log_activity(session, "preferences", "清除了根据反馈学到的兴趣权重")
     return {"preferences": preferences_service.get_preferences(session), "meta": _meta(services, session)}
 

@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from app.search.arxiv import ArxivProvider
-from app.search.base import SearchHit
-from app.services.fetch import FetchService, extract_html
+from app.base.fetch import FetchService, extract_html
+from app.base.search.arxiv import ArxivProvider
+from app.base.search.base import SearchHit
+from app.base.utils import is_safe_url, utcnow
 from app.services.ingest import create_item_from_page, ingest_hits, store_content
 from app.services.knowledge import ItemFilter, query_items
-from app.utils import is_safe_url, utcnow
 
 
 def test_extract_html_keeps_the_article_and_drops_chrome(web):
@@ -241,7 +241,7 @@ def test_store_content_and_page_items(services, web):
 
 def test_search_matches_chinese_without_spaces(services):
     with services.db.session() as session:
-        from app.seed import seed
+        from app.pipeline.seed import seed
 
         seed(session)
         ingest_hits(

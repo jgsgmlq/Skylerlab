@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.utils import host_of
+from app.base.utils import host_of
 
 
 @dataclass(frozen=True)

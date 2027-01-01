@@ -10,12 +10,12 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.api import get_session
+from app.base.utils import truncate, utcnow
 from app.models import Trail, TrailStop
 from app.schemas.me import (
     TrailsResponse,
 )
 from app.services import trails
-from app.utils import truncate, utcnow
 
 router = APIRouter(prefix="/trails", tags=["trails"])
 routers = [router]

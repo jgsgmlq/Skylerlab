@@ -5,16 +5,16 @@ import json
 import httpx
 import pytest
 
-from app.search.arxiv import ArxivProvider, build_query
-from app.search.base import ProviderError, SearchHit, SearchProvider, SearchQuery, on_topic
-from app.search.github import GitHubProvider
-from app.search.hackernews import HackerNewsProvider
-from app.search.huggingface import HuggingFaceProvider
-from app.search.rss import FeedProvider
-from app.search.service import SearchService
-from app.search.tavily import TavilyProvider
-from app.search.zhipu import ZhipuSearchProvider
-from app.utils import utcnow
+from app.base.search.arxiv import ArxivProvider, build_query
+from app.base.search.base import ProviderError, SearchHit, SearchProvider, SearchQuery, on_topic
+from app.base.search.github import GitHubProvider
+from app.base.search.hackernews import HackerNewsProvider
+from app.base.search.huggingface import HuggingFaceProvider
+from app.base.search.rss import FeedProvider
+from app.base.search.service import SearchService
+from app.base.search.tavily import TavilyProvider
+from app.base.search.zhipu import ZhipuSearchProvider
+from app.base.utils import utcnow
 from tests.fixtures import MockWeb
 
 

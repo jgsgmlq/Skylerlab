@@ -8,12 +8,12 @@ from pathlib import Path
 
 from sqlalchemy import select
 
+from app.base.search.base import SearchHit
+from app.base.utils import utcnow
 from app.container import Services
 from app.main import create_app
 from app.models import Item
-from app.search.base import SearchHit
 from app.services.ingest import ingest_hits
-from app.utils import utcnow
 from tests.conftest import start_scan, wait_run
 
 
@@ -31,7 +31,7 @@ def test_system_status_is_honest_about_what_is_configured(client):
 
 def test_waiting_for_analysis_counts_only_what_is_worth_a_model_call(client, services):
     with services.db.session() as session:
-        from app.seed import seed
+        from app.pipeline.seed import seed
 
         seed(session)
         hits = [
@@ -210,7 +210,7 @@ def test_seeded_queries_follow_the_shipped_starting_points(client):
     from sqlalchemy import select
 
     from app.models import RadarPreset
-    from app.seed import PRESETS, seed
+    from app.pipeline.seed import PRESETS, seed
 
     with client.app.state.services.db.session() as session:
         hot = next(preset for preset in session.execute(select(RadarPreset)).scalars() if preset.label == "AI 行业热点")
@@ -238,7 +238,7 @@ def test_a_seeded_feed_follows_its_moved_address(client):
     from sqlalchemy import select
 
     from app.models import Feed
-    from app.seed import MOVED_FEEDS, seed
+    from app.pipeline.seed import MOVED_FEEDS, seed
 
     old, new = next(iter(MOVED_FEEDS.items()))
     with client.app.state.services.db.session() as session:
@@ -470,8 +470,8 @@ def test_the_home_page_remembers_the_visit_before(client):
 
     from sqlalchemy import select
 
+    from app.base.utils import utcnow
     from app.models import HomeVisit
-    from app.utils import utcnow
 
     assert client.get("/api/dashboard").json()["since"] is None  # nothing came before the first visit
     wait_run(
@@ -618,7 +618,7 @@ def test_feeds_can_be_added_checked_and_disabled(client):
 
 def test_demo_data_is_flagged_and_removable(client, monkeypatch):
     # the sample set is loaded through the same arXiv lookup as everything else
-    monkeypatch.setattr("app.search.arxiv.ArxivProvider.min_interval", 0)
+    monkeypatch.setattr("app.base.search.arxiv.ArxivProvider.min_interval", 0)
     result = client.post("/api/system/demo-data").json()
     assert result["found"] == 3 and result["analyzed"] == 3
     items = client.get("/api/items", params={"is_demo": True}).json()

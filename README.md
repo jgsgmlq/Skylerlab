@@ -176,16 +176,18 @@ npm run check          # ESLint、tsc、pyright、node --test、格式检查，�
 ├── backend/
 │   ├── app/
 │   │   ├── api/             HTTP 接口
-│   │   ├── llm/             模型调用，OpenAI 兼容
-│   │   ├── search/          信息源：arXiv、GitHub、Hugging Face、Hacker News、RSS、网页搜索
-│   │   ├── services/        入库、分析、扫描、研究、排序、知识库、知识层、幻灯片
-│   │   ├── config.py        配置
-│   │   ├── models.py        数据表
-│   │   ├── schemas/         接口的返回形状
+│   │   ├── schemas/         接口的请求和返回形状
+│   │   ├── base/            底座：数据库、配置、迁移、任务、取网页、偏好设置的存储、登记表
+│   │   │   ├── llm/         模型调用，OpenAI 兼容
+│   │   │   ├── search/      信息源：arXiv、GitHub、Hugging Face、Hacker News、RSS、网页搜索
+│   │   │   └── agent.py     agent 的循环和引用编号
+│   │   ├── models/          数据表，按域分六个文件
+│   │   ├── pipeline/        跨域的编排：种子、演示模式、日程、agent 的工具
+│   │   ├── services/        五个域的代码：入库、分析、扫描、研究、排序、知识库、知识层、幻灯片，B5 到 B8 归位
+│   │   ├── registration.py  装配：域和编排层把底座要回调的东西登进登记表
 │   │   ├── prompts.py       提示词
 │   │   ├── kbcli.py         手动运行的命令：判断库里的资料，从一手文章里抽卡片
-│   │   ├── migrate.py       命令 python -m app.migrate：把库升到最新
-│   │   └── seed.py          首次运行写入的分类、预设、订阅源和知识树的起始分支
+│   │   └── migrate.py       命令 python -m app.migrate：把库升到最新
 │   ├── migrations/          迁移文件（Alembic），env.py 把它们接到模型和设置上
 │   ├── alembic.ini          Alembic 命令行的配置
 │   ├── tests/               pytest 用例

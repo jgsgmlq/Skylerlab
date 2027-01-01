@@ -15,6 +15,8 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.base.events import Emitter, log_activity
+from app.base.utils import iso, squash_ws, truncate, utcnow
 from app.models import (
     Conversation,
     Deck,
@@ -25,15 +27,13 @@ from app.models import (
     KbPoint,
     Lead,
     ModelCall,
+    ResearchTopic,
     Run,
     RunEvent,
     Trail,
 )
-from app.models_topics import ResearchTopic
 from app.prompts import REVIEW_SYSTEM
 from app.services import kb
-from app.services.events import Emitter, log_activity
-from app.utils import iso, squash_ws, truncate, utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -627,3 +627,8 @@ def latest(session: Session, days: int) -> Run | None:
 def listing(session: Session, limit: int = 20) -> list[dict[str, Any]]:
     rows = _finished(session)[: max(1, min(limit, 50))]
     return [review_dict(r) for r in rows]
+
+
+def retry_review(services: Any, session: Session, old: Run) -> Run:
+    """Write the review again for the days of the failed one (``base.jobs.retry``)."""
+    return enqueue(services, session, days=int((old.params or {}).get("days") or 30), trigger="retry")

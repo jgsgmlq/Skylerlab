@@ -11,6 +11,8 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
+from app.base.preferences import affinity_map, get_preferences, record_feedback
+from app.base.utils import iso, utcnow
 from app.models import (
     Explainer,
     Item,
@@ -42,9 +44,7 @@ from app.services.backlog import worth_analysing
 from app.services.ingest import create_item_from_page, store_content
 from app.services.kb import item_knowledge
 from app.services.knowledge import ItemFilter, query_items, related_items, topic_counts, topic_descendants
-from app.services.preferences import affinity_map, get_preferences, record_feedback
 from app.services.ranking import update_attention
-from app.utils import iso, utcnow
 
 items = APIRouter(prefix="/items", tags=["items"])
 tutor = APIRouter(prefix="/items", tags=["tutor"])
@@ -282,7 +282,7 @@ def analyze(item_id: str, services=Depends(get_services), session: Session = Dep
     kb.judge_items(services, session, [item])
     outcome = analyze_items(services, session, [item], force=True)
     if item.analysis_status != "done":
-        from app.llm import LLMError
+        from app.base.llm import LLMError
 
         raise LLMError("分析失败：" + ("；".join(outcome.failed) or "模型没有返回结果"))
     kb.extract_items(services, session, [item])
@@ -351,7 +351,7 @@ def save_from_url(
     """Save an article by its address: the page is read now, so the copy is more than a link."""
     if not services.fetcher.is_allowed(body.url):
         raise ValueError("只支持公开的 http(s) 链接")
-    from app.utils import normalize_url
+    from app.base.utils import normalize_url
 
     normalized = normalize_url(body.url)
     if normalized is None:

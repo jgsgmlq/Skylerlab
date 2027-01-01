@@ -10,8 +10,8 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.base.utils import utcnow
 from app.models import Item, KbCase, KbDoc, KbDocRef, KbDocSection, KbNode, KbPoint, KbProposal, ModelCall, Run
-from app.utils import utcnow
 
 
 def _probe(session: Session, n: int, **columns) -> Item:

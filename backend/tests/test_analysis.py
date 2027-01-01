@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import json
 
+from app.base.search.base import SearchHit
+from app.base.utils import utcnow
 from app.models import ItemAnalysis, ItemRelation, Topic
-from app.search.base import SearchHit
-from app.services import demo
+from app.pipeline import demo
 from app.services.analysis import AnalysisOutcome, analyze_items, apply_topics, coerce_level, normalize_entry
 from app.services.ingest import ingest_hits
-from app.utils import utcnow
 
 
 def test_coerce_level_accepts_only_sane_values():
@@ -69,7 +69,7 @@ def _items(session, count=2, start=0):
 
 def test_analysis_output_shape_follows_the_contract(services):
     with services.db.session() as session:
-        from app.seed import seed
+        from app.pipeline.seed import seed
 
         seed(session)
         items = _items(session)
@@ -80,7 +80,7 @@ def test_analysis_output_shape_follows_the_contract(services):
 
 def test_demo_analysis_is_labelled_and_keeps_levels_unassessed(services):
     with services.db.session() as session:
-        from app.seed import seed
+        from app.pipeline.seed import seed
 
         seed(session)
         items = _items(session, 3)
@@ -95,7 +95,7 @@ def test_demo_analysis_is_labelled_and_keeps_levels_unassessed(services):
 
 def test_apply_topics_creates_new_topics_only_when_asked_and_within_budget(services):
     with services.db.session() as session:
-        from app.seed import seed
+        from app.pipeline.seed import seed
 
         seed(session)
         item = _items(session, 1)[0]
@@ -134,7 +134,7 @@ def test_apply_topics_creates_new_topics_only_when_asked_and_within_budget(servi
 
 def _intake_step(messages):
     """The intake judgement (services/kb.py) comes before the analysis: every item is about 搭建, first-hand."""
-    from app.llm.base import LLMResponse
+    from app.base.llm.base import LLMResponse
 
     prompt = messages[-1]["content"]
     payload = json.loads(prompt.split("判断以下材料：\n", 1)[1])
@@ -150,7 +150,7 @@ def _analysis_step(messages):
         return ScriptedLLM._nothing_to_keep(messages)
     payload = json.loads(prompt.split("待分析信息：\n", 1)[1])
     ids = [row["id"] for row in payload]
-    from app.llm.base import LLMResponse
+    from app.base.llm.base import LLMResponse
 
     entries = [
         {
@@ -188,7 +188,7 @@ def test_model_analysis_is_persisted_with_levels_topics_and_relations(services):
     model = ScriptedLLM([_analysis_step])
     fake = ServicesWithModel(services, model)
     with services.db.session() as session:
-        from app.seed import seed
+        from app.pipeline.seed import seed
 
         seed(session)
         items = _items(session, 2)
@@ -231,7 +231,7 @@ def test_an_item_analysed_by_another_run_meanwhile_is_left_to_that_run(services)
         return _analysis_step(messages)
 
     with services.db.session() as session:
-        from app.seed import seed
+        from app.pipeline.seed import seed
 
         seed(session)
         items = _items(session, 2)  # read before the other run wrote; this session keeps what it read
@@ -256,7 +256,7 @@ def test_a_write_that_collides_with_another_run_leaves_that_runs_analysis(servic
 
     monkeypatch.setattr(analysis, "_write", racing_write)
     with services.db.session() as session:
-        from app.seed import seed
+        from app.pipeline.seed import seed
 
         seed(session)
         items = _items(session, 2)
@@ -268,9 +268,9 @@ def test_a_write_that_collides_with_another_run_leaves_that_runs_analysis(servic
 def test_the_database_is_not_held_while_the_model_works(services):
     from sqlalchemy import text
 
+    from app.base.events import log_activity, recent_activity
+    from app.base.utils import new_id
     from app.models import ActivityLog
-    from app.services.events import log_activity, recent_activity
-    from app.utils import new_id
     from tests.fixtures import ScriptedLLM
 
     def step(messages):
@@ -282,7 +282,7 @@ def test_the_database_is_not_held_while_the_model_works(services):
         return _analysis_step(messages)
 
     with services.db.session() as session:
-        from app.seed import seed
+        from app.pipeline.seed import seed
 
         seed(session)
         items = _items(session, 2)
@@ -298,7 +298,7 @@ def test_analysis_failure_is_recorded_not_hidden(services):
 
     class Failing(ScriptedLLM):
         def chat(self, messages, **kwargs):
-            from app.llm.base import LLMError
+            from app.base.llm.base import LLMError
 
             raise LLMError("API Key 无效或未授权（401）")
 
@@ -310,7 +310,7 @@ def test_analysis_failure_is_recorded_not_hidden(services):
 
     events = []
     with services.db.session() as session:
-        from app.seed import seed
+        from app.pipeline.seed import seed
 
         seed(session)
         items = _items(session, 1)
@@ -328,7 +328,7 @@ def test_analysis_batches_are_requested_together_and_a_failure_stays_with_its_ba
     """Batches are requested at the same time. One that fails is marked failed and the others are still written."""
     import threading
 
-    from app.llm.base import LLMError
+    from app.base.llm.base import LLMError
     from tests.fixtures import ScriptedLLM
 
     class Gate(ScriptedLLM):
@@ -352,7 +352,7 @@ def test_analysis_batches_are_requested_together_and_a_failure_stays_with_its_ba
             self.settings = base.settings.model_copy(update={"analysis_batch_size": 2, "analysis_workers": 3})
 
     with services.db.session() as session:
-        from app.seed import seed
+        from app.pipeline.seed import seed
 
         seed(session)
         items = _items(session, 6)
@@ -399,7 +399,7 @@ def test_prompt_examples_are_well_formed():
 
 
 def test_demo_output_orders_by_attention_and_read_depth():
-    from app.services.demo import radar_digest, radar_highlights
+    from app.pipeline.demo import radar_digest, radar_highlights
 
     sources = [
         {
@@ -449,7 +449,7 @@ def test_demo_output_orders_by_attention_and_read_depth():
 
 
 def test_demo_brief_counts_what_was_found_and_quotes_each_source():
-    from app.services.demo import radar_digest
+    from app.pipeline.demo import radar_digest
 
     opening = "The lab released a memory framework that keeps a record of every tool call an agent makes."
     sources = [
@@ -532,7 +532,7 @@ def test_demo_brief_counts_what_was_found_and_quotes_each_source():
 
 
 def test_demo_reading_order_keeps_search_rank_and_prefers_newest_feeds():
-    from app.services.demo import reading_order
+    from app.pipeline.demo import reading_order
 
     def row(n, kind, published):
         return {"n": n, "source_type": kind, "published_at": published}

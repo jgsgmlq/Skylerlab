@@ -16,14 +16,30 @@ from typing import Any
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.llm import LLMError
-from app.models import Item, ItemContent, KbCase, KbDoc, KbNode, KbPoint, Run, RunEvent, kb_case_cards
-from app.models_topics import ResearchTopic, TopicClaim, TopicClaimEvidence, TopicNote, TopicVersion, topic_cards
+from app.base.agent import Cancelled, SourceRegistry, validate_citations
+from app.base.events import Emitter, log_activity
+from app.base.llm import LLMError
+from app.base.utils import name_key, new_id, squash_ws, truncate, utcnow
+from app.models import (
+    Item,
+    ItemContent,
+    KbCase,
+    KbDoc,
+    KbNode,
+    KbPoint,
+    ResearchTopic,
+    Run,
+    RunEvent,
+    TopicClaim,
+    TopicClaimEvidence,
+    TopicNote,
+    TopicVersion,
+    kb_case_cards,
+    topic_cards,
+)
 from app.prompts import TOPIC_SYNTHESIS_SYSTEM
 from app.services import kb
-from app.services.agent import Cancelled, SourceRegistry, validate_citations
-from app.services.events import Emitter, log_activity
-from app.utils import name_key, new_id, squash_ws, truncate, utcnow
+from app.services.research_topics import load_topic
 
 logger = logging.getLogger(__name__)
 
@@ -1044,3 +1060,15 @@ def estimate(session: Session, topic: ResearchTopic) -> dict[str, Any]:
     the runs of that kind finished for this 课题, else from every 课题's."""
     own = Run.topic_id == topic.id
     return {name: _cost(session, *where, own) or _cost(session, *where) for name, where in _KINDS.items()}
+
+
+def retry_synthesis(services: Any, session: Session, old: Run) -> Run:
+    """Write the 研究现状 again for the 课题 of the failed run (``base.jobs.retry``)."""
+    if not old.topic_id:
+        raise ValueError("这段研究现状没有挂着的课题，重试不了")
+    if session.get(ResearchTopic, old.topic_id) is None:
+        raise LookupError("课题不存在")
+    new = enqueue(services, session, load_topic(session, old.topic_id), "manual")
+    if new is None:
+        raise ValueError("研究现状现在排不上")
+    return new

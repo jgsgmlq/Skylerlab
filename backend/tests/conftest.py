@@ -9,11 +9,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.config import Settings, load_settings
+from app.base.config import Settings, load_settings
+from app.base.llm.base import BaseLLM
 from app.container import Services
-from app.llm.base import BaseLLM
 from app.main import create_app
 from app.models import Feed
+from app.registration import register_all
 from tests.fixtures import MockWeb
 
 TEST_FEED = "https://blog.example.com/feed.xml"
@@ -28,12 +29,19 @@ def use_test_feeds(app: Any) -> None:
         session.commit()
 
 
+@pytest.fixture(autouse=True, scope="session")
+def registered() -> None:
+    """Building the services fills the base's registries (``Services.build()``); a test that builds a base module by
+    hand finds them filled too, as a server or a command would."""
+    register_all()
+
+
 @pytest.fixture(autouse=True)
 def fast_network(monkeypatch) -> None:
     """arXiv asks for a 3 s pause between requests and every source waits before a retry; tests reach neither."""
-    monkeypatch.setattr("app.search.arxiv.ArxivProvider.min_interval", 0)
-    monkeypatch.setattr("app.search.base.SearchProvider.retry_delay", 0)
-    monkeypatch.setattr("app.llm.openai_compat.AFTER_TIMEOUT", 0.0)
+    monkeypatch.setattr("app.base.search.arxiv.ArxivProvider.min_interval", 0)
+    monkeypatch.setattr("app.base.search.base.SearchProvider.retry_delay", 0)
+    monkeypatch.setattr("app.base.llm.openai_compat.AFTER_TIMEOUT", 0.0)
 
 
 @pytest.fixture

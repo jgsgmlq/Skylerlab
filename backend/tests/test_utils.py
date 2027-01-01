@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from app.llm.json_utils import extract_json
-from app.search.base import normalize_time_range, rank_by_relevance, relevance_terms
-from app.search.rss import _struct_time
-from app.utils import clamp, normalize_url, parse_date, similarity, title_key
+from app.base.llm.json_utils import extract_json
+from app.base.search.base import normalize_time_range, rank_by_relevance, relevance_terms
+from app.base.search.rss import _struct_time
+from app.base.utils import clamp, normalize_url, parse_date, similarity, title_key
 
 
 @pytest.mark.parametrize(
@@ -75,7 +75,7 @@ def test_struct_time_conversion():
 def test_rank_by_relevance_prefers_title_matches():
     from datetime import datetime
 
-    from app.search.base import SearchHit
+    from app.base.search.base import SearchHit
 
     newer_off_topic = SearchHit(
         title="Compilers for GPUs",

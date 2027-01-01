@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
+from app.base.utils import squash_ws
 from app.models import Deck, Run, Slide
 from app.schemas.studio import (
     DeckDetail,
@@ -24,7 +25,6 @@ from app.schemas.studio import (
 from app.serializers import deck_brief, deck_dict, run_brief, slide_dict
 from app.services.slides import pipeline as slides_service
 from app.services.slides import plan as slides_plan
-from app.utils import squash_ws
 
 decks = APIRouter(prefix="/slides/decks", tags=["slides"])
 slides = APIRouter(prefix="/slides", tags=["slides"])

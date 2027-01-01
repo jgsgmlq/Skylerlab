@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.llm.base import BaseLLM, LLMError, LLMResponse
+from app.base.llm.base import BaseLLM, LLMError, LLMResponse
 
 
 class _Fixed(BaseLLM):

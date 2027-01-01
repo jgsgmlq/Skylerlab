@@ -11,15 +11,15 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from app.llm.base import LLMError, LLMResponse
+from app.base.agent import SourceRegistry
+from app.base.llm.base import LLMError, LLMResponse
+from app.base.search.base import SearchHit
+from app.base.utils import iso, utcnow
 from app.models import KbCase, Run
+from app.pipeline.seed import seed
 from app.prompts import ARTICLE_SYSTEM, BRIEF_SYSTEM
-from app.search.base import SearchHit
-from app.seed import seed
 from app.services import brief, kb
-from app.services.agent import SourceRegistry
 from app.services.ingest import ingest_hits
-from app.utils import iso, utcnow
 from tests.fixtures import ScriptedLLM
 from tests.test_kb import _PRACTICE, _article, _concept, _live, _statements
 

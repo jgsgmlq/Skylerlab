@@ -8,11 +8,11 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.base.fetch import PageContent
+from app.base.search.base import SearchHit
+from app.base.utils import detect_lang, host_of, normalize_url, squash_ws, title_key, utcnow
 from app.models import Item, ItemContent, ItemMention
 from app.publishers import account_publisher, item_publisher
-from app.search.base import SearchHit
-from app.services.fetch import PageContent
-from app.utils import detect_lang, host_of, normalize_url, squash_ws, title_key, utcnow
 
 # Lower is more primary: when the same document surfaces through several sources, the item
 # points at the most first-hand address.

@@ -25,7 +25,10 @@ from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app import taxonomy
-from app.llm import LLMError
+from app.base.llm import LLMError
+from app.base.preferences import get_preferences
+from app.base.search.base import relevance_terms
+from app.base.utils import iso, name_key, similarity, squash_ws, truncate, utcnow
 from app.models import (
     Item,
     ItemContent,
@@ -55,11 +58,8 @@ from app.prompts import (
     STALE_SYSTEM,
 )
 from app.publishers import PUBLISHERS, publisher_name
-from app.search.base import relevance_terms
 from app.services import signal
 from app.services.knowledge import contains_any, match_parts
-from app.services.preferences import get_preferences
-from app.utils import iso, name_key, similarity, squash_ws, truncate, utcnow
 
 logger = logging.getLogger(__name__)
 

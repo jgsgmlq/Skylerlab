@@ -12,12 +12,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api import get_session
+from app.base.utils import utcnow
 from app.models import ModelCall
 from app.schemas.base import (
     BackupsResponse,
     UsageResponse,
 )
-from app.utils import utcnow
 
 router = APIRouter(tags=["data"])
 routers = [router]

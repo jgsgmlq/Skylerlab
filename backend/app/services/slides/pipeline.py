@@ -17,19 +17,19 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.llm import LLMError
+from app.base.agent import Cancelled, SourceRegistry
+from app.base.events import Emitter, log_activity
+from app.base.llm import LLMError
+from app.base.preferences import get_preferences
+from app.base.search import SearchQuery
+from app.base.search.base import relevance_terms
+from app.base.utils import host_of, iso, split_sentences, squash_ws, truncate, utcnow
 from app.models import Deck, Item, ItemContent, Run, RunEvent, Slide
 from app.prompts import SLIDE_PLAN_SYSTEM, SLIDE_SYSTEM
-from app.search import SearchQuery
-from app.search.base import relevance_terms
-from app.services.agent import Cancelled, SourceRegistry
-from app.services.events import Emitter, log_activity
 from app.services.ingest import ingest_hits, store_content
 from app.services.knowledge import ItemFilter, query_items
-from app.services.preferences import get_preferences
 from app.services.slides import capture, render, template
 from app.services.slides import spec as content
-from app.utils import host_of, iso, split_sentences, squash_ws, truncate, utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -711,3 +711,17 @@ def _excerpt(text: str, terms: list[str], limit: int) -> str:
     if not chosen:
         return truncate(paragraphs[0], limit)
     return "\n".join(truncate(paragraphs[index], 600) for index in sorted(chosen))
+
+
+def retry_slide(services: Any, session: Session, old: Run) -> Run:
+    """Make the page again in its place, with the same question and instruction (``base.jobs.retry``)."""
+    params = old.params or {}
+    deck = session.get(Deck, params.get("deck_id") or "")
+    slide = session.get(Slide, params.get("slide_id") or "") if deck is not None else None
+    if deck is None or slide is None:
+        raise LookupError("这一页所在的演示不在了")
+    new, _ = request_slide(
+        session, deck, question=old.question, slide=slide, instruction=params.get("instruction", "")
+    )
+    start(services, new)
+    return new

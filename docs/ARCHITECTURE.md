@@ -17,17 +17,44 @@
 浏览器 (React)                        FastAPI 进程                          外部服务
 ┌──────────────┐   /api/*    ┌─────────────────────────────────┐
 │ 八个页面      │ ──────────▶ │ api/       HTTP 接口            │──▶ 模型接口（OpenAI 兼容）
-│ 抽屉、设置    │ ◀────────── │ services/  入库、分析、扫描     │──▶ 信息源（arXiv、GitHub…）
-└──────────────┘   JSON      │            研究、排序、知识库   │──▶ 网页（读全文）
-                             │            幻灯片：模板、截图   │──▶ 无头 Chrome（截图）
-                             │ jobs/      线程池，跑后台任务   │
-                             │ scheduler/ 定时自动扫描         │
+│ 抽屉、设置    │ ◀────────── │ services/  五个域：入库、分析  │──▶ 信息源（arXiv、GitHub…）
+└──────────────┘   JSON      │            扫描、研究、知识库    │──▶ 网页（读全文）
+                             │ pipeline/  种子、演示模式、日程  │──▶ 无头 Chrome（截图）
+                             │ base/      底座：库、模型调用、  │
+                             │            信息源、取网页、任务   │
                              └───────────────┬─────────────────┘
                                              │
                                     data/hub.db (SQLite)
 ```
 
 后端同时托管打包后的前端，所以日常使用只需要一个端口。开发时前端开发服务器把 `/api` 请求转发给后端。
+
+## 代码怎么分层
+
+后端的代码分五层。规则在 [ADR 0014](adr/0014-the-backend-is-split-by-domain.md)，批次和落地记录在《[目标结构](目标结构.md)》。
+
+| 包 | 放什么 |
+|---|---|
+| `app/base/` | 底座：数据库、配置、时钟和编号、迁移、模型调用（`llm/`）、信息源（`search/`）、取网页、任务、事件、记账、备份、桌面通知、偏好设置的存储、登记表，以及 agent 的循环和引用编号 |
+| `app/models/` | 全部表定义，按域分六个文件。`from app.models import X` 的写法不变。 |
+| `app/pipeline/` | 跨域的编排：种子、演示模式、日程、agent 的工具。 |
+| `app/services/` 等 | 五个域自己的代码：收集、知识、研究、成果、我的。它们大多还在 `services/` 下，B5 到 B8 逐批搬进各自的包。 |
+| `app/api/`、`app/schemas/`、`app/serializers.py`、`app/prompts.py` | HTTP 层和提示词：路由、请求和响应的模型、文本。 |
+
+依赖只能往低处走。一个域可以用比它低的域、编排层、表和底座。编排层可以用域。底座可以用表。表不用别的。HTTP 层和入口（`main.py`、`container.py`、`registration.py`、几个命令）可以用任何一层。
+
+底座要调用域的时候走登记表。`app/registration.py` 的 `register_all()` 在装配时把东西登进去，`Services.build()` 一开始就调它，所以服务器、命令和测试拿到的底座都知道该回调谁。底座里没有一行 import 指向域。
+
+| 登记表 | 底座里谁读 | 谁登记 |
+|---|---|---|
+| `RUN_KINDS` | `base/jobs.py` 的 `retry()`，按任务类型找回重试的办法 | `radar`、`research`、`synthesis`、`reviews`、`slides` 各自的重试函数。接着课题重扫的那一个跨域，写在 `registration.py` 里。 |
+| `AGENT_TOOLS` | `base/agent.py` 的 `build_tools()` | `pipeline/tools.py` 的 `tools_for`，登在 `default` 下。 |
+| `SITES` | `base/fetch.py` 读公众号页面的账号和日期；`base/search/rss.py` 按域名认作者；`base/search/wechat.py` 读公众号上要巡检的作者名单 | `publishers.py` 把每个作者的域名连它的 key 登进去；公众号站点登在 `mp.weixin.qq.com` 下，带着 `weixin.py` 里读页面的办法。 |
+| `AFTER_PREFERENCES_CHANGE` | `base/preferences.py`，偏好设置保存之后 | `ranking`，按新的权重和半衰期重算分数。 |
+
+演示模式也是同一条路。`Services.demo` 指向 `pipeline/demo.py`，域里的代码写 `services.demo.某函数`，不 import 演示模块。
+
+`backend/tests/test_architecture.py` 解析 `app/` 下全部 import，按方向判对错。例外清单里现在有 8 条，都是一个域依赖比它高的域，都在每日扫描这条线上，B5 起逐条解。清单只许变短，一个模块没有归到任何一层时测试报错。同一个测试还守提交点：路由里不 `commit`，`app/api/` 下的每一处都要在清单里。
 
 ## 一次扫描的流程
 
@@ -169,18 +196,18 @@
 
 Reddit、X 和知乎没有可用的公开接口。它们只能通过网页搜索限定域名来覆盖。当前网络访问不到的站点会显示为不可达，不会被当作已经检索。
 
-订阅地址返回重定向时，巡检结果写明新地址，这时需要在偏好设置里更新。预置的订阅源搬了地址时，启动时会跟着改到新地址，名单在 `app/seed.py` 的 `MOVED_FEEDS`。用户自己添加的订阅不会被改动。
+订阅地址返回重定向时，巡检结果写明新地址，这时需要在偏好设置里更新。预置的订阅源搬了地址时，启动时会跟着改到新地址，名单在 `app/pipeline/seed.py` 的 `MOVED_FEEDS`。用户自己添加的订阅不会被改动。
 
 `app/publishers.py` 是一手作者的名单，2026-12-22 起有 35 家。名单决定三件事。条目的域名属于名单里的作者时，条目标上这家作者。名单里的订阅源会预置。有公众号或自己网站的作者，扫描时会用网页搜索找它的文章。Hugging Face 的站点上也有别人的模型和论文，所以只有它博客订阅源里的条目算它自己的。
 
 ### 接口
 
-每个信息源实现 `app/search/base.py` 里的 `SearchProvider`：
+每个信息源实现 `app/base/search/base.py` 里的 `SearchProvider`：
 
 - `is_configured()` 说明它当前能不能用。
 - `search(SearchQuery)` 返回 `SearchHit` 列表。`SearchQuery` 带检索词、时间范围、结果数上限和域名限制。
 
-`app/search/service.py` 里的 `SearchService` 按类别（网页、论文、代码、模型、社区、订阅源）组织信息源，同一类别并行查询后合并。新增一个信息源需要三步：写一个 `SearchProvider` 子类，在 `SearchService.from_settings` 里注册，在 `KINDS` 里归入一个类别。
+`app/base/search/service.py` 里的 `SearchService` 按类别（网页、论文、代码、模型、社区、订阅源）组织信息源，同一类别并行查询后合并。新增一个信息源需要三步：写一个 `SearchProvider` 子类，在 `SearchService.from_settings` 里注册，在 `KINDS` 里归入一个类别。
 
 ## 入库、去重和合并
 
@@ -214,7 +241,7 @@ Reddit、X 和知乎没有可用的公开接口。它们只能通过网页搜索
 
 每次模型调用在 `model_calls` 表里占一行：属于哪类工作、属于哪个任务、用的哪个模型、输入和输出各多少 token、用了多长时间。工作分六类：扫描、研究、条目分析、技术讲解、导师对话和幻灯片。不属于任何任务的调用，例如在知识库里单独分析一个条目，`run_id` 留空。
 
-记账由 `app/services/usage.py` 负责。`RecordingLLM` 包在两个模型客户端外面，每收到一个回复就记一行，调用方不用各自记账。调用方只在调用的前后进入一个 `UsageLedger.scope`，说明这段调用属于哪类工作、哪个任务。条目分析在线程池里并发请求，池里的线程不继承提交者的上下文，所以提交时要把上下文复制进去。
+记账由 `app/base/usage.py` 负责。`RecordingLLM` 包在两个模型客户端外面，每收到一个回复就记一行，调用方不用各自记账。调用方只在调用的前后进入一个 `UsageLedger.scope`，说明这段调用属于哪类工作、哪个任务。条目分析在线程池里并发请求，池里的线程不继承提交者的上下文，所以提交时要把上下文复制进去。
 
 任务运行期间，合计先累加在内存里。任务结束时，无论成功、失败还是被取消，`UsageLedger.settle` 都把合计写到 `runs` 的 `prompt_tokens`、`completion_tokens` 和 `total_tokens` 三列上。合计包含任务末尾的条目分析。
 
@@ -355,13 +382,13 @@ Reddit、X 和知乎没有可用的公开接口。它们只能通过网页搜索
 | `decks` | 每套幻灯片：标题、模板文件名、从模板读出的尺寸和主题、导出时是否保留模板原有页面。 |
 | `slides` | 幻灯片的每一页：所属的一套、位置、问题、修改意见、状态、页面规格、引用的资料和任务编号。 |
 
-首次启动时，`app/seed.py` 写入起始分类（两个方向，共 21 个子分类）、常用问题、跟踪问题、订阅源和知识树的起始分支。预置的常用问题和跟踪问题会跟随新版本的检索词更新，用户自己添加的不会被改动。
+首次启动时，`app/pipeline/seed.py` 写入起始分类（两个方向，共 21 个子分类）、常用问题、跟踪问题、订阅源和知识树的起始分支。预置的常用问题和跟踪问题会跟随新版本的检索词更新，用户自己添加的不会被改动。
 
 表怎么建、怎么改、启动时对表做什么，见下面「表结构怎么变」。
 
 ## 表结构怎么变
 
-一个表由两样东西说定：`app/models.py` 和 `app/models_topics.py` 里的模型，和 `backend/migrations/` 里的迁移文件（Alembic）。两者必须说同一件事。`tests/test_migrations.py` 拿一个空库对过：迁移文件建出来的表和 `create_all` 建出来的表，建表语句只差表尾几个约束书写的先后。
+一个表由两样东西说定：`app/models/` 里的模型，和 `backend/migrations/` 里的迁移文件（Alembic）。两者必须说同一件事。`tests/test_migrations.py` 拿一个空库对过：迁移文件建出来的表和 `create_all` 建出来的表，建表语句只差表尾几个约束书写的先后。
 
 ### 启动时做什么
 
@@ -433,17 +460,17 @@ cd backend
 
 `app/config.py` 里的 `Settings` 按这个顺序取值：默认值，`.env` 文件，环境变量。留空的变量按没有填写处理。
 
-模型供应商的名字和接口地址写在 `PRESETS` 里，业务代码不出现供应商名字。模型调用只有 `app/llm/openai_compat.py` 一处。它处理限流重试、JSON 模式回退，并把常见的 HTTP 错误翻译成可读的提示。
+模型供应商的名字和接口地址写在 `PRESETS` 里，业务代码不出现供应商名字。模型调用只有 `app/base/llm/openai_compat.py` 一处。它处理限流重试、JSON 模式回退，并把常见的 HTTP 错误翻译成可读的提示。
 
 Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只有供应商、模型名、接口地址和“是否有 Key”。搜索信息源的 Key 同样只在后端使用。`.gitignore` 排除了 `.env`。
 
 幻灯片有三项配置。`CHROME_PATH` 是截图用的浏览器。留空时在常规安装位置查找 Chrome、Chromium 或 Edge，填 `off` 关闭截图，也可以填可执行文件的路径。`CAPTURE_TIMEOUT` 是打开一个来源网页最多等待的秒数，默认 20。`MAX_UPLOAD_MB` 是模板文件的大小上限，默认 60。
 
-两处超时各管一件事。模型调用最多等待 `LLM_TIMEOUT`，默认 600 秒，因为模型生成长回复需要几分钟。信息源请求最多等待 `HTTP_TIMEOUT`，默认 40 秒。模型客户端不与信息源共用连接，否则长回复会被信息源的超时打断。模型调用遇到连接层面的错误时等 1.5 秒重发一次：一次休眠之前连接池里的连接，醒来后是断的，发出去的请求得不到回应。第二次还断才报「无法连接模型服务」（`app/llm/openai_compat.py`）。
+两处超时各管一件事。模型调用最多等待 `LLM_TIMEOUT`，默认 600 秒，因为模型生成长回复需要几分钟。信息源请求最多等待 `HTTP_TIMEOUT`，默认 40 秒。模型客户端不与信息源共用连接，否则长回复会被信息源的超时打断。模型调用遇到连接层面的错误时等 1.5 秒重发一次：一次休眠之前连接池里的连接，醒来后是断的，发出去的请求得不到回应。第二次还断才报「无法连接模型服务」（`app/base/llm/openai_compat.py`）。
 
 ## 每日扫描与打开时的拉取
 
-`services/scheduler.py` 是一个每分钟检查一次的线程。规则如下。
+`pipeline/scheduler.py` 是一个每分钟检查一次的线程。规则如下。
 
 - 用户在偏好设置里填的是“几点前跑完”，默认 7:00。扫描提前 30 分钟开始。一次扫描实测 10 到 17 分钟。
 - 时间按这台 Mac 的本地时区计算。到点时没跑成（Mac 在睡眠，或服务没启动），之后的检查发现当天还没跑就补跑，但要等 Mac 真正醒来：只有上一次检查在一分钟以内才启动。合盖时 Mac 每隔十几分钟短暂醒几十秒，那时的检查既不启动扫描，也不问模型。理由见 [0007](adr/0007-the-daily-scan-waits-for-a-proper-wake.md)。
@@ -497,7 +524,7 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 
 ### 测试怎么保证一样
 
-- 种子在 `backend/tests/contract.py`。它只通过接口造数据，像一个用户用了一整天：演示模式下的一天，再接上一个脚本模型的一天（判断、分析、抽取、整理，其余的调用失败，于是有失败的任务），最后取消一个运行。两处钉死，两次种子才一模一样：时钟（`app.utils.utcnow` 冻在 2027-01-01 12:00，每一步走一分钟；`backups.py` 和 `api/data.py` 读本地时间给文件起名，也冻住）和编号（`app.utils.new_id` 换成按线程分道的计数器，因为运行的线程、用量记账的线程和请求线程同时在要编号）。
+- 种子在 `backend/tests/contract.py`。它只通过接口造数据，像一个用户用了一整天：演示模式下的一天，再接上一个脚本模型的一天（判断、分析、抽取、整理，其余的调用失败，于是有失败的任务），最后取消一个运行。两处钉死，两次种子才一模一样：时钟（`app.base.utils.utcnow` 冻在 2027-01-01 12:00，每一步走一分钟；`backups.py` 和 `api/data.py` 读本地时间给文件起名，也冻住）和编号（`app.base.utils.new_id` 换成按线程分道的计数器，因为运行的线程、用量记账的线程和请求线程同时在要编号）。
 - golden 在 `backend/tests/golden/`，48 个文件，每个接口一个，在测试目录里。`tests/test_contract.py` 把每个接口的返回和 golden 比：解析后相等，键顺序也相同。它跑两遍种子，第二遍必须和第一遍的 golden 相同。同一文件里的 `REQUIRED` 表写明每个接口至少要有什么（名单至少几项、树至少几张卡），空列表过不了。
 - `tests/test_contract_shape.py` 管其余三样：48 个接口在 `/api/openapi.json` 里都有返回的 schema；id 不存在是 404 加一句 `detail`；服务拒绝的参数是 400、框架读不了的参数是 422（`detail` 是对象列表）；两个文件接口返回文件。
 - 验收用真实数据。隔离实例跑在正式库的一份副本上，`node tools/contract-check.mjs record <地址> <文件.json>` 录下 48 个接口的正文，改前改后各录一次，`diff` 逐字节比。`time <地址>` 量知识树、条目名单和首页的耗时。
@@ -510,7 +537,7 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 
 - **新的信息源。** 实现 `SearchProvider`，在 `SearchService.from_settings` 注册。见“信息源”的“接口”一节。
 - **新的模型供应商。** 在 `PRESETS` 里加一项。接口需要兼容 OpenAI 的聊天格式并支持工具调用。
-- **新的工具。** 在 `app/services/agent.py` 的 `build_tools` 里加一个处理器和一份参数说明。
+- **新的工具。** 在 `app/pipeline/tools.py` 的 `tools_for` 里加一个处理器和一份参数说明。
 - **向量检索。** 目前知识库的搜索基于关键词和标题相似度。要加入向量检索，在 `knowledge.py` 的 `quick_search` 和 `related_items` 里增加一路召回，再把结果合并。幻灯片在 `slides/pipeline.py` 的 `_knowledge` 里另有一路逐词召回，也要接上。条目正文已经保存在 `item_contents` 里。
 - **新的页面版式。** 在 `slides/spec.py` 的 `KINDS` 里加一种，在 `slides/render.py` 的 `PageWriter` 里加画法，在前端的 `components/SlideView.tsx` 里加预览。
 - **另一种数据库。** 数据访问集中在 `app/db.py` 的 `Database` 和 SQLAlchemy 模型里。换数据库时需要处理 JSON 类型的列和 SQLite 的并发设置。

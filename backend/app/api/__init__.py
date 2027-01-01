@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app import __version__
-from app.llm import LLMError
+from app.base.llm import LLMError
 
 logger = logging.getLogger(__name__)
 

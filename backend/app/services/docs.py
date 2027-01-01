@@ -22,7 +22,8 @@ from sqlalchemy import case, delete, func, select, true
 from sqlalchemy.orm import Session
 
 from app import taxonomy
-from app.llm import LLMError
+from app.base.llm import LLMError
+from app.base.utils import iso, name_key, similarity, squash_ws, truncate, utcnow
 from app.models import (
     Item,
     KbCase,
@@ -37,7 +38,6 @@ from app.models import (
 )
 from app.prompts import DOC_SYSTEM
 from app.services import kb
-from app.utils import iso, name_key, similarity, squash_ws, truncate, utcnow
 
 logger = logging.getLogger(__name__)
 

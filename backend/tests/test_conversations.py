@@ -7,9 +7,9 @@ import re
 
 from sqlalchemy import select
 
-from app.llm.base import LLMResponse
+from app.base.llm.base import LLMResponse
 from app.models import KbDoc, KbDocSection, KbNode, Run
-from app.seed import seed
+from app.pipeline.seed import seed
 from tests.fixtures import ScriptedLLM, tool_step
 from tests.test_kb import _judging
 

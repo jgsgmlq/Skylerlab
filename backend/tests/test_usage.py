@@ -10,9 +10,9 @@ from typing import Any
 
 from sqlalchemy import select
 
-from app.llm.base import LLMError, LLMResponse
+from app.base.llm.base import LLMError, LLMResponse
+from app.base.usage import token_counts
 from app.models import ModelCall, Run
-from app.services.usage import token_counts
 from tests.conftest import start_scan, wait_run
 from tests.fixtures import ScriptedLLM, tool_step
 

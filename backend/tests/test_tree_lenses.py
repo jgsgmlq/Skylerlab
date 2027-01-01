@@ -6,9 +6,9 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+from app.base.utils import utcnow
 from app.models import Item, KbNode, KbPoint
 from app.services import kb
-from app.utils import utcnow
 
 
 def test_every_card_of_the_tree_carries_its_stale_count_and_this_month_s_publishers(client):

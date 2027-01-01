@@ -6,9 +6,9 @@ from __future__ import annotations
 import json
 import re
 
-from app.llm.base import LLMError, LLMResponse
+from app.base.llm.base import LLMError, LLMResponse
+from app.pipeline.seed import seed
 from app.prompts import ARTICLE_SYSTEM, COLLECT_SYSTEM, RADAR_SYSTEM, RESEARCH_SYSTEM
-from app.seed import seed
 from tests.conftest import start_scan, wait_run
 from tests.fixtures import ScriptedLLM, tool_results, tool_step
 from tests.test_kb import _article, _judging
@@ -437,7 +437,7 @@ def test_the_daily_scan_collects_and_its_brief_is_written_from_the_tree_afterwar
 def test_a_brief_the_model_cannot_write_leaves_the_scan_finished_with_a_line_per_change(make_client):
     """The brief is the last thing a scan does. The model failing at its lines, or at its article, costs a
     warning and rule-written lines, or an issue without an article, not the scan."""
-    from app.llm.base import LLMError
+    from app.base.llm.base import LLMError
 
     def collect(messages):
         picked = {"item_id": _first_item_id(messages), "why": "新的记忆做法"}

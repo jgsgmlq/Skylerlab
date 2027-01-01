@@ -1,6 +1,6 @@
 """``python -m app.migrate`` moves a database's tables to what the code expects.
 
-A start refuses a database that is behind (``app.db.SchemaBehind``) and names this command. Nothing happens to
+A start refuses a database that is behind (``app.base.db.SchemaBehind``) and names this command. Nothing happens to
 the database until the rehearsal on a copy of it has passed, and nothing at all without ``--apply``:
 
     python -m app.migrate status                       which revision the database is at, and how far from the models
@@ -22,10 +22,10 @@ import httpx
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 
-from app import migrations
-from app.config import Settings, load_settings
-from app.migrations import MigrationFailed
-from app.services.backups import create_backup
+from app.base import migrations
+from app.base.backups import create_backup
+from app.base.config import Settings, load_settings
+from app.base.migrations import MigrationFailed
 
 
 def _looking_at(path: Path) -> Engine:

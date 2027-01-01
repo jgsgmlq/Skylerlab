@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from app.config import _ALIASES, ROOT_DIR, Settings, load_settings
+from app.base.config import _ALIASES, ROOT_DIR, Settings, load_settings
 from app.container import Services
 
 TEMPLATE = ROOT_DIR / ".env.example"

@@ -22,8 +22,8 @@ from typing import Any
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session, attributes
 
+from app.base.utils import iso, squash_ws, utcnow
 from app.models import Item
-from app.utils import iso, squash_ws, utcnow
 
 logger = logging.getLogger(__name__)
 

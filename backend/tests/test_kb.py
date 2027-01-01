@@ -10,9 +10,13 @@ import pytest
 from sqlalchemy import func, select
 
 from app import kbcli, taxonomy
+from app.base.agent import SourceRegistry, ToolContext, build_tools
+from app.base.llm import LLMError
+from app.base.llm.base import LLMResponse
+from app.base.preferences import save_preferences
+from app.base.search.base import SearchHit
+from app.base.utils import utcnow
 from app.container import Services
-from app.llm import LLMError
-from app.llm.base import LLMResponse
 from app.models import (
     Item,
     ItemAnalysis,
@@ -25,17 +29,13 @@ from app.models import (
     KbSighting,
     kb_node_items,
 )
-from app.search.base import SearchHit
-from app.seed import seed
+from app.pipeline.scheduler import Scheduler
+from app.pipeline.seed import seed
 from app.services import kb, signal
-from app.services.agent import SourceRegistry, ToolContext, build_tools
 from app.services.analysis import analyze_collected
 from app.services.backlog import worth_analysing
 from app.services.ingest import ingest_hits
-from app.services.preferences import save_preferences
 from app.services.radar import create_scan
-from app.services.scheduler import Scheduler
-from app.utils import utcnow
 from tests.fixtures import ScriptedLLM, analysis_data
 from tests.test_analysis import _analysis_step
 

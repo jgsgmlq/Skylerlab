@@ -16,14 +16,14 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.llm import LLMError
+from app.base.llm import LLMError
+from app.base.preferences import affinity_map, get_preferences
+from app.base.utils import clamp, iso, squash_ws, truncate, utcnow
 from app.models import Item, ItemAnalysis, ItemContent, ItemRelation, Topic, item_topics
 from app.prompts import ANALYSIS_SYSTEM
 from app.services.ingest import PRIMARY_RANK
 from app.services.knowledge import match_topic
-from app.services.preferences import affinity_map, get_preferences
 from app.services.ranking import update_attention
-from app.utils import clamp, iso, squash_ws, truncate, utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -259,9 +259,7 @@ def analyze_items(
 
     def analyse(batch: list[Item], prompt: str | None) -> dict[str, dict]:
         if prompt is None:
-            from app.services import demo  # here: demo reads this module's normaliser, so one of them waits
-
-            return {item.id: demo.analyze_item(item) for item in batch}
+            return {item.id: services.demo.analyze_item(item) for item in batch}
         return _entries(services.analysis_llm.complete_json(ANALYSIS_SYSTEM, prompt))
 
     # What the run collected and proposed so far is written before the model is asked. The calls take minutes, and

@@ -17,9 +17,9 @@ from datetime import timedelta
 
 from sqlalchemy import ColumnElement, and_, func, not_, or_
 
+from app.base.utils import utcnow
 from app.models import Item
 from app.services.signal import HALF_YEAR, allowed
-from app.utils import utcnow
 
 FIRST_HAND = ("paper", "repo", "model")
 FOCUS = ("build", "eval")

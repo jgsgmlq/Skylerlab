@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from datetime import datetime, timedelta
 
-from app.utils import parse_date, squash_ws
+from app.base.utils import parse_date, squash_ws
 
 ACCOUNT = re.compile(r'id="js_name"[^>]*>\s*([^<]+?)\s*<')
 # A unix timestamp is exact. The text forms are Beijing wall-clock time, without a zone.

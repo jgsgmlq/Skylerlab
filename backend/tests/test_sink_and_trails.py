@@ -7,10 +7,10 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
+from app.base.utils import utcnow
 from app.models import KbNode, KbPoint, Trail, TrailStop
-from app.seed import seed
+from app.pipeline.seed import seed
 from app.services import kb, trails
-from app.utils import utcnow
 from tests.test_kb import _judging
 
 

@@ -6,17 +6,17 @@ import feedparser
 import httpx
 from sqlalchemy import func, select
 
+from app.base.fetch import FetchService, extract_html
+from app.base.search.base import ProviderError, SearchHit, SearchProvider, SearchQuery
+from app.base.search.rss import FeedProvider
+from app.base.search.wechat import WechatProvider, parse_head
+from app.base.utils import date_in_link, utcnow
 from app.models import Feed, Item, Preference
+from app.pipeline.seed import FEEDS, seed
 from app.publishers import account_publisher, feed_publisher, host_publisher, item_publisher
-from app.search.base import ProviderError, SearchHit, SearchProvider, SearchQuery
-from app.search.rss import FeedProvider
-from app.search.wechat import WechatProvider, parse_head
-from app.seed import FEEDS, seed
-from app.services.fetch import FetchService, extract_html
 from app.services.ingest import backfill_publishers, ingest_hits
 from app.services.knowledge import ItemFilter, query_items
 from app.services.ranking import PUBLISHER_BONUS, attention
-from app.utils import date_in_link, utcnow
 from app.weixin import page_date
 
 

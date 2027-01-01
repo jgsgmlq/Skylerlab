@@ -11,8 +11,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.services.agent import SourceRegistry, citation_numbers, validate_citations
-from app.utils import squash_ws
+from app.base.agent import SourceRegistry, citation_numbers, validate_citations
+from app.base.utils import squash_ws
 
 KINDS = ("figure", "chart", "table", "flow", "bullets")
 KIND_LABEL = {"figure": "图示页", "chart": "图表页", "table": "表格页", "flow": "流程页", "bullets": "要点页"}
