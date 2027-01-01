@@ -145,7 +145,14 @@ cd backend
 .venv/bin/ruff check .                          # 后端代码检查
 ```
 
-前端（`web/`）不打包，没有自己的测试：每一批改完在无头浏览器里把每个页面走一遍。
+前端（`web/`）不打包。它的检查工具在根目录的 `package.json` 里，只在开发时跑，需要 Node 22 或更高：
+
+```bash
+npm install            # 首次运行，装开发工具
+npm run check          # ESLint、tsc、pyright、node --test、格式检查，每一批上线之前跑
+```
+
+`npm run check` 里有三条很快的一致性测试：前端写死的接口路径后端都有、后端的路由都在 `/api` 下且不重复、首页和启动脚本依赖的文件都在。每一批改完还要在浏览器里走一遍，用的脚本也在 `tools/` 里：`npm run dev-instance` 起一个隔离实例（库的副本，端口 8031），`npm run sweep` 用真实的鼠标点每个页面上的控件，`npm run shoot` 截图。用法见 [tools/README.md](tools/README.md)。
 
 虚拟环境由 uv 创建时里面没有 pip。这时改用 `uv pip install --python .venv/bin/python -r requirements-dev.txt` 安装测试工具。
 
@@ -170,8 +177,11 @@ cd backend
 │   ├── requirements.txt     运行依赖
 │   └── requirements-dev.txt 测试和检查工具
 ├── web/                    前端：静态页面，boot.js 启动时从接口读数据，不打包
+├── tools/                  开发脚本：隔离实例、点击巡检、截图、一致性测试，说明见 tools/README.md
+├── package.json            开发工具的入口（ESLint、Prettier、tsc、pyright），不是构建
 ├── frontend/               旧的 React 前端，2026-12-30 起不再使用，收尾时删除
-├── docs/ARCHITECTURE.md     架构说明
+├── docs/ARCHITECTURE.md    架构说明
+├── docs/目标结构.md         2027-01-01 定下的目标目录和分批计划，改结构的每一批照它做
 └── data/                    运行时生成：数据库、研究报告、幻灯片、日志
 ```
 

@@ -1,0 +1,31 @@
+{
+  "name": "ai-intelligence-hub",
+  "private": true,
+  "type": "module",
+  "description": "开发工具的入口：格式化、lint、类型检查、前端的一致性测试、点击巡检、隔离实例。浏览器拿到的是 web/ 里不打包的源文件，这里没有构建步骤。",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check": "npm run lint && npm run typecheck && npm run typecheck:py && npm run test && npm run format:check",
+    "lint": "eslint web tools eslint.config.js --quiet --max-warnings 19",
+    "format": "prettier --write \"tools/**/*.{mjs,js,json}\" eslint.config.js package.json",
+    "format:check": "prettier --check \"tools/**/*.{mjs,js,json}\" eslint.config.js package.json",
+    "typecheck": "tsc -p tools/tsconfig.json && node tools/check-baseline.mjs tsc-web -- npx tsc -p tsconfig.web.json",
+    "typecheck:py": "node tools/check-baseline.mjs pyright -- npx pyright backend/app",
+    "test": "node --test tools/test/",
+    "dev-instance": "bash tools/dev-instance.sh start",
+    "dev-instance:stop": "bash tools/dev-instance.sh stop",
+    "sweep": "node tools/sweep.mjs",
+    "shoot": "node tools/shoot.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@types/node": "^24.10.0",
+    "eslint": "^9.39.0",
+    "globals": "^16.5.0",
+    "prettier": "^3.6.2",
+    "pyright": "^1.1.406",
+    "typescript": "^5.9.3"
+  }
+}

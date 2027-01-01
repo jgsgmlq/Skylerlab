@@ -1,0 +1,18 @@
+{
+  // tools/ 里的开发脚本用严格档检查。web/ 现在用宽松档，见根目录的 tsconfig.web.json；生成的类型到了（F1）再收紧。
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  },
+  "include": ["./**/*.mjs", "./**/*.d.ts"]
+}

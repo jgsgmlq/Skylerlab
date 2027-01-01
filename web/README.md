@@ -6,12 +6,15 @@
 
 ## 它怎么跑
 
-除 `wander.js` 外都不打包，不装依赖。后端的同一个进程提供这些文件（`settings.frontend_dist` 指向本目录）。开发时用隔离实例：
+除 `wander.js` 外都不打包，不装依赖。后端的同一个进程提供这些文件（`settings.frontend_dist` 指向本目录）。开发时用隔离实例（库的副本、关掉日程、连不上任何地方的模型钥匙，端口 8031），脚本在 `tools/` 里：
 
 ```bash
-bash /tmp/hub-live/setup.sh    # 建数据库副本、起 8031 端口；脚本在 /tmp 里，重启后可能没有
+npm run dev-instance        # 第一次复制一份库；之后直接起
 open http://127.0.0.1:8031/
+npm run dev-instance:stop
 ```
+
+改完一批的检查：`npm run check`，再在隔离实例上跑 `npm run sweep` 和 `npm run shoot`，见 [tools/README.md](../tools/README.md)。
 
 ## 打开一个页面时发生什么
 

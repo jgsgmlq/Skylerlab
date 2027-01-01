@@ -699,7 +699,10 @@ def test_extracting_again_replaces_what_the_article_gave_before(services):
         )
         # the points the first pass wrote are gone; the card it made, which the article names no more and nothing
         # else holds up, is off the tree and comes back when an article names it again
-        assert _texts(session, judge.id, "principle") == [] and (judge.status, judge.retired_by) == ("archived", "empty")
+        assert _texts(session, judge.id, "principle") == [] and (judge.status, judge.retired_by) == (
+            "archived",
+            "empty",
+        )
         assert _texts(session, kb.find_card(session, "pass@k").id, "principle") == ["让评审比较两份输出。"]
         assert again["cards"] == ["pass@k"]  # pass@k shares nothing with the card that is left: another card
         assert session.execute(select(func.count()).select_from(KbPoint)).scalar_one() == 2  # the card, the case
@@ -722,7 +725,9 @@ def test_an_article_asked_again_keeps_the_card_it_made_under_whatever_name(servi
         # read in full, the model names the same thing another way: the same card, with that name for an alias,
         # not a second card beside an emptied one
         stats = kb.apply_extraction(
-            session, article, {"concepts": [_concept("让模型评审输出", points=(("原理", "让模型给输出打分。"),))], "practice": None}
+            session,
+            article,
+            {"concepts": [_concept("让模型评审输出", points=(("原理", "让模型给输出打分。"),))], "practice": None},
         )
         assert stats == {"points": 1, "cards": [], "case": 0}
         assert card.status == "active" and card.name == "模型评审" and card.aliases == ["让模型评审输出"]
@@ -740,7 +745,9 @@ def test_a_card_another_article_also_holds_up_is_left_alone_when_one_is_asked_ag
         second = _article(session, "Another take", url="https://acme.example.com/second")
         kb.apply_extraction(session, first, {"concepts": [_concept("LLM-as-judge")], "practice": None})
         kb.apply_extraction(
-            session, second, {"concepts": [_concept("LLM-as-judge", points=(("原理", "多个评审取多数更稳。"),))], "practice": None}
+            session,
+            second,
+            {"concepts": [_concept("LLM-as-judge", points=(("原理", "多个评审取多数更稳。"),))], "practice": None},
         )
         card = kb.find_card(session, "LLM-as-judge")
         # the first article is asked again and names the card no more: the second still holds it up
@@ -885,7 +892,10 @@ def test_what_a_scan_collected_is_judged_then_only_the_focus_is_analysed_and_ext
 
 
 def _page(text: str) -> str:
-    return f"<html><head><title>Our page</title></head><body><article><h1>Our page</h1><p>{text}</p></article></body></html>"
+    return (
+        f"<html><head><title>Our page</title></head><body><article><h1>Our page</h1>"
+        f"<p>{text}</p></article></body></html>"
+    )
 
 
 # -- the page is read before the tree asks ---------------------------------------------
@@ -973,7 +983,9 @@ def test_what_was_said_of_an_articles_practice_stands_when_the_article_is_asked_
         # asked again from its page: the new case keeps the verdict and the star, and holds what was said now
         kb.apply_extraction(session, paper, {"concepts": [], "practice": {**practice, "results": ["一致率 0.90"]}})
         kb.apply_extraction(
-            session, deployment, {"concepts": [], "practice": {**practice, "title": "Acme 给客户做的问答", "results": ["节省 30%"]}}
+            session,
+            deployment,
+            {"concepts": [], "practice": {**practice, "title": "Acme 给客户做的问答", "results": ["节省 30%"]}},
         )
         cases = {case.item_id: case for case in session.execute(select(KbCase)).scalars()}
         assert cases[paper.id].id != turned_down.id  # a new record, the old one is replaced
@@ -982,7 +994,9 @@ def test_what_was_said_of_an_articles_practice_stands_when_the_article_is_asked_
         assert cases[deployment.id].status == "active" and cases[deployment.id].starred is True
 
         def said_of(case_id: str) -> list[str]:
-            return sorted(point.text for point in session.execute(select(KbPoint).where(KbPoint.case_id == case_id)).scalars())
+            return sorted(
+                point.text for point in session.execute(select(KbPoint).where(KbPoint.case_id == case_id)).scalars()
+            )
 
         assert said_of(cases[paper.id].id) == ["一致率 0.90"]  # the old points are gone
         assert said_of(cases[deployment.id].id) == ["节省 30%"]
@@ -992,10 +1006,19 @@ def test_what_was_said_of_an_articles_practice_stands_when_the_article_is_asked_
 def test_a_scan_reads_the_page_of_an_article_before_the_tree_asks_it(settings, web):
     def judge(messages):
         rows = json.loads(messages[-1]["content"].split("判断以下材料：\n", 1)[1])
-        by_title = {"Collected 0": {"focus": "build", "first_hand": True}, "Collected 1": {"focus": "eval", "first_hand": True}}
-        return LLMResponse(content=json.dumps({"items": [{"id": row["id"], **by_title.get(row["title"], {"focus": "background"})} for row in rows]}))
+        by_title = {
+            "Collected 0": {"focus": "build", "first_hand": True},
+            "Collected 1": {"focus": "eval", "first_hand": True},
+        }
+        return LLMResponse(
+            content=json.dumps(
+                {"items": [{"id": row["id"], **by_title.get(row["title"], {"focus": "background"})} for row in rows]}
+            )
+        )
 
-    web.data["pages"] = {f"acme.example.com/c{i}": _page("The page carries the practice in full. " * 70) for i in (0, 1)}
+    web.data["pages"] = {
+        f"acme.example.com/c{i}": _page("The page carries the practice in full. " * 70) for i in (0, 1)
+    }
     model = ScriptedLLM([judge, _analysis_step, LLMResponse(content=NOTHING), LLMResponse(content=NOTHING)])
     services = _live(settings, web, model)
     with services.db.session() as session:
@@ -1622,7 +1645,9 @@ def test_an_older_article_cannot_show_a_newer_one_to_be_out_of_date(services):
         session.commit()
         june = _article(session, "The June take", url="https://acme.example.com/june")
         kb.apply_extraction(
-            session, june, {"concepts": [_concept("LLM-as-judge", points=(("原理", "六月的说法。"),))], "practice": None}
+            session,
+            june,
+            {"concepts": [_concept("LLM-as-judge", points=(("原理", "六月的说法。"),))], "practice": None},
         )
         january = _article(session, "The January take", url="https://acme.example.com/january")
         kb.apply_extraction(
@@ -1688,7 +1713,10 @@ def test_the_reader_takes_a_mark_off_in_one_request_and_cannot_put_one_on(servic
         kb.apply_extraction(
             session,
             older,
-            {"concepts": [_concept("LLM-as-judge", points=(("原理", "旧说法。"), ("步骤", "另一条。")))], "practice": None},
+            {
+                "concepts": [_concept("LLM-as-judge", points=(("原理", "旧说法。"), ("步骤", "另一条。")))],
+                "practice": None,
+            },
         )
         newer = _article(session, "How we judge agents now", url="https://acme.example.com/new")
         kb.apply_extraction(
@@ -1797,7 +1825,6 @@ def test_a_card_is_marked_by_where_what_it_says_comes_from(services):
         assert _child(_child(tree["roots"][0], "架构"), "单智能体")["sources"] == tally
         assert tree["counts"]["sources"] == tally and kb.card_detail(session, paper)["source"] == "paper"
         session.commit()
-
 
 
 # -- the signal: what a paper or a repository needs to be let in --------------------------
@@ -1983,7 +2010,9 @@ def test_what_an_official_source_brought_in_is_judged_without_waiting_for_a_scan
         post.extra = {**(post.extra or {}), "intake": {"by": "rule", "reason": "按关键词判断"}}
         session.commit()
         model.steps.append(_judge_step({new.id: "eval", old.id: "background"}))
-        assert scheduler.tick() is None and model.calls == []  # the first look of a process: the Mac may only be stirring
+        assert (
+            scheduler.tick() is None and model.calls == []
+        )  # the first look of a process: the Mac may only be stirring
         at["now"] += timedelta(minutes=1)
         assert scheduler.tick() is None  # the daily scan is off: this is not its doing
         session.expire_all()
@@ -2056,10 +2085,17 @@ def test_what_rests_only_on_refused_sources_leaves_the_tree_and_comes_back_with_
         kb._link(session, kb_node_items, node_id=keeper.id, item_id=high.id)
         mine = KbNode(parent_id=memory.id, focus="build", kind="card", name="Mine", origin="user", placed_by="user")
         session.add(mine)
-        refused_case = KbCase(team="Nobody", title="A small team's case", item_id=low.id, focus="build", status="active")
+        refused_case = KbCase(
+            team="Nobody", title="A small team's case", item_id=low.id, focus="build", status="active"
+        )
         kept_case = KbCase(team="Somebody", title="A cited case", item_id=high.id, focus="build", status="active")
         judged = KbCase(
-            team="Nobody", title="A proposal, not a case", item_id=low.id, focus="build", status="rejected", review="只是提出了一个方法"
+            team="Nobody",
+            title="A proposal, not a case",
+            item_id=low.id,
+            focus="build",
+            status="rejected",
+            review="只是提出了一个方法",
         )
         session.add_all([refused_case, kept_case, judged])
         session.commit()
@@ -2181,7 +2217,8 @@ def test_the_command_reads_the_whole_library_and_settles_the_tree(settings, web)
         seed(session)
         session.commit()
         memory = taxonomy.by_key(session, "build.context.memory")
-        low, theirs = _repo(session, 20), _repo(session, 1, "google")
+        low = _repo(session, 20)
+        _repo(session, 1, "google")
         paper = _raw(session, "Cited", source_type="paper", url="https://arxiv.org/abs/2310.00005")
         card = _card(session, memory, "On a small repository")
         kb._link(session, kb_node_items, node_id=card.id, item_id=low.id)
@@ -2328,7 +2365,9 @@ def test_a_proposal_is_applied_or_dismissed_over_http(client):
     session = client.app.state.services.db.session()
     seed(session)
     memory = taxonomy.by_key(session, "build.context.memory")
-    session.add(KbProposal(kind="rename", node_id=memory.id, title="把「长期记忆」改名为「记忆」", payload={"name": "记忆"}))
+    session.add(
+        KbProposal(kind="rename", node_id=memory.id, title="把「长期记忆」改名为「记忆」", payload={"name": "记忆"})
+    )
     session.commit()
     [proposal] = client.get("/api/kb/tree").json()["proposals"]
     assert proposal["status"] == "open" and proposal["decided_at"] is None
@@ -2363,10 +2402,30 @@ def test_sub_categories_are_checked_for_overlap_and_names_only_when_they_change(
             content=json.dumps(
                 {
                     "issues": [
-                        {"branch": "eval.bench.coding", "kind": "rename", "name": "编程与软件工程 Agent", "why": "名字太窄。"},
-                        {"branch": "eval.bench.research", "kind": "overlap", "into": "eval.bench.tool", "why": "两个定义说的是同一件事。"},
-                        {"branch": "eval.method.offline", "kind": "overlap", "into": "nowhere", "why": "并进去的分类不存在。"},
-                        {"branch": "nowhere", "kind": "overlap", "into": "eval.bench.tool", "why": "不是这个分类的子类。"},
+                        {
+                            "branch": "eval.bench.coding",
+                            "kind": "rename",
+                            "name": "编程与软件工程 Agent",
+                            "why": "名字太窄。",
+                        },
+                        {
+                            "branch": "eval.bench.research",
+                            "kind": "overlap",
+                            "into": "eval.bench.tool",
+                            "why": "两个定义说的是同一件事。",
+                        },
+                        {
+                            "branch": "eval.method.offline",
+                            "kind": "overlap",
+                            "into": "nowhere",
+                            "why": "并进去的分类不存在。",
+                        },
+                        {
+                            "branch": "nowhere",
+                            "kind": "overlap",
+                            "into": "eval.bench.tool",
+                            "why": "不是这个分类的子类。",
+                        },
                     ]
                 }
             )
@@ -2377,9 +2436,9 @@ def test_sub_categories_are_checked_for_overlap_and_names_only_when_they_change(
     with services.db.session() as session:
         seed(session)
         session.commit()
-        bench = taxonomy.by_key(session, "eval.bench")
         research, tool = taxonomy.by_key(session, "eval.bench.research"), taxonomy.by_key(session, "eval.bench.tool")
-        first, second = _card(session, research, "DeepResearch bench"), _card(session, research, "BrowseComp")
+        _card(session, research, "DeepResearch bench")
+        _card(session, research, "BrowseComp")
         _card(session, tool, "ToolBench")
         asked_before = len(model.calls)
         assert kb.propose_cleanup(services, session) == 1
@@ -2411,7 +2470,10 @@ def test_sub_categories_are_checked_for_overlap_and_names_only_when_they_change(
         session.commit()
         assert research.status == "archived" and research.retired_by == "reader"
         assert _names(session, tool) == ["BrowseComp", "DeepResearch bench", "ToolBench"]
-        assert taxonomy.by_key(session, "eval.bench.research") is None and taxonomy.ensure(session, "eval.bench.research") is None
+        assert (
+            taxonomy.by_key(session, "eval.bench.research") is None
+            and taxonomy.ensure(session, "eval.bench.research") is None
+        )
         assert taxonomy.by_key(session, "eval.bench.coding").status == "active"
         session.commit()
 
@@ -2419,7 +2481,9 @@ def test_sub_categories_are_checked_for_overlap_and_names_only_when_they_change(
 def test_a_grown_sub_category_can_be_renamed_by_a_proposal_but_a_designed_one_cannot(settings, web):
     def renamer(messages):
         return LLMResponse(
-            content=json.dumps({"issues": [{"branch": "g-no", "kind": "rename", "name": "记忆与压缩", "why": "下面一半是压缩。"}]})
+            content=json.dumps(
+                {"issues": [{"branch": "g-no", "kind": "rename", "name": "记忆与压缩", "why": "下面一半是压缩。"}]}
+            )
         )
 
     model = ScriptedLLM([renamer, renamer])
@@ -2432,18 +2496,35 @@ def test_a_grown_sub_category_can_be_renamed_by_a_proposal_but_a_designed_one_ca
         other = kb._grow_branch(session, {"under": memory.key, "name": "记忆遗忘", "definition": "怎么忘掉没用的。"})
         session.commit()
         model.steps = [renamer]
+
         # the key the model is given is the one the tree has now
         def by_key(messages):
             rows = json.loads(messages[-1]["content"].split("分类和它的子类：\n", 1)[1])
             row = next(row for row in rows if row["key"] == memory.key)
             target = next(child for child in row["children"] if child["name"] == "记忆检索")
-            return LLMResponse(content=json.dumps({"issues": [{"branch": target["key"], "kind": "rename", "name": "记忆检索与排序", "why": "下面一半是排序。"}]}))
+            return LLMResponse(
+                content=json.dumps(
+                    {
+                        "issues": [
+                            {
+                                "branch": target["key"],
+                                "kind": "rename",
+                                "name": "记忆检索与排序",
+                                "why": "下面一半是排序。",
+                            }
+                        ]
+                    }
+                )
+            )
 
         model.steps = [by_key]
         assert kb.propose_cleanup(services, session) == 1
         session.commit()
         [proposal] = kb.tree(session)["proposals"]
-        assert proposal["title"] == "把「记忆检索」改名为「记忆检索与排序」" and proposal["path"][-2:] == ["长期记忆", "记忆检索"]
+        assert proposal["title"] == "把「记忆检索」改名为「记忆检索与排序」" and proposal["path"][-2:] == [
+            "长期记忆",
+            "记忆检索",
+        ]
         assert grown.name == "记忆检索"  # not before the reader applies it
         kb.apply_proposal(session, kb.load_proposal(session, proposal["id"]))
         session.commit()
@@ -2462,7 +2543,11 @@ def test_a_branch_the_machine_grew_that_stayed_empty_for_a_month_is_proposed_for
         session.commit()
         assert kb.propose_removals(session) == 1
         [proposal] = kb.tree(session)["proposals"]
-        assert (proposal["kind"], proposal["title"], proposal["node_id"]) == ("remove", "删掉空了三十天的「记忆压缩」", old.id)
+        assert (proposal["kind"], proposal["title"], proposal["node_id"]) == (
+            "remove",
+            "删掉空了三十天的「记忆压缩」",
+            old.id,
+        )
         assert kb.propose_removals(session) == 0  # one is waiting already
         # a card, or a case, under it keeps a branch
         kb.dismiss_proposal(session, kb.load_proposal(session, proposal["id"]))
@@ -2577,7 +2662,8 @@ def test_a_branch_left_with_nothing_under_it_loses_its_导语_without_a_call(set
         seed(session)
         session.commit()
         single, memory = taxonomy.by_key(session, "build.arch.single"), taxonomy.by_key(session, "build.context.memory")
-        react, claude_mem = _card(session, single, "ReAct"), _card(session, memory, "claude-mem")
+        _card(session, single, "ReAct")
+        claude_mem = _card(session, memory, "claude-mem")
         session.commit()
         assert kb.write_leads(services, session) == 4 and memory.lead == "下面有卡。"
 

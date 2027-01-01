@@ -114,9 +114,7 @@ def candidates(session: Any, *, force: bool, focus: str = "") -> list[Item]:
     )
     # Only what the model judged first-hand: a judgement by the keywords is too loose to take points from,
     # and what the signal refused is not taken from at all.
-    stmt = stmt.where(
-        func.json_extract(Item.extra, "$.intake.by") == "model", signal.allowed()
-    )
+    stmt = stmt.where(func.json_extract(Item.extra, "$.intake.by") == "model", signal.allowed())
     if focus in kb.FOCUS:
         stmt = stmt.where(Item.focus == focus)
     rows = list(session.execute(stmt).scalars())
@@ -188,17 +186,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--signal", action="store_true", help="read the stars and citations of every paper and repository"
     )
-    parser.add_argument(
-        "--refresh", action="store_true", help="with --signal, read again what was refused before"
-    )
+    parser.add_argument("--refresh", action="store_true", help="with --signal, read again what was refused before")
     parser.add_argument("--tidy", action="store_true", help="run one round of tidying on the tree")
     parser.add_argument("--limit", type=int, default=0, help="at most this many items, articles or cards")
     parser.add_argument("--force", action="store_true", help="extract again from articles already extracted")
     parser.add_argument("--focus", default="", choices=("", "build", "eval"), help="only articles judged 搭建 or 测评")
     parser.add_argument("--db", default="", help="work on another database file, for example a copy")
-    parser.add_argument(
-        "--import-doc", default="", help="read a 成稿 into the knowledge layer from a Markdown file"
-    )
+    parser.add_argument("--import-doc", default="", help="read a 成稿 into the knowledge layer from a Markdown file")
     parser.add_argument(
         "--doc-url", default="", help="where the reader keeps it; the same address is imported again in place"
     )
@@ -211,8 +205,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--run", default="", help="with --articles: the issue to write again, by its id")
     args = parser.parse_args(argv)
     work = (
-        args.judge or args.extract or args.judge_cases or args.file or args.leads or args.signal or args.tidy
-        or args.import_doc or args.articles
+        args.judge
+        or args.extract
+        or args.judge_cases
+        or args.file
+        or args.leads
+        or args.signal
+        or args.tidy
+        or args.import_doc
+        or args.articles
     )
     if not work:
         parser.print_help()
@@ -249,7 +250,10 @@ def main(argv: list[str] | None = None) -> int:
             if args.leads:
                 _say("done", f"导语完成：{kb.write_leads(services, session, emit=_say)} 条")
             if args.signal:
-                _say("done", "信号：" + json.dumps(set_signal(services, session, refresh=args.refresh), ensure_ascii=False))
+                _say(
+                    "done",
+                    "信号：" + json.dumps(set_signal(services, session, refresh=args.refresh), ensure_ascii=False),
+                )
             if args.tidy:
                 _say("done", "整理：" + json.dumps(kb.tidy(services, session, emit=_say), ensure_ascii=False))
             if args.extract:
@@ -271,9 +275,7 @@ def main(argv: list[str] | None = None) -> int:
                 for line in docs.report(session, doc):
                     _say("tree", line)
             if args.articles:
-                written = brief.rewrite_articles(
-                    services, session, emit=_say, limit=max(0, args.limit), only=args.run
-                )
+                written = brief.rewrite_articles(services, session, emit=_say, limit=max(0, args.limit), only=args.run)
                 missed = f"，没写成 {written['unwritten']} 期" if written["unwritten"] else ""
                 titled = f"，补标题 {written['titled']} 期" if written["titled"] else ""
                 _say("done", f"简报正文：写成 {written['written']} 期" + missed + titled)

@@ -1,0 +1,17 @@
+[
+  ["home", "", 2500],
+  ["lib-items", "#/lib/items", 1500],
+  ["lib-tree", "#/lib/tree", 2000],
+  ["lib-mine", "#/lib/mine", 1500],
+  ["explore-briefs", "#/exp/briefs", 1500],
+  ["explore-worth", "#/exp/worth", 1500],
+  ["explore-topics", "#/exp/topics", 1500],
+  ["topics", "#/topics", 1500],
+  ["studio-docs", "#/studio/docs", 1500],
+  ["studio-reports", "#/studio/reports", 1500],
+  ["studio-decks", "#/studio/decks", 1500],
+  ["studio-review", "#/studio/review", 1500],
+  ["settings-focus", "#/settings/focus", 1500],
+  ["settings-feeds", "#/settings/feeds", 1500],
+  ["settings-model", "#/settings/model", 1500]
+]

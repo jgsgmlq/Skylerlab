@@ -168,8 +168,11 @@ def test_a_trail_keeps_the_newest_fifteen_stops_like_the_text_page(client):
 
 
 def test_a_trail_remembers_the_page_the_walk_was_last_written_from(client):
-    # 漫游 has two pages (the terrain and the text page) sharing one walk; 「我的 › 足迹」 goes back to the one last used
-    steps = [{"kind": "card", "label": "甲", "ref": {"id": "c1"}, "via": ""}, {"kind": "card", "label": "乙", "ref": {"id": "c2"}, "via": "随风来到"}]
+    # 漫游的地形图和文字页共用一次漫游；「我的 › 足迹」回到最后用的那一页
+    steps = [
+        {"kind": "card", "label": "甲", "ref": {"id": "c1"}, "via": ""},
+        {"kind": "card", "label": "乙", "ref": {"id": "c2"}, "via": "随风来到"},
+    ]
     made = client.post("/api/trails", json={"steps": steps, "page": "map"}).json()
     assert made["page"] == "map"
     assert client.put(f"/api/trails/{made['id']}", json={"steps": steps, "page": "text"}).json()["page"] == "text"

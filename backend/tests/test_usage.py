@@ -84,7 +84,9 @@ def test_every_model_call_is_one_row_booked_to_its_task(make_client):
         assert _tokens(detail) == (150, 50, 700)
         extracted = detail["stats"]["items"]  # every collected item was judged a first-hand article above
         booked = _booked(client)
-        assert booked[: 4 + extracted] == [("radar", run_id), ("radar", run_id)] + [("analysis", run_id)] * (2 + extracted)
+        assert booked[: 4 + extracted] == [("radar", run_id), ("radar", run_id)] + [("analysis", run_id)] * (
+            2 + extracted
+        )
         assert booked[4 + extracted :] and set(booked[4 + extracted :]) == {("analysis", run_id)}
         rows = _calls(client)
         assert [row["tokens"] for row in rows[:2]] == [(100, 20, 120), (50, 30, 80)]

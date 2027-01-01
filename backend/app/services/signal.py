@@ -321,7 +321,13 @@ def record(item: Item, signal: dict[str, Any], prefs: dict[str, Any]) -> bool:
 
 
 def check(
-    services: Any, session: Session, items: list[Item], prefs: dict[str, Any], *, refresh: bool = False, emit: Any = None
+    services: Any,
+    session: Session,
+    items: list[Item],
+    prefs: dict[str, Any],
+    *,
+    refresh: bool = False,
+    emit: Any = None,
 ) -> list[Item]:
     """Give every paper and repository among the items its signal and verdict; return those that pass.
 
@@ -387,9 +393,7 @@ def refused(session: Session, days: int = 30) -> list[Item]:
     """Papers and repositories the signal refused, collected in the last ``days`` days. They are asked again."""
     since = utcnow() - timedelta(days=days)
     rows = session.execute(
-        select(Item).where(
-            Item.source_type.in_(SOURCES), Item.starred.is_(False), Item.created_at >= since, ~allowed()
-        )
+        select(Item).where(Item.source_type.in_(SOURCES), Item.starred.is_(False), Item.created_at >= since, ~allowed())
     ).scalars()
     return list(rows)
 

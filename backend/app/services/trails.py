@@ -16,7 +16,9 @@ from app.models import Trail, TrailStop
 from app.utils import iso, squash_ws, truncate, utcnow
 
 KEEP_DAYS = 30
-MAX_STEPS = 15  # what the text page's trail keeps (the newest 15 stops, the user's word on 2026-12-31); a trail is never longer
+MAX_STEPS = (
+    15  # what the text page's trail keeps (the newest 15 stops, the user's word on 2026-12-31); a trail is never longer
+)
 
 
 def name_of(steps: list[dict[str, Any]]) -> str:

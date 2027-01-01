@@ -102,7 +102,18 @@ def seed_knowledge_base(client: TestClient) -> None:
 
 @contextmanager
 def live_client(settings, web, model, **overrides: Any) -> Iterator[tuple[TestClient, ScriptedLLM]]:
-    """An app in live mode around a scripted model, with the model and search keys set."""
+    """An app in live mode around a scripted model, with the model and search keys set.
+
+    Search keys are none unless a test passes one. ``load_settings`` reads the developer's ``.env`` first, so without
+    this every test here would see whatever search sources that machine has, and the ones about "no web search" would
+    fail there and pass elsewhere."""
+    keys: dict[str, Any] = {
+        "tavily_api_key": None,
+        "tavily_fallback_key": None,
+        "zhipu_search_api_key": None,
+        "github_token": None,
+        **overrides,
+    }
     live = load_settings(
         data_dir=settings.data_dir,
         database_path=settings.database_path,
@@ -112,7 +123,7 @@ def live_client(settings, web, model, **overrides: Any) -> Iterator[tuple[TestCl
         llm_api_key="key",
         llm_base_url="https://chat.mock/v1",
         chrome_path="off",  # no browser is started from a test
-        **overrides,
+        **keys,
     )
     app = create_app(
         live,

@@ -505,12 +505,7 @@ class ExtractOutcome:
 def extractable(item: Item) -> bool:
     """An analysed first-hand article on a 关注点 whose source the signal let through and that is not older
     than half a year: the only kind of item the knowledge layer is made of."""
-    return (
-        item.analysis_status == "done"
-        and item.focus in FOCUS
-        and bool(item.first_hand)
-        and signal.supports(item)
-    )
+    return item.analysis_status == "done" and item.focus in FOCUS and bool(item.first_hand) and signal.supports(item)
 
 
 def has_text(session: Session, item: Item) -> bool:
@@ -1090,11 +1085,15 @@ def stale_candidates(session: Session, item: Item) -> list[KbPoint]:
     """The statements an article may show to be 过时: those on the active cards it is linked to, from other
     articles or from none and published no later than it, not marked and never kept by the reader. Oldest first,
     at most ``STALE_CANDIDATES``."""
-    cards = session.execute(
-        select(KbNode.id)
-        .join(kb_node_items, kb_node_items.c.node_id == KbNode.id)
-        .where(kb_node_items.c.item_id == item.id, KbNode.kind == "card", KbNode.status == "active")
-    ).scalars().all()
+    cards = (
+        session.execute(
+            select(KbNode.id)
+            .join(kb_node_items, kb_node_items.c.node_id == KbNode.id)
+            .where(kb_node_items.c.item_id == item.id, KbNode.kind == "card", KbNode.status == "active")
+        )
+        .scalars()
+        .all()
+    )
     if not cards:
         return []
     # When a statement of no article was written: the earliest 成稿 that says it (ADR 0010)
@@ -1130,7 +1129,8 @@ def stale_candidates(session: Session, item: Item) -> list[KbPoint]:
 def _stale_prompt(item: Item, fresh: list[KbPoint], held: list[KbPoint]) -> str:
     source = publisher_name(item.publisher) or item.source_name
     return (
-        f"新文章《{truncate(item.title, 90)}》（{source}，{(iso(item.published_at) or '')[:10] or '日期不详'}）刚贡献的知识点：\n"
+        f"新文章《{truncate(item.title, 90)}》（{source}，{(iso(item.published_at) or '')[:10] or '日期不详'}）"
+        "刚贡献的知识点：\n"
         + "\n".join(f"- {truncate(point.text, 120)}" for point in fresh)
         + "\n\n已有的知识点（id：陈述）：\n"
         + "\n".join(f"- {point.id}：{truncate(point.text, 120)}" for point in held)
@@ -1183,7 +1183,10 @@ def mark_stale(
         services.usage.scope("analysis", run_id),
         ThreadPoolExecutor(max_workers=workers, thread_name_prefix="hub-stale") as pool,
     ):
-        queued = [(row, pool.submit(contextvars.copy_context().run, ask, prompt)) for row, prompt in zip(todo, prompts, strict=True)]
+        queued = [
+            (row, pool.submit(contextvars.copy_context().run, ask, prompt))
+            for row, prompt in zip(todo, prompts, strict=True)
+        ]
         for (item, _fresh, held), future in queued:
             try:
                 data = future.result()
@@ -2094,7 +2097,10 @@ def propose_removals(session: Session) -> int:
             continue
         if utcnow() - node.created_at < QUIET_AFTER or node.id in with_cases:
             continue
-        if any(kid.kind == "card" or (kid.kind == "branch" and _card_names(children, kid)) for kid in children.get(node.id, [])):
+        if any(
+            kid.kind == "card" or (kid.kind == "branch" and _card_names(children, kid))
+            for kid in children.get(node.id, [])
+        ):
             continue
         if _quiet(history, node.id):
             continue
@@ -2166,7 +2172,9 @@ def dismiss_proposal(session: Session, proposal: KbProposal) -> None:
     session.flush()
 
 
-def _ask_again(services: Any, session: Session, prefs: dict[str, Any], emit: Callable[..., None] | None) -> dict[str, int]:
+def _ask_again(
+    services: Any, session: Session, prefs: dict[str, Any], emit: Callable[..., None] | None
+) -> dict[str, int]:
     """Read the numbers again of what the signal refused this month, then take off and bring back accordingly."""
     again = signal.refused(session)
     if again:
@@ -2194,7 +2202,9 @@ def propose(
     }
 
 
-def tidy(services: Any, session: Session, *, emit: Callable[..., None] | None = None, run_id: str | None = None) -> dict[str, Any]:
+def tidy(
+    services: Any, session: Session, *, emit: Callable[..., None] | None = None, run_id: str | None = None
+) -> dict[str, Any]:
     """What follows a scan, by the five rules of ADR 0002: file what is new, ask again for what the signal
     refused, propose what should be split or cleaned up, and rewrite the 导语 of the branches that changed.
     Each step is on its own: one that fails costs a warning and the next still runs. On a day with nothing
@@ -2446,9 +2456,7 @@ def tree(session: Session) -> dict[str, Any]:
     # statements a newer first-hand article showed to be 过时, per card: what the 依据过时 lens of the map lights
     stale = dict(
         session.execute(
-            select(KbPoint.node_id, func.count())
-            .where(KbPoint.stale_by.isnot(None))
-            .group_by(KbPoint.node_id)
+            select(KbPoint.node_id, func.count()).where(KbPoint.stale_by.isnot(None)).group_by(KbPoint.node_id)
         ).all()
     )
     # the official authors who published this month and how many of their articles stand under each card:
@@ -2720,9 +2728,15 @@ def item_knowledge(session: Session, item: Item) -> dict[str, Any]:
         )
     by_id = {row.id: row for row in session.execute(select(KbNode)).scalars()}
     sources = card_sources(session)
-    case = session.execute(
-        select(KbCase).where(KbCase.item_id == item.id, KbCase.status == "active").order_by(KbCase.created_at.desc())
-    ).scalars().first()
+    case = (
+        session.execute(
+            select(KbCase)
+            .where(KbCase.item_id == item.id, KbCase.status == "active")
+            .order_by(KbCase.created_at.desc())
+        )
+        .scalars()
+        .first()
+    )
     return {
         "cards": [
             {
@@ -2765,9 +2779,7 @@ def card_statements(
 ) -> list[tuple[KbPoint, Item | None]]:
     """Points of one card with the article each comes from, starred and cross-validated first. Those from
     ``without_item`` are left out, as are the ones with no article to cite, and the reader's own (``origin``)."""
-    stmt = select(KbPoint).where(
-        KbPoint.node_id == node_id, KbPoint.item_id.is_not(None), KbPoint.origin != "reader"
-    )
+    stmt = select(KbPoint).where(KbPoint.node_id == node_id, KbPoint.item_id.is_not(None), KbPoint.origin != "reader")
     if without_item:
         stmt = stmt.where(KbPoint.item_id != without_item)
     points = list(
@@ -2851,9 +2863,7 @@ def search_points(session: Session, query: str, limit: int = 8) -> list[dict[str
             select(KbDoc.id, KbDoc.title).where(KbDoc.id.in_({row["doc"] for row in written.values()}))
         ).all()
     )
-    readable = and_(
-        or_(KbPoint.item_id.is_not(None), KbPoint.id.in_(written)), KbPoint.origin != "reader"
-    )
+    readable = and_(or_(KbPoint.item_id.is_not(None), KbPoint.id.in_(written)), KbPoint.origin != "reader")
     found: list[tuple[KbPoint, KbNode | None, KbCase | None]] = []
     found += [
         (point, card, None)

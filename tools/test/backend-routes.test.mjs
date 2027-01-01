@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import { listBackendRoutes, parseRoutes, routeMatches } from '../lib/backend-routes.mjs';
+import { ROOT, listFiles } from '../lib/paths.mjs';
+
+const SAMPLE = `
+router = APIRouter(prefix="/kb", tags=["kb"])
+decks = APIRouter(prefix="/slides/decks")
+other = APIRouter()
+
+@router.get("/tree")
+def tree(): ...
+
+@decks.post("/{deck_id}/slides")
+def add_slide(): ...
+
+@other.get("")            # a router with no prefix: the path is /api
+def root(): ...
+
+@router.get(SOME_CONSTANT)  # not readable without running the code: skipped on purpose
+def built(): ...
+
+@router.get("/x", dependencies=[Depends(_guard)])
+def with_deps(): ...
+`;
+
+test('a router module yields its routes with the prefix, the method and the line', () => {
+  const routes = parseRoutes(SAMPLE, 'kb.py');
+  assert.deepEqual(
+    routes.map((r) => `${r.method} ${r.path}:${r.line}`),
+    ['GET /api/kb/tree:6', 'POST /api/slides/decks/{deck_id}/slides:9', 'GET /api:12', 'GET /api/kb/x:18']
+  );
+});
+
+test('the real backend: every route is under /api, paths are unique per method, and there are at least 131', () => {
+  const apiDir = join(ROOT, 'backend', 'app', 'api');
+  const routes = listBackendRoutes(apiDir, listFiles, (file) => readFileSync(file, 'utf8'));
+  assert.ok(routes.length >= 131, `only ${routes.length} routes parsed`);
+  assert.ok(
+    routes.every((r) => r.path.startsWith('/api')),
+    'a route outside /api'
+  );
+  const seen = new Set();
+  const doubles = routes.filter((r) => seen.has(`${r.method} ${r.path}`) || !seen.add(`${r.method} ${r.path}`));
+  assert.deepEqual(doubles, [], 'two handlers for one method and path');
+});
+
+test('a literal names a route when its segments match, with {param} standing for any segment', () => {
+  const route = { method: 'POST', path: '/api/slides/decks/{deck_id}/slides', file: 'x.py', line: 1 };
+  assert.equal(routeMatches('/slides/decks', false, route), false);
+  assert.equal(routeMatches('/slides/decks', true, route), true, 'a prefix matches the start of a route');
+  assert.equal(routeMatches('/slides/decks/abc/slides', false, route), true);
+  assert.equal(routeMatches('/slides/decks/abc', true, route), true);
+  assert.equal(routeMatches('/slides/decks/abc/stages', true, route), false);
+});
+
+test('a path with a param that swallows a slash is still one segment', () => {
+  const route = { method: 'GET', path: '/api/kb/tree/{path:path}', file: 'x.py', line: 1 };
+  assert.equal(routeMatches('/kb/tree/a/b', false, route), true);
+});

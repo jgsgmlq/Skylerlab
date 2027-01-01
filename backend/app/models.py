@@ -394,7 +394,9 @@ class Trail(Base):
     id: Mapped[str] = mapped_column(String(26), primary_key=True, default=new_id)
     name: Mapped[str] = mapped_column(String(200), default="")  # first › … › last, written when saved
     saved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    page: Mapped[str] = mapped_column(String(8), default="")  # map | text: the page the walk was last written from, to go back there
+    page: Mapped[str] = mapped_column(
+        String(8), default=""
+    )  # map | text: the page the walk was last written from, to go back there
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False, index=True)
 
