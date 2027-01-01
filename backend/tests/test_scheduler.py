@@ -16,13 +16,14 @@ from app.pipeline.scheduler import LEAD_MINUTES, Scheduler, as_utc, slot
 from app.serializers import active_run, run_brief
 
 
-def local(hour: int, minute: int = 0, days: int = 0) -> datetime:
+def local(hour: int, minute: int = 0, days: int = 0, *, back: int = 0) -> datetime:
     """A local, aware time today (or ``days`` later), as the scheduler's clock returns them.
 
-    Four days before the real one. A run is stamped with the real clock, and the scheduler looks back three days
-    from the day it is on for the runs it tried; anchored to the real date, the runs the test made fell outside
-    that window whenever the real time was before the slot, and a second scan was started on one day."""
-    day = datetime.now().astimezone() - timedelta(days=4) + timedelta(days=days)
+    ``back`` moves the whole thing into the past. A run is stamped with the real clock, and the scheduler looks
+    back three days from the day it is on for the runs it tried, so a test that walks further ahead than that has
+    to start in the past: anchored to the real date, its runs fell outside the window whenever the real time was
+    before the slot, and a second scan was started on one day."""
+    day = datetime.now().astimezone() - timedelta(days=back) + timedelta(days=days)
     return day.replace(hour=hour, minute=minute, second=0, microsecond=0)
 
 
@@ -203,30 +204,31 @@ def test_the_time_it_has_to_be_done_by_can_be_changed(rig):
 
 
 def test_the_user_hears_of_the_scan_once_and_only_when_there_is_something_to_say(rig):
-    rig.at["now"] = local(6, 30)
+    rig.at["now"] = local(6, 30, back=4)  # four days back: the test walks five days, see `local`
+    rig.scheduler._last_tick = rig.at["now"]
     quiet = rig.scheduler.tick()
     settle(rig, quiet.id, "completed", result={"brief": {"counts": {"background": 4}}})
-    wake(rig, local(6, 31))
+    wake(rig, local(6, 31, back=4))
     assert rig.scheduler.tick() is None and rig.notes == []  # a day without news is a quiet day
 
-    wake(rig, local(6, 30, days=1))
+    wake(rig, local(6, 30, days=1, back=4))
     news = rig.scheduler.tick()
     settle(rig, news.id, "completed", result={"brief": {"counts": {"card_new": 5, "background": 4}}})
-    wake(rig, local(7, 5, days=1))
+    wake(rig, local(7, 5, days=1, back=4))
     assert rig.scheduler.tick() is None
-    rig.at["now"] = local(7, 6, days=1)
+    rig.at["now"] = local(7, 6, days=1, back=4)
     assert rig.scheduler.tick() is None  # told once, not on every tick
     assert rig.notes == [("每日扫描完成", "新增 5 张卡片。背景消息 4 条。")]
 
     # The daily brief is told by what the tree gained; a day of background alone is not told
-    wake(rig, local(6, 30, days=2))
+    wake(rig, local(6, 30, days=2, back=4))
     grown = rig.scheduler.tick()
     counts = {"card_new": 2, "card_updated": 0, "case": 1, "stale": 3, "background": 7}
     settle(rig, grown.id, "completed", result={"brief": {"counts": counts}})
     rig.scheduler.tick()
     assert rig.notes[-1] == ("每日扫描完成", "新增 2 张卡片、记下 1 个实践案例、3 条知识点标为过时。背景消息 7 条。")
 
-    wake(rig, local(6, 30, days=3))
+    wake(rig, local(6, 30, days=3, back=4))
     background = rig.scheduler.tick()
     settle(
         rig,
@@ -237,7 +239,7 @@ def test_the_user_hears_of_the_scan_once_and_only_when_there_is_something_to_say
     rig.scheduler.tick()
     assert len(rig.notes) == 2  # a day of background alone is not told
 
-    wake(rig, local(6, 30, days=4))
+    wake(rig, local(6, 30, days=4, back=4))
     broken = rig.scheduler.tick()
     settle(rig, broken.id, "failed", minutes_ago=20)
     rig.scheduler.tick()

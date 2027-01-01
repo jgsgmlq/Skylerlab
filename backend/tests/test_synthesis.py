@@ -289,6 +289,12 @@ def wait_syntheses(client, n: int, timeout: float = 5.0) -> list[dict[str, Any]]
         time.sleep(0.05)
 
 
+def synthesis_ids(client) -> list[str]:
+    """The ids of the synthesis runs so far. A list read by ``wait_syntheses`` may hold a run still running, so
+    it is compared by id once the run has finished."""
+    return [row["id"] for row in client.get("/api/runs", params={"type": "synthesis"}).json()["runs"]]
+
+
 def test_the_evidence_is_the_runs_sources_the_cards_statements_and_their_cases_numbered_once(services, monkeypatch):
     text = "We graded 400 conversations with a model judge. " * 40  # longer than the opening that goes in
     with services.db.session() as session:
@@ -776,7 +782,7 @@ def test_a_dig_of_a_课题_is_told_the_current_statements_and_then_starts_one_sy
             versions = _versions(session, topic_id)
             assert [version.trigger for version in versions] == ["manual", "dig"]
             assert topic.last_run_at is not None
-        assert client.get("/api/runs", params={"type": "synthesis"}).json()["runs"] == runs  # and not two
+        assert synthesis_ids(client) == [row["id"] for row in runs]  # and not two
 
 
 def test_a_report_on_a_课题_starts_one_synthesis_and_a_research_can_carry_a_课题(make_client):
@@ -798,7 +804,7 @@ def test_a_report_on_a_课题_starts_one_synthesis_and_a_research_can_carry_a_�
         runs = wait_syntheses(client, 1)
         assert [(row["topic_id"], row["trigger"]) for row in runs] == [(topic_id, "report")]
         assert wait_run(client, runs[0]["id"])["status"] == "completed"
-        assert client.get("/api/runs", params={"type": "synthesis"}).json()["runs"] == runs  # and not two
+        assert synthesis_ids(client) == [row["id"] for row in runs]  # and not two
         with client.app.state.services.db.session() as session:
             (version,) = _versions(session, topic_id)
             assert version.trigger == "report" and version.run_id == runs[0]["id"]
