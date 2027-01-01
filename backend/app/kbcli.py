@@ -58,11 +58,11 @@ from app.base.utils import utcnow
 from app.collect import judge
 from app.collect.backlog import worth_analysing
 from app.container import Services
-from app.knowledge import kb, signal
+from app.knowledge import cases, docs, filing, signal, stale, tidy
+from app.knowledge.extract import extract_items, needs_extraction
 from app.models import Item, ItemContent, KbCase
 from app.pipeline import brief
 from app.pipeline.seed import seed
-from app.services import docs
 
 CHUNK = judge.JUDGE_BATCH * 10
 SIGNAL_CHUNK = 200
@@ -110,7 +110,7 @@ def judge_library(services: Any, session: Any, *, limit: int = 0) -> dict[str, A
 
 def candidates(session: Any, *, force: bool, focus: str = "") -> list[Item]:
     """The first-hand articles on a 关注点 that were analysed and the tree asks for: never asked, or asked from a
-    search snippet with the page read since (``kb.needs_extraction``). With ``force``, all of them."""
+    search snippet with the page read since (``needs_extraction``). With ``force``, all of them."""
     stmt = (
         select(Item)
         .where(Item.analysis_status == "done", Item.focus.in_(judge.FOCUS), Item.first_hand.is_(True))
@@ -123,7 +123,7 @@ def candidates(session: Any, *, force: bool, focus: str = "") -> list[Item]:
         stmt = stmt.where(Item.focus == focus)
     rows = list(session.execute(stmt).scalars())
     if not force:
-        rows = [item for item in rows if kb.needs_extraction(session, item)]
+        rows = [item for item in rows if needs_extraction(session, item)]
     # With full text first: an article whose page was read yields more than a search snippet.
     with_text = set(
         session.execute(select(ItemContent.item_id).where(ItemContent.status.in_(("ok", "partial")))).scalars()
@@ -149,7 +149,7 @@ def extract(services: Any, session: Any, *, limit: int, force: bool, focus: str 
     rows = candidates(session, force=force, focus=focus)
     chosen = rows if limit <= 0 else rows[:limit]
     _say("status", f"符合条件的 {len(rows)} 篇，这一轮抽 {len(chosen)} 篇")
-    outcome = kb.extract_items(services, session, chosen, emit=_say, force=force)
+    outcome = extract_items(services, session, chosen, emit=_say, force=force)
     session.commit()
     return {"articles": outcome.items, "points": outcome.points, "cards": len(outcome.cards), "cases": outcome.cases}
 
@@ -171,7 +171,7 @@ def set_signal(services: Any, session: Any, *, refresh: bool = False) -> dict[st
         f"{len(rows)} 条论文和仓库：放行 {let_in} 条，没到门槛 {refused} 条"
         + f"（star ≥ {prefs['repo_min_stars']}，引用 ≥ {prefs['paper_min_citations']}，大公司团队不限）",
     )
-    settled = kb.settle_signal(session)
+    settled = stale.settle_signal(session)
     session.commit()
     return {"items": len(rows), "let_in": let_in, "refused": refused, **settled}
 
@@ -243,23 +243,23 @@ def main(argv: list[str] | None = None) -> int:
                     + json.dumps(judge_library(services, session, limit=max(0, args.limit)), ensure_ascii=False),
                 )
             if args.judge_cases:
-                counts = kb.judge_cases(services, session, paper_cases(session), emit=_say)
+                counts = cases.judge_cases(services, session, paper_cases(session), emit=_say)
                 session.commit()
                 _say("done", "案例判断完成：" + json.dumps(counts, ensure_ascii=False))
             if args.file:
-                taken = kb.file_cards(services, session, emit=_say, limit=max(0, args.limit), force=args.force)
+                taken = filing.file_cards(services, session, emit=_say, limit=max(0, args.limit), force=args.force)
                 _say("done", "卡片归位完成：" + json.dumps(taken.summary(), ensure_ascii=False))
-                placed = kb.file_cases(services, session, emit=_say)
+                placed = filing.file_cases(services, session, emit=_say)
                 _say("done", "案例归位完成：" + json.dumps(placed, ensure_ascii=False))
             if args.leads:
-                _say("done", f"导语完成：{kb.write_leads(services, session, emit=_say)} 条")
+                _say("done", f"导语完成：{filing.write_leads(services, session, emit=_say)} 条")
             if args.signal:
                 _say(
                     "done",
                     "信号：" + json.dumps(set_signal(services, session, refresh=args.refresh), ensure_ascii=False),
                 )
             if args.tidy:
-                _say("done", "整理：" + json.dumps(kb.tidy(services, session, emit=_say), ensure_ascii=False))
+                _say("done", "整理：" + json.dumps(tidy.tidy(services, session, emit=_say), ensure_ascii=False))
             if args.extract:
                 taken = extract(services, session, limit=max(0, args.limit), force=args.force, focus=args.focus)
                 _say("done", "抽取完成：" + json.dumps(taken, ensure_ascii=False))

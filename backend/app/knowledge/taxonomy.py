@@ -2,7 +2,7 @@
 
 A branch that was designed has a key that never changes, whatever the reader renames it to, so the model names a
 category by key and a renamed branch is still the designed one. Only the first two levels are designed. Below
-them the machine grows branches (``kb.py``). The definitions say what belongs where; the model files
+them the machine grows branches (``extract.py``). The definitions say what belongs where; the model files
 cards by comparing a card with them. See ``docs/adr/0002``.
 """
 

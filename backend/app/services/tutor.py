@@ -17,7 +17,7 @@ from app.base.llm import LLMError
 from app.base.utils import iso, squash_ws, truncate, utcnow
 from app.collect.analysis import material_for
 from app.collect.library import quick_search, related_items
-from app.knowledge import kb
+from app.knowledge import nodes, tree
 from app.models import Explainer, Item, ItemContent, KbNode, TutorMessage, TutorSession
 from app.prompts import TUTOR_CHAT_SYSTEM, TUTOR_EXPLAIN_SYSTEM
 
@@ -91,7 +91,7 @@ KNOW_OTHERS = 4
 def _knowledge_block(session: Session, registry: SourceRegistry, item: Item, number: int, *, others: int) -> str:
     """What the tree holds from this item and from its cards: the points the item gave each card, then what
     other sources say on the same card, every statement with the number of the article it comes from."""
-    knowledge = kb.item_knowledge(session, item)
+    knowledge = tree.item_knowledge(session, item)
     if not knowledge["cards"] and knowledge["case"] is None:
         return ""
     lines = ["这篇资料在知识树里："]
@@ -105,9 +105,9 @@ def _knowledge_block(session: Session, registry: SourceRegistry, item: Item, num
         for point in card["points"][:KNOW_OWN]:
             lines.append(f"- 本篇给出的：[{number}] {point['text']}（{point['facet_label']}）")
         node = session.get(KbNode, card["id"])
-        for point, source in kb.card_statements(session, card["id"], limit=others, without_item=item.id):
+        for point, source in tree.card_statements(session, card["id"], limit=others, without_item=item.id):
             state = "，已交叉验证" if point.state == "cross" else ""
-            facet = kb.facet_label(point.facet, node)
+            facet = nodes.facet_label(point.facet, node)
             lines.append(f"- 其他出处的：[{registry.register(source, 'kb')}] {point.text}（{facet}{state}）")
     case = knowledge["case"]
     if case is not None:

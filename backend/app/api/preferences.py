@@ -16,7 +16,7 @@ from app.api import get_services, get_session
 from app.base import preferences as preferences_service
 from app.base.events import log_activity
 from app.base.utils import iso
-from app.knowledge import kb, signal
+from app.knowledge import signal, stale
 from app.models import Preference, Topic
 from app.pipeline.scheduler import LEAD_MINUTES
 from app.schemas.me import PreferencesResponse
@@ -70,7 +70,7 @@ def put_preferences(
     if any(saved[key] != before[key] for key in thresholds):
         # A threshold moved: what each paper and repository has recorded is judged again, and the tree follows.
         signal.rejudge(session, saved)
-        settled = kb.settle_signal(session)
+        settled = stale.settle_signal(session)
     return {"preferences": saved, "meta": _meta(services, session), "settled": settled, **_saved_at(session)}
 
 

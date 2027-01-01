@@ -19,9 +19,10 @@ from app.base.utils import utcnow
 from app.collect import judge
 from app.collect.backlog import worth_analysing
 from app.collect.ingest import ingest_hits
+from app.collect.publishers import PUBLISHERS
 from app.collect.radar import create_scan
 from app.container import Services
-from app.knowledge import kb, signal, taxonomy
+from app.knowledge import cases, extract, filing, nodes, reader, signal, stale, taxonomy, tidy, tree
 from app.models import (
     Item,
     ItemAnalysis,
@@ -190,18 +191,18 @@ def test_the_outline_gives_each_category_its_key_and_definition_and_the_readers_
     with services.db.session() as session:
         seed(session)
         session.commit()
-        outline = kb.outline(session)
+        outline = nodes.outline(session)
         assert "[build.arch.single] 搭建 › 架构 › 单智能体：一个 agent 自己完成任务的架构" in outline
         assert "[eval.method.offline.grading] 测评 › 方法 › 离线测评 › 判分方式：" in outline
         assert "待归类" not in outline and "读者放进来的例子" not in outline
         assert "[build.case" not in outline and "[eval.case" not in outline  # cases hang there, not cards
         article = _article(session)
-        kb.apply_extraction(session, article, {"concepts": [_concept("LLM-as-judge")], "practice": None})
-        assert "LLM-as-judge" not in kb.outline(session)  # what the machine filed is no example
-        kb.move_node(
-            session, kb.find_card(session, "LLM-as-judge"), taxonomy.by_key(session, "eval.method.offline.design").id
+        extract.apply_extraction(session, article, {"concepts": [_concept("LLM-as-judge")], "practice": None})
+        assert "LLM-as-judge" not in nodes.outline(session)  # what the machine filed is no example
+        reader.move_node(
+            session, nodes.find_card(session, "LLM-as-judge"), taxonomy.by_key(session, "eval.method.offline.design").id
         )
-        assert "读者放进来的例子：LLM-as-judge" in kb.outline(session)
+        assert "读者放进来的例子：LLM-as-judge" in nodes.outline(session)
         session.commit()
 
 
@@ -319,7 +320,7 @@ def test_an_articles_subject_becomes_a_card_and_its_statements_become_points(ser
         seed(session)
         session.commit()
         article = _article(session)
-        stats = kb.apply_extraction(
+        stats = extract.apply_extraction(
             session,
             article,
             {
@@ -350,17 +351,17 @@ def test_an_articles_subject_becomes_a_card_and_its_statements_become_points(ser
                 "practice": None,
             },
         )
-        node = kb.find_card(session, "LLM as a judge")  # found by its English name too
+        node = nodes.find_card(session, "LLM as a judge")  # found by its English name too
         assert node is not None
         assert stats == {
             "points": 3,
             "cards": ["LLM-as-judge"],
             "case": 0,
         }  # the fourth statement was about the material
-        assert node.card_kind == "method" and node.origin == "ai" and kb.is_fresh(node)
+        assert node.card_kind == "method" and node.origin == "ai" and nodes.is_fresh(node)
         assert node.parent_id == taxonomy.by_key(session, "eval.method.offline.grading").id and node.focus == "eval"
         assert node.placed_by == "ai" and node.key == ""  # the machine filed it; a card carries no key
-        detail = kb.card_detail(session, node)
+        detail = tree.card_detail(session, node)
         assert [(row["key"], row["label"]) for row in detail["facets"]] == [("principle", "原理"), ("steps", "步骤")]
         principle = detail["facets"][0]["points"]
         assert [row["text"] for row in principle] == [
@@ -394,7 +395,7 @@ def test_what_a_tool_card_can_do_is_named_by_what_it_is_for(services):
         seed(session)
         session.commit()
         building = _article(session, "A tool for agents", url="https://acme.example.com/t1", focus="build")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             building,
             {
@@ -410,7 +411,7 @@ def test_what_a_tool_card_can_do_is_named_by_what_it_is_for(services):
             },
         )
         judging = _article(session, "A judge", url="https://acme.example.com/t2")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             judging,
             {
@@ -422,8 +423,8 @@ def test_what_a_tool_card_can_do_is_named_by_what_it_is_for(services):
                 "practice": None,
             },
         )
-        built = kb.card_detail(session, kb.find_card(session, "bob"))
-        judge = kb.card_detail(session, kb.find_card(session, "promptfoo"))
+        built = tree.card_detail(session, nodes.find_card(session, "bob"))
+        judge = tree.card_detail(session, nodes.find_card(session, "promptfoo"))
         assert [(row["key"], row["label"]) for row in built["facets"]] == [("capability", "能做什么")]
         assert [(row["key"], row["label"]) for row in judge["facets"]] == [("capability", "能测什么")]
         assert built["facet_options"][1]["label"] == "能做什么" and judge["facet_options"][1]["label"] == "能测什么"
@@ -441,7 +442,7 @@ def test_a_card_is_filed_by_its_category_made_on_demand_or_waits_in_待归类(se
         session.delete(coding)
         session.flush()
         article = _article(session)
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             article,
             {
@@ -456,15 +457,15 @@ def test_a_card_is_filed_by_its_category_made_on_demand_or_waits_in_待归类(se
         )
         made = taxonomy.by_key(session, "eval.bench.coding")
         assert made is not None and made.id != old_id and made.name == "编程 Agent" and made.origin == "seed"
-        assert kb.find_card(session, "SWE-bench").parent_id == made.id
+        assert nodes.find_card(session, "SWE-bench").parent_id == made.id
         unsorted = taxonomy.unsorted(session, "eval")
         for name in ("Langfuse", "CoT", "Best-of-n"):
-            assert kb.find_card(session, name).parent_id == unsorted.id
-        assert unsorted.key == "eval.unsorted" and unsorted.parent_id == kb.root(session, "eval").id
+            assert nodes.find_card(session, name).parent_id == unsorted.id
+        assert unsorted.key == "eval.unsorted" and unsorted.parent_id == nodes.root(session, "eval").id
 
         # a designed category the reader deleted is not made again
-        kb.archive_node(session, made)
-        kb.apply_extraction(
+        reader.archive_node(session, made)
+        extract.apply_extraction(
             session,
             _article(session, "Again", url="https://acme.example.com/again"),
             {
@@ -472,7 +473,7 @@ def test_a_card_is_filed_by_its_category_made_on_demand_or_waits_in_待归类(se
                 "practice": None,
             },
         )
-        assert kb.find_card(session, "SWE-bench Verified").parent_id == unsorted.id
+        assert nodes.find_card(session, "SWE-bench Verified").parent_id == unsorted.id
         assert taxonomy.by_key(session, "eval.bench.coding") is None
 
         # nothing fits: the model proposes a sub-category under one that exists, and the card goes under it
@@ -482,7 +483,7 @@ def test_a_card_is_filed_by_its_category_made_on_demand_or_waits_in_待归类(se
             "definition": "把同一个 harness 接到别的模型上。",
         }
         building = _article(session, "Harness work", url="https://acme.example.com/h", focus="build")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             building,
             {
@@ -495,10 +496,10 @@ def test_a_card_is_filed_by_its_category_made_on_demand_or_waits_in_待归类(se
         assert grown.parent_id == taxonomy.by_key(session, "build.harness.engineering").id
         assert (
             grown.definition == proposal["definition"]
-            and kb.find_card(session, "Harness adapter").parent_id == grown.id
+            and nodes.find_card(session, "Harness adapter").parent_id == grown.id
         )
         # the same proposal again reuses it, and a name that stands for a card means the category that card sits in
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             _article(session, "More harness work", url="https://acme.example.com/h2", focus="build"),
             {
@@ -509,14 +510,14 @@ def test_a_card_is_filed_by_its_category_made_on_demand_or_waits_in_待归类(se
                 "practice": None,
             },
         )
-        assert all(kb.find_card(session, name).parent_id == grown.id for name in ("Adapter kit", "Adapter kit 2"))
+        assert all(nodes.find_card(session, name).parent_id == grown.id for name in ("Adapter kit", "Adapter kit 2"))
         assert (
             session.execute(select(func.count()).select_from(KbNode).where(KbNode.name == "Harness 适配")).scalar_one()
             == 1
         )
 
         # a proposal under a category of the first level is refused: the machine never adds one there
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             _article(session, "Loops", url="https://acme.example.com/loops", focus="build"),
             {
@@ -531,12 +532,12 @@ def test_a_card_is_filed_by_its_category_made_on_demand_or_waits_in_待归类(se
                 "practice": None,
             },
         )
-        assert kb.find_card(session, "Loop guard").parent_id == taxonomy.unsorted(session, "build").id
+        assert nodes.find_card(session, "Loop guard").parent_id == taxonomy.unsorted(session, "build").id
         assert session.execute(select(KbNode).where(KbNode.name == "循环守护")).first() is None
 
         # a sub-category the reader deleted is not made again either
-        kb.archive_node(session, grown)
-        kb.apply_extraction(
+        reader.archive_node(session, grown)
+        extract.apply_extraction(
             session,
             _article(session, "Yet more", url="https://acme.example.com/h3", focus="build"),
             {
@@ -544,17 +545,17 @@ def test_a_card_is_filed_by_its_category_made_on_demand_or_waits_in_待归类(se
                 "practice": None,
             },
         )
-        assert kb.find_card(session, "Adapter kit 3").parent_id == taxonomy.unsorted(session, "build").id
+        assert nodes.find_card(session, "Adapter kit 3").parent_id == taxonomy.unsorted(session, "build").id
         assert [
             row.status for row in session.execute(select(KbNode).where(KbNode.name == "Harness 适配")).scalars()
         ] == ["archived"]
 
         # A thing only mentioned, with no card to be mentioned in and no subject card either: nothing is written.
         mention = _article(session, "Only a mention", url="https://acme.example.com/mention", focus="build")
-        stats = kb.apply_extraction(
+        stats = extract.apply_extraction(
             session, mention, {"concepts": [_concept("Needle", subject=False, parent="搭建")], "practice": None}
         )
-        assert stats == {"points": 0, "cards": [], "case": 0} and kb.find_card(session, "Needle") is None
+        assert stats == {"points": 0, "cards": [], "case": 0} and nodes.find_card(session, "Needle") is None
         assert session.execute(select(KbSighting)).scalars().one().name_key == "needle"  # but it is remembered
         session.commit()
 
@@ -563,13 +564,13 @@ def test_a_card_the_reader_deleted_is_not_made_again(services):
     with services.db.session() as session:
         seed(session)
         session.commit()
-        kb.apply_extraction(session, _article(session), {"concepts": [_concept("LLM-as-judge")], "practice": None})
-        node = kb.find_card(session, "LLM-as-judge")
-        kb.archive_node(session, node)
+        extract.apply_extraction(session, _article(session), {"concepts": [_concept("LLM-as-judge")], "practice": None})
+        node = nodes.find_card(session, "LLM-as-judge")
+        reader.archive_node(session, node)
         second = _article(session, "Another team's judge", url="https://beta.example.com/eval")
-        stats = kb.apply_extraction(session, second, {"concepts": [_concept("LLM-as-judge")], "practice": None})
+        stats = extract.apply_extraction(session, second, {"concepts": [_concept("LLM-as-judge")], "practice": None})
         assert stats == {"points": 0, "cards": [], "case": 0}
-        assert kb.find_card(session, "LLM-as-judge").status == "archived"
+        assert nodes.find_card(session, "LLM-as-judge").status == "archived"
         session.commit()
 
 
@@ -578,7 +579,7 @@ def test_a_thing_two_teams_use_becomes_a_card_and_its_points_move_onto_it(servic
         seed(session)
         session.commit()
         acme = _article(session, "Acme: our coding agent", url="https://acme.example.com/agent", focus="build")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             acme,
             {
@@ -594,8 +595,8 @@ def test_a_thing_two_teams_use_becomes_a_card_and_its_points_move_onto_it(servic
                 "practice": None,
             },
         )
-        assert kb.find_card(session, "Reflexion") is None  # one team using it is not enough for a card
-        react = kb.find_card(session, "ReAct")
+        assert nodes.find_card(session, "Reflexion") is None  # one team using it is not enough for a card
+        react = nodes.find_card(session, "ReAct")
         assert _texts(session, react.id, "principle") == [
             "让评审比较两份输出。",
             "把失败的尝试写成文字提示再试一次。",
@@ -605,14 +606,14 @@ def test_a_thing_two_teams_use_becomes_a_card_and_its_points_move_onto_it(servic
 
         # The same team again changes nothing; a second team makes the card.
         again = _article(session, "Acme: our coding agent 2", url="https://acme.example.com/agent2", focus="build")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session, again, {"concepts": [_concept("Self-check", subject=False, parent="单智能体")], "practice": None}
         )
-        assert kb.find_card(session, "Self-check") is None
+        assert nodes.find_card(session, "Self-check") is None
         beta = _article(
             session, "Beta: agents in review", url="https://beta.example.com/review", focus="build", author="Beta Team"
         )
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             beta,
             {
@@ -622,9 +623,9 @@ def test_a_thing_two_teams_use_becomes_a_card_and_its_points_move_onto_it(servic
                 "practice": None,
             },
         )
-        reflexion = kb.find_card(session, "Reflexion")
+        reflexion = nodes.find_card(session, "Reflexion")
         # a card is a leaf: it goes into the category of the card it was named after, not under that card
-        assert reflexion is not None and kb.is_fresh(reflexion) and reflexion.parent_id == react.parent_id
+        assert reflexion is not None and nodes.is_fresh(reflexion) and reflexion.parent_id == react.parent_id
         assert reflexion.origin == "ai"
         assert _texts(session, reflexion.id, "principle") == ["把失败的尝试写成文字提示再试一次。"]
         assert _texts(session, reflexion.id, "limit") == ["多试一轮要多花一倍调用。"]
@@ -633,7 +634,7 @@ def test_a_thing_two_teams_use_becomes_a_card_and_its_points_move_onto_it(servic
         assert [(row.name_key, row.team) for row in session.execute(select(KbSighting)).scalars()] == [
             ("selfcheck", "Acme Team")
         ]
-        assert kb.card_detail(session, react)["children"] == []
+        assert tree.card_detail(session, react)["children"] == []
         session.commit()
 
 
@@ -653,7 +654,7 @@ def test_an_article_that_reports_what_a_team_did_is_recorded_as_a_case(services)
             "limits": ["只测了一个场景"],
             "used": ["LLM-as-judge", "没有登记的东西"],
         }
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             article,
             {"concepts": [_concept("LLM-as-judge")], "practice": practice},
@@ -662,12 +663,12 @@ def test_an_article_that_reports_what_a_team_did_is_recorded_as_a_case(services)
         assert case.team == "美团" and case.title == "美团用成对比较评测客服 agent" and case.focus == "eval"
         # it is a leaf of the tree, under the kind of agent it is about
         assert case.branch_id == taxonomy.by_key(session, "eval.case.chat").id
-        chat = _child(_child(kb.tree(session)["roots"][1], "具体案例"), "对话 agent")
+        chat = _child(_child(tree.tree(session)["roots"][1], "具体案例"), "对话 agent")
         assert [(leaf["kind"], leaf["name"], leaf["team"]) for leaf in chat["children"]] == [
             ("case", "美团用成对比较评测客服 agent", "美团")
         ]
         assert chat["cases"] == 1 and chat["cards"] == 0 and chat["sources"] == {"hand": 0, "paper": 0, "repo": 0}
-        detail = kb.case_detail(session, case)
+        detail = tree.case_detail(session, case)
         assert [(row["key"], len(row["points"])) for row in detail["fields"]] == [
             ("scenario", 1),
             ("approach", 1),
@@ -677,15 +678,17 @@ def test_an_article_that_reports_what_a_team_did_is_recorded_as_a_case(services)
         assert detail["fields"][2]["points"][0]["text"] == "一致率 0.81"
         assert detail["fields"][2]["points"][0]["item"]["id"] == article.id
         assert [card["name"] for card in detail["cards"]] == ["LLM-as-judge"]
-        listed = kb.cases(session)
+        listed = tree.cases(session)
         assert listed["total"] == 1 and listed["teams"] == [("美团", 1)] and listed["cases"][0]["cards"]
-        card = kb.card_detail(session, kb.find_card(session, "LLM-as-judge"))
+        card = tree.card_detail(session, nodes.find_card(session, "LLM-as-judge"))
         assert [row["title"] for row in card["used_in"]] == ["美团用成对比较评测客服 agent"]
         assert card["used_in"][0]["cards"] == []  # on a card, a case is a line that opens the case
 
         # A method paper is not a case: a practice object without any field writes nothing.
         paper = _article(session, "A method", url="https://arxiv.org/abs/2401.00011", source_type="paper")
-        kb.apply_extraction(session, paper, {"concepts": [_concept("pass@k")], "practice": {"title": "Only a title"}})
+        extract.apply_extraction(
+            session, paper, {"concepts": [_concept("pass@k")], "practice": {"title": "Only a title"}}
+        )
         assert session.execute(select(func.count()).select_from(KbCase)).scalar_one() == 1
         session.commit()
 
@@ -695,9 +698,9 @@ def test_extracting_again_replaces_what_the_article_gave_before(services):
         seed(session)
         session.commit()
         article = _article(session)
-        kb.apply_extraction(session, article, {"concepts": [_concept("LLM-as-judge")], "practice": None})
-        judge = kb.find_card(session, "LLM-as-judge")
-        again = kb.apply_extraction(
+        extract.apply_extraction(session, article, {"concepts": [_concept("LLM-as-judge")], "practice": None})
+        judge = nodes.find_card(session, "LLM-as-judge")
+        again = extract.apply_extraction(
             session,
             article,
             {"concepts": [_concept("pass@k")], "practice": {"title": "一轮 pass@k 评测", "results": ["成功率 0.6"]}},
@@ -708,12 +711,12 @@ def test_extracting_again_replaces_what_the_article_gave_before(services):
             "archived",
             "empty",
         )
-        assert _texts(session, kb.find_card(session, "pass@k").id, "principle") == ["让评审比较两份输出。"]
+        assert _texts(session, nodes.find_card(session, "pass@k").id, "principle") == ["让评审比较两份输出。"]
         assert again["cards"] == ["pass@k"]  # pass@k shares nothing with the card that is left: another card
         assert session.execute(select(func.count()).select_from(KbPoint)).scalar_one() == 2  # the card, the case
         assert session.execute(select(KbExtraction)).scalars().one().item_id == article.id
-        assert kb.tree(session)["counts"]["retired"] == {"empty": 1}
-        kb.apply_extraction(session, article, {"concepts": [_concept("LLM-as-judge")], "practice": None})
+        assert tree.tree(session)["counts"]["retired"] == {"empty": 1}
+        extract.apply_extraction(session, article, {"concepts": [_concept("LLM-as-judge")], "practice": None})
         session.refresh(judge)
         assert (judge.status, judge.retired_by) == ("active", "")
         assert _texts(session, judge.id, "principle") == ["让评审比较两份输出。"]
@@ -725,20 +728,20 @@ def test_an_article_asked_again_keeps_the_card_it_made_under_whatever_name(servi
         seed(session)
         session.commit()
         article = _article(session)
-        kb.apply_extraction(session, article, {"concepts": [_concept("模型评审")], "practice": None})
-        card = kb.find_card(session, "模型评审")
+        extract.apply_extraction(session, article, {"concepts": [_concept("模型评审")], "practice": None})
+        card = nodes.find_card(session, "模型评审")
         # read in full, the model names the same thing another way: the same card, with that name for an alias,
         # not a second card beside an emptied one
-        stats = kb.apply_extraction(
+        stats = extract.apply_extraction(
             session,
             article,
             {"concepts": [_concept("让模型评审输出", points=(("原理", "让模型给输出打分。"),))], "practice": None},
         )
         assert stats == {"points": 1, "cards": [], "case": 0}
         assert card.status == "active" and card.name == "模型评审" and card.aliases == ["让模型评审输出"]
-        assert kb.find_card(session, "让模型评审输出").id == card.id
+        assert nodes.find_card(session, "让模型评审输出").id == card.id
         assert _texts(session, card.id, "principle") == ["让模型给输出打分。"]
-        assert kb.tree(session)["counts"]["retired"] == {}
+        assert tree.tree(session)["counts"]["retired"] == {}
         session.commit()
 
 
@@ -748,18 +751,18 @@ def test_a_card_another_article_also_holds_up_is_left_alone_when_one_is_asked_ag
         session.commit()
         first = _article(session)
         second = _article(session, "Another take", url="https://acme.example.com/second")
-        kb.apply_extraction(session, first, {"concepts": [_concept("LLM-as-judge")], "practice": None})
-        kb.apply_extraction(
+        extract.apply_extraction(session, first, {"concepts": [_concept("LLM-as-judge")], "practice": None})
+        extract.apply_extraction(
             session,
             second,
             {"concepts": [_concept("LLM-as-judge", points=(("原理", "多个评审取多数更稳。"),))], "practice": None},
         )
-        card = kb.find_card(session, "LLM-as-judge")
+        card = nodes.find_card(session, "LLM-as-judge")
         # the first article is asked again and names the card no more: the second still holds it up
-        kb.apply_extraction(session, first, {"concepts": [_concept("pass@k")], "practice": None})
+        extract.apply_extraction(session, first, {"concepts": [_concept("pass@k")], "practice": None})
         assert card.status == "active" and card.retired_by == ""
         assert _texts(session, card.id, "principle") == ["多个评审取多数更稳。"]
-        assert kb.tree(session)["counts"]["retired"] == {}
+        assert tree.tree(session)["counts"]["retired"] == {}
         session.commit()
 
 
@@ -768,20 +771,20 @@ def test_a_card_that_holds_a_card_of_the_tree_stays_when_it_is_emptied(services)
         seed(session)
         session.commit()
         article = _article(session)
-        kb.apply_extraction(session, article, {"concepts": [_concept("LLM-as-judge")], "practice": None})
+        extract.apply_extraction(session, article, {"concepts": [_concept("LLM-as-judge")], "practice": None})
         other = _article(session, "Another take", url="https://acme.example.com/second")
-        kb.apply_extraction(session, other, {"concepts": [_concept("pass@k")], "practice": None})
-        judge, passk = kb.find_card(session, "LLM-as-judge"), kb.find_card(session, "pass@k")
+        extract.apply_extraction(session, other, {"concepts": [_concept("pass@k")], "practice": None})
+        judge, passk = nodes.find_card(session, "LLM-as-judge"), nodes.find_card(session, "pass@k")
         passk.parent_id = judge.id  # the reader nested one card under the other
         session.flush()
 
         # named no more and emptied, with a card of the tree under it: it stays where it is
-        kb.apply_extraction(session, article, {"concepts": [_concept("Sandboxing tools")], "practice": None})
+        extract.apply_extraction(session, article, {"concepts": [_concept("Sandboxing tools")], "practice": None})
         assert judge.status == "active" and judge.retired_by == ""
-        assert kb.settle_signal(session)["cards"] == 0 and judge.status == "active"
+        assert stale.settle_signal(session)["cards"] == 0 and judge.status == "active"
         # the card under it goes: nothing holds the emptied card up, and the round takes it off the tree
-        kb.archive_node(session, passk)
-        assert kb.settle_signal(session)["cards"] == 1
+        reader.archive_node(session, passk)
+        assert stale.settle_signal(session)["cards"] == 1
         session.refresh(judge)
         assert (judge.status, judge.retired_by) == ("archived", "empty")
         session.commit()
@@ -802,7 +805,7 @@ def test_extraction_asks_each_first_hand_article_once_and_skips_the_rest(setting
         unanalysed.analysis_status = "pending"
         session.commit()
         events: list = []
-        outcome = kb.extract_items(
+        outcome = extract.extract_items(
             services, session, [taken, second_hand, background, unanalysed], emit=lambda *event: events.append(event)
         )
         assert (outcome.items, outcome.points, outcome.cards, outcome.cases, outcome.failed) == (
@@ -817,20 +820,20 @@ def test_extraction_asks_each_first_hand_article_once_and_skips_the_rest(setting
         assert "[eval.method] 测评 › 方法：怎么测。" in prompt and taken.title in prompt and "一致率 0.81" in prompt
         assert model.calls[0]["messages"][0]["content"].startswith("你是严谨的技术编辑")
         assert events[-1][1] == "抽出 1 条知识点，新建 1 张卡，0 个实践案例"
-        assert kb.extract_items(services, session, [taken]).items == 0  # asked once
+        assert extract.extract_items(services, session, [taken]).items == 0  # asked once
         assert len(model.calls) == 1
 
         # Asked again by force: an answer that is not the agreed shape, then a model that cannot be reached.
         model.steps.extend([LLMResponse(content="[]"), _unreachable])
-        assert kb.extract_items(services, session, [taken], force=True).failed == [taken.id]
-        assert kb.extract_items(services, session, [taken], force=True).failed == [taken.id]
+        assert extract.extract_items(services, session, [taken], force=True).failed == [taken.id]
+        assert extract.extract_items(services, session, [taken], force=True).failed == [taken.id]
         assert len(model.calls) == 3
-        assert kb.find_card(session, "LLM-as-judge") is not None  # what the first pass wrote still stands
+        assert nodes.find_card(session, "LLM-as-judge") is not None  # what the first pass wrote still stands
         session.commit()
 
 
 def test_the_tree_is_read_again_between_batches_of_articles(settings, web, monkeypatch):
-    monkeypatch.setattr(kb, "EXTRACT_CHUNK", 2)
+    monkeypatch.setattr(extract, "EXTRACT_CHUNK", 2)
     proposal = {"under": "eval.method.framework", "name": "早期做法", "definition": "还没归到别处的做法。"}
     model = ScriptedLLM(
         [
@@ -846,7 +849,7 @@ def test_the_tree_is_read_again_between_batches_of_articles(settings, web, monke
         articles = [_article(session, f"Article {i}", url=f"https://acme.example.com/b{i}") for i in range(3)]
         session.commit()
         events: list = []
-        outcome = kb.extract_items(services, session, articles, emit=lambda *event: events.append(event))
+        outcome = extract.extract_items(services, session, articles, emit=lambda *event: events.append(event))
         assert outcome.items == 3 and sorted(outcome.cards) == ["Early", "Last", "Later"]
         # the third article was asked about after the first two were written: the branch the first answer grew
         # is in its outline
@@ -860,7 +863,7 @@ def test_an_answer_that_is_not_the_shape_agreed_is_refused_before_anything_is_wr
     with services.db.session() as session:
         article = _article(session)
         with pytest.raises(ValueError):
-            kb.apply_extraction(session, article, ["not", "a", "dict"])
+            extract.apply_extraction(session, article, ["not", "a", "dict"])
         assert session.execute(select(KbPoint)).scalars().all() == []
         session.commit()
 
@@ -868,7 +871,7 @@ def test_an_answer_that_is_not_the_shape_agreed_is_refused_before_anything_is_wr
 def test_demo_mode_takes_nothing_from_any_article(services):
     with services.db.session() as session:
         article = _article(session)
-        assert kb.extract_items(services, session, [article]).items == 0
+        assert extract.extract_items(services, session, [article]).items == 0
         session.commit()
 
 
@@ -919,26 +922,26 @@ def test_an_article_asked_from_its_snippet_is_asked_again_once_its_page_has_been
         session.commit()
 
         # asked once with nothing but the snippet
-        outcome = kb.extract_items(services, session, [page])
+        outcome = extract.extract_items(services, session, [page])
         assert outcome.items == 1 and "仅搜索摘要" in model.calls[0]["messages"][1]["content"]
-        assert not kb.needs_extraction(session, page)  # asked, and its page has not been read
+        assert not extract.needs_extraction(session, page)  # asked, and its page has not been read
 
         web.data["pages"] = {
             "acme.example.com/page": _page(long),
             "acme.example.com/abstract": _page("Only the abstract. " * 50),
         }
-        counts = kb.fetch_text(
+        counts = extract.fetch_text(
             services, session, [page, abstract, down], emit=lambda kind, message, data=None: said.append(message)
         )
         assert counts == {"read": 1, "thin": 1, "failed": 1, "skipped": 0}
         assert [item.content_status for item in (page, abstract, down)] == ["fulltext", "fulltext", "failed"]
         assert said == ["先取 3 篇文章的全文", "取到全文 1 篇，1 篇没取到"]
         # a page that did not come is left alone for a week
-        assert kb.fetch_text(services, session, [down]) == {"read": 0, "thin": 0, "failed": 0, "skipped": 1}
+        assert extract.fetch_text(services, session, [down]) == {"read": 0, "thin": 0, "failed": 0, "skipped": 1}
 
         # the page with something in it brings the article back; the other two are asked for the first time
-        assert kb.needs_extraction(session, page)
-        outcome = kb.extract_items(services, session, [page, abstract, down])
+        assert extract.needs_extraction(session, page)
+        outcome = extract.extract_items(services, session, [page, abstract, down])
         assert outcome.items == 3 and len(model.calls) == 4
         asked = [call["messages"][1]["content"] for call in model.calls[1:]]
         assert "正文节选" in asked[0] and "calibrated" in asked[0] and "Only the abstract" in asked[1]
@@ -947,8 +950,8 @@ def test_an_article_asked_from_its_snippet_is_asked_again_once_its_page_has_been
         assert session.get(KbExtraction, abstract.id).stats["from_text"] is False
         # asked from its page, it is not asked again, not even when the page is read once more; and an abstract
         # alone never brings an article back
-        assert not kb.needs_extraction(session, page) and not kb.needs_extraction(session, abstract)
-        assert kb.fetch_text(services, session, [page]) == {"read": 0, "thin": 0, "failed": 0, "skipped": 0}
+        assert not extract.needs_extraction(session, page) and not extract.needs_extraction(session, abstract)
+        assert extract.fetch_text(services, session, [page]) == {"read": 0, "thin": 0, "failed": 0, "skipped": 0}
         assert {page.id, abstract.id, down.id}.isdisjoint({item.id for item in kbcli.candidates(session, force=False)})
 
         # a record older than the rule does not say whether the page was there: it was, if it had been read
@@ -959,12 +962,12 @@ def test_an_article_asked_from_its_snippet_is_asked_again_once_its_page_has_been
         abstract_page = session.get(ItemContent, abstract.id)
         abstract_page.text, abstract_page.status, abstract_page.fetched_at = long, "ok", utcnow() - timedelta(days=2)
         session.flush()
-        assert kb.has_text(session, abstract) and not kb.needs_extraction(session, abstract)
+        assert extract.has_text(session, abstract) and not extract.needs_extraction(session, abstract)
         # a page read only after the tree asked brings the article back
         down_page = session.get(ItemContent, down.id)
         down_page.text, down_page.status, down_page.fetched_at = long, "ok", utcnow()
         session.flush()
-        assert kb.needs_extraction(session, down)
+        assert extract.needs_extraction(session, down)
         session.commit()
 
 
@@ -974,11 +977,11 @@ def test_what_was_said_of_an_articles_practice_stands_when_the_article_is_asked_
         seed(session)
         session.commit()
         paper = _article(session, url="https://acme.example.com/practice")
-        kb.apply_extraction(session, paper, {"concepts": [], "practice": practice})
+        extract.apply_extraction(session, paper, {"concepts": [], "practice": practice})
         turned_down = session.execute(select(KbCase)).scalars().one()
         turned_down.status, turned_down.review, turned_down.reviewed_at = "rejected", "仅在合成基准上评测", utcnow()
         deployment = _article(session, "A deployment", url="https://acme.example.com/deployment")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session, deployment, {"concepts": [], "practice": {**practice, "title": "Acme 给客户做的问答"}}
         )
         starred = session.execute(select(KbCase).where(KbCase.item_id == deployment.id)).scalars().one()
@@ -986,8 +989,8 @@ def test_what_was_said_of_an_articles_practice_stands_when_the_article_is_asked_
         session.flush()
 
         # asked again from its page: the new case keeps the verdict and the star, and holds what was said now
-        kb.apply_extraction(session, paper, {"concepts": [], "practice": {**practice, "results": ["一致率 0.90"]}})
-        kb.apply_extraction(
+        extract.apply_extraction(session, paper, {"concepts": [], "practice": {**practice, "results": ["一致率 0.90"]}})
+        extract.apply_extraction(
             session,
             deployment,
             {"concepts": [], "practice": {**practice, "title": "Acme 给客户做的问答", "results": ["节省 30%"]}},
@@ -1168,7 +1171,7 @@ def test_the_model_says_which_cases_from_papers_are_practice_and_why(settings, w
         deployed = _article(session, "Deployed at a bank", url="https://arxiv.org/abs/2401.00022", source_type="paper")
         blog = _article(session, "A team writes it up", url="https://acme.example.com/p1")
         for article in (proposal, deployed, blog):
-            kb.apply_extraction(
+            extract.apply_extraction(
                 session,
                 article,
                 {
@@ -1180,9 +1183,12 @@ def test_the_model_says_which_cases_from_papers_are_practice_and_why(settings, w
         marked.status = "rejected"  # the reader said so themselves
         session.commit()
 
-        cases = kbcli.paper_cases(session)
-        assert {case.item_id for case in cases} == {proposal.id, deployed.id}  # the reader's own mark is left alone
-        counts = kb.judge_cases(services, session, list(session.execute(select(KbCase)).scalars()))
+        open_cases = kbcli.paper_cases(session)
+        assert {case.item_id for case in open_cases} == {
+            proposal.id,
+            deployed.id,
+        }  # the reader's own mark is left alone
+        counts = cases.judge_cases(services, session, list(session.execute(select(KbCase)).scalars()))
         assert counts == {"kept": 1, "rejected": 1, "failed": 0}
         by_item = {case.item_id: case for case in session.execute(select(KbCase)).scalars()}
         assert by_item[proposal.id].status == "rejected" and by_item[proposal.id].review == "提出基准并在题库上验证"
@@ -1190,7 +1196,7 @@ def test_the_model_says_which_cases_from_papers_are_practice_and_why(settings, w
         assert by_item[blog.id].status == "rejected" and by_item[blog.id].reviewed_at is None
         prompt = model.calls[0]["messages"][1]["content"]
         assert "A new benchmark" in prompt and "一致率 0.8" in prompt and "A team writes it up" not in prompt
-        assert kb.judge_cases(services, session, list(session.execute(select(KbCase)).scalars())) == {
+        assert cases.judge_cases(services, session, list(session.execute(select(KbCase)).scalars())) == {
             "kept": 0,
             "rejected": 0,
             "failed": 0,
@@ -1232,7 +1238,7 @@ def test_a_point_can_be_starred_and_moved_to_another_facet_of_its_card(client):
 def test_a_case_the_reader_rejects_leaves_the_lists(client):
     session = client.app.state.services.db.session()
     article = _article(session)
-    kb.apply_extraction(
+    extract.apply_extraction(
         session,
         article,
         {
@@ -1275,8 +1281,8 @@ def test_the_authors_list_counts_first_hand_articles_on_the_focus(services):
         other = _raw(session, "A model release", url="a2")
         other.publisher, other.focus, other.first_hand = "openai", "background", True
         session.commit()
-        authors = {row["key"]: row["articles"] for row in kb.authors(session)}
-        assert authors["meituan"] == 1 and authors["openai"] == 0 and len(authors) == len(kb.PUBLISHERS)
+        authors = {row["key"]: row["articles"] for row in tree.authors(session)}
+        assert authors["meituan"] == 1 and authors["openai"] == 0 and len(authors) == len(PUBLISHERS)
         session.commit()
 
 
@@ -1457,7 +1463,7 @@ def test_the_model_files_the_cards_nobody_placed_and_leaves_the_readers_own_alon
         session.commit()
 
         events: list = []
-        outcome = kb.file_cards(services, session, emit=lambda *event: events.append(event))
+        outcome = filing.file_cards(services, session, emit=lambda *event: events.append(event))
         session.commit()
         assert outcome.summary() == {
             "cards": 2,
@@ -1491,12 +1497,12 @@ def test_the_model_files_the_cards_nobody_placed_and_leaves_the_readers_own_alon
         late = _card(session, memory, "Late")
         session.commit()
         model.steps.append(_unreachable)
-        assert kb.file_cards(services, session).summary()["failed"] == 1 and late.parent_id == memory.id
+        assert filing.file_cards(services, session).summary()["failed"] == 1 and late.parent_id == memory.id
         model.steps.append(filer)
-        again = kb.file_cards(services, session).summary()
+        again = filing.file_cards(services, session).summary()
         assert again["failed"] == 0 and late.parent_id == taxonomy.by_key(session, "eval.bench.coding").id
         # everything is placed now: the model is not asked again
-        assert kb.file_cards(services, session).summary()["cards"] == 0 and len(model.calls) == 3
+        assert filing.file_cards(services, session).summary()["cards"] == 0 and len(model.calls) == 3
         session.commit()
 
 
@@ -1531,14 +1537,14 @@ def test_the_model_says_which_kind_of_agent_each_case_is_about(settings, web):
             case("不是案例", "eval", "rejected"),
         )
         session.commit()
-        assert kb.file_cases(services, session) == {"cases": 3, "failed": 0, "grown": 1}
+        assert filing.file_cases(services, session) == {"cases": 3, "failed": 0, "grown": 1}
         session.commit()
         assert support.branch_id == taxonomy.by_key(session, "eval.case.chat").id
         grown = session.execute(select(KbNode).where(KbNode.name == "运维 agent")).scalar_one()
         assert grown.parent_id == taxonomy.by_key(session, "build.case").id and ops.branch_id == grown.id
         assert patch.branch_id == taxonomy.by_key(session, "build.case").id  # the other root's category is not taken
         assert gone.branch_id is None  # a case that is not a case is not put on the tree
-        chat = _child(_child(kb.tree(session)["roots"][1], "具体案例"), "对话 agent")
+        chat = _child(_child(tree.tree(session)["roots"][1], "具体案例"), "对话 agent")
         assert [leaf["kind"] for leaf in chat["children"]] == ["case"] and chat["children"][0][
             "name"
         ] == "客服 agent 的评测"
@@ -1548,14 +1554,14 @@ def test_the_model_says_which_kind_of_agent_each_case_is_about(settings, web):
         assert "[build.case.llm] 搭建 › 具体案例 › 模型与 LLM 应用" in prompt and "不是案例" not in prompt
         # a category the reader deleted is not made again: the case stands under 具体案例 itself.
         # Only the case that hangs nowhere is asked about; one already filed is left where it is.
-        kb.archive_node(session, taxonomy.by_key(session, "eval.case.chat"))
+        reader.archive_node(session, taxonomy.by_key(session, "eval.case.chat"))
         support.branch_id = None
         session.commit()
         model.steps.append(filer)
-        assert kb.file_cases(services, session) == {"cases": 1, "failed": 0, "grown": 0}
+        assert filing.file_cases(services, session) == {"cases": 1, "failed": 0, "grown": 0}
         assert support.branch_id == taxonomy.by_key(session, "eval.case").id
         session.commit()
-        assert kb.file_cases(services, session) == {"cases": 0, "failed": 0, "grown": 0} and len(model.calls) == 2
+        assert filing.file_cases(services, session) == {"cases": 0, "failed": 0, "grown": 0} and len(model.calls) == 2
 
 
 def _stale_step(said: dict[str, tuple[str, str]]):
@@ -1565,7 +1571,7 @@ def _stale_step(said: dict[str, tuple[str, str]]):
 
 
 def _statements(session, card_name: str) -> tuple[KbNode, list[KbPoint]]:
-    card = kb.find_card(session, card_name)
+    card = nodes.find_card(session, card_name)
     points = list(
         session.execute(
             select(KbPoint).where(KbPoint.node_id == card.id).order_by(KbPoint.created_at, KbPoint.id)
@@ -1579,7 +1585,7 @@ def test_a_newer_article_marks_the_statements_it_shows_to_be_out_of_date(setting
     services = _live(settings, web, model, stale=True)
     with services.db.session() as session:
         older = _article(session, "How we judged agents last year", url="https://acme.example.com/old")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             older,
             {
@@ -1590,7 +1596,7 @@ def test_a_newer_article_marks_the_statements_it_shows_to_be_out_of_date(setting
             },
         )
         newer = _article(session, "How we judge agents now", url="https://acme.example.com/new")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             newer,
             {
@@ -1609,7 +1615,7 @@ def test_a_newer_article_marks_the_statements_it_shows_to_be_out_of_date(setting
             )
         )
         events: list[tuple] = []
-        done = kb.mark_stale(services, session, [newer], emit=lambda *event: events.append(event))
+        done = stale.mark_stale(services, session, [newer], emit=lambda *event: events.append(event))
         assert (done.asked, done.marked, done.failed) == (1, 1, 0)
         session.commit()
         # The mark carries the newer article, its words and why. The statement itself is as it was.
@@ -1629,7 +1635,7 @@ def test_a_newer_article_marks_the_statements_it_shows_to_be_out_of_date(setting
             "1 条知识点被新文章标为过时",
         ]
         # what the pages and the search say
-        page = kb.card_detail(session, card)
+        page = tree.card_detail(session, card)
         shown = {point["id"]: point for facet in page["facets"] for point in facet["points"]}
         mark = shown[first.id]["stale"]
         assert (mark["item"]["id"], mark["quote"], mark["why"], bool(mark["at"])) == (
@@ -1638,10 +1644,10 @@ def test_a_newer_article_marks_the_statements_it_shows_to_be_out_of_date(setting
             "新文章说单个强评审更准，取代多数投票",
             True,
         )
-        assert shown[second.id]["stale"] is None and kb.tree(session)["counts"]["stale"] == 1
-        found = next(row for row in kb.search_points(session, "取多数") if row["id"] == first.id)
+        assert shown[second.id]["stale"] is None and tree.tree(session)["counts"]["stale"] == 1
+        found = next(row for row in tree.search_points(session, "取多数") if row["id"] == first.id)
         assert (found["stale_by"], found["stale_why"]) == (newer.id, "新文章说单个强评审更准，取代多数投票")
-        assert "stale_by" not in next(row for row in kb.search_points(session, "取多数") if row["id"] == own.id)
+        assert "stale_by" not in next(row for row in tree.search_points(session, "取多数") if row["id"] == own.id)
 
 
 def test_an_older_article_cannot_show_a_newer_one_to_be_out_of_date(services):
@@ -1649,13 +1655,13 @@ def test_an_older_article_cannot_show_a_newer_one_to_be_out_of_date(services):
         seed(session)
         session.commit()
         june = _article(session, "The June take", url="https://acme.example.com/june")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             june,
             {"concepts": [_concept("LLM-as-judge", points=(("原理", "六月的说法。"),))], "practice": None},
         )
         january = _article(session, "The January take", url="https://acme.example.com/january")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             january,
             {"concepts": [_concept("LLM-as-judge", points=(("原理", "一月的说法。"),))], "practice": None},
@@ -1664,12 +1670,14 @@ def test_an_older_article_cannot_show_a_newer_one_to_be_out_of_date(services):
         session.commit()
         _card, (june_point, january_point) = _statements(session, "LLM-as-judge")
         # the newer article may show the older statement to be 过时, and not the other way round
-        assert kb.stale_candidates(session, june) == [january_point]
-        assert kb.stale_candidates(session, january) == []
+        assert stale.stale_candidates(session, june) == [january_point]
+        assert stale.stale_candidates(session, january) == []
         # an article whose date is unknown still gets its request
         june.published_at = None
         session.commit()
-        assert "日期不详" in kb._stale_prompt(june, [], []) and kb.stale_candidates(session, june) == [january_point]
+        assert "日期不详" in stale._stale_prompt(june, [], []) and stale.stale_candidates(session, june) == [
+            january_point
+        ]
 
 
 def test_the_check_follows_the_extraction_and_leaves_alone_what_the_reader_kept(settings, web):
@@ -1677,7 +1685,7 @@ def test_the_check_follows_the_extraction_and_leaves_alone_what_the_reader_kept(
     services = _live(settings, web, model, stale=True)
     with services.db.session() as session:
         older = _article(session, "How we judged agents last year", url="https://acme.example.com/old")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             older,
             {"concepts": [_concept("LLM-as-judge", points=(("原理", "多个评审取多数更稳。"),))], "practice": None},
@@ -1688,14 +1696,14 @@ def test_the_check_follows_the_extraction_and_leaves_alone_what_the_reader_kept(
         model.steps.append(_answer([_concept("LLM-as-judge", points=(("原理", "单个强评审已经比多数投票更准。"),))]))
         model.steps.append(_stale_step({first.id: ("单个强评审已经比多数投票更准。", "取代多数投票")}))
         events: list[tuple] = []
-        taken = kb.extract_items(services, session, [newer], emit=lambda *event: events.append(event))
+        taken = extract.extract_items(services, session, [newer], emit=lambda *event: events.append(event))
         assert (taken.items, taken.points, taken.stale) == (1, 1, 1) and first.stale_by == newer.id
         assert [message for kind, message in events][-1] == (
             "抽出 1 条知识点，新建 0 张卡，0 个实践案例；1 条旧知识点标为过时"
         )
 
         # the reader says it still holds: the mark goes, and the machine does not put it back
-        kb.patch_point(session, first, stale=False)
+        reader.patch_point(session, first, stale=False)
         session.commit()
         assert (first.stale_by, first.stale_quote, first.stale_why, first.stale_at, first.stale_kept) == (
             None,
@@ -1704,9 +1712,9 @@ def test_the_check_follows_the_extraction_and_leaves_alone_what_the_reader_kept(
             None,
             True,
         )
-        assert kb.stale_candidates(session, newer) == []
+        assert stale.stale_candidates(session, newer) == []
         model.steps.append(_stale_step({first.id: ("单个强评审已经比多数投票更准。", "取代多数投票")}))
-        assert kb.mark_stale(services, session, [newer]) == kb.StaleOutcome() and len(model.calls) == 2
+        assert stale.mark_stale(services, session, [newer]) == stale.StaleOutcome() and len(model.calls) == 2
         assert first.text == "多个评审取多数更稳。"  # never changed, marked or not
 
 
@@ -1715,7 +1723,7 @@ def test_the_reader_takes_a_mark_off_in_one_request_and_cannot_put_one_on(servic
         seed(session)
         session.commit()
         older = _article(session, "How we judged agents last year", url="https://acme.example.com/old")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             older,
             {
@@ -1724,7 +1732,7 @@ def test_the_reader_takes_a_mark_off_in_one_request_and_cannot_put_one_on(servic
             },
         )
         newer = _article(session, "How we judge agents now", url="https://acme.example.com/new")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             newer,
             {"concepts": [_concept("LLM-as-judge", points=(("原理", "新说法。"),))], "practice": None},
@@ -1737,7 +1745,7 @@ def test_the_reader_takes_a_mark_off_in_one_request_and_cannot_put_one_on(servic
         answer = client.patch(f"/api/kb/points/{old.id}", json={"stale": False})
         assert answer.status_code == 200 and answer.json()["stale"] is None
         session.expire_all()
-        assert (old.stale_by, old.stale_kept) == (None, True) and kb.stale_candidates(session, newer) == [other]
+        assert (old.stale_by, old.stale_kept) == (None, True) and stale.stale_candidates(session, newer) == [other]
         assert client.patch(f"/api/kb/points/{old.id}", json={"stale": True}).status_code == 400
 
         # while a mark stands, the card page says which article put it there
@@ -1760,14 +1768,14 @@ def test_a_case_the_model_gave_no_kind_waits_for_the_filing_of_the_same_round(se
     with services.db.session() as session:
         article = _article(session)
         practice = {"title": "Acme 给客服 agent 打分", "results": ["一致率 0.81"]}
-        kb.apply_extraction(session, article, {"concepts": [_concept("LLM-as-judge")], "practice": practice})
+        extract.apply_extraction(session, article, {"concepts": [_concept("LLM-as-judge")], "practice": practice})
         case = session.execute(select(KbCase).where(KbCase.item_id == article.id)).scalar_one()
         assert case.status == "active" and case.branch_id is None  # not put under 具体案例 itself unseen
         session.commit()
-        assert kb.file_cases(services, session) == {"cases": 1, "failed": 0, "grown": 0}
+        assert filing.file_cases(services, session) == {"cases": 1, "failed": 0, "grown": 0}
         assert case.branch_id == taxonomy.by_key(session, "eval.case.chat").id
         session.commit()
-        assert kb.unfiled_cases(session) == []  # asked once: what was filed is left where it is
+        assert filing.unfiled_cases(session) == []  # asked once: what was filed is left where it is
 
 
 def test_the_model_writes_the_导语_of_each_branch_that_holds_cards_and_nothing_else(settings, web):
@@ -1783,9 +1791,9 @@ def test_the_model_writes_the_导语_of_each_branch_that_holds_cards_and_nothing
         memory = taxonomy.by_key(session, "build.context.memory")
         _card(session, single, "ReAct", kind="architecture")
         _card(session, memory, "claude-mem")
-        kb.move_node(session, _card(session, memory, "Engram"), taxonomy.by_key(session, "build.context.skill").id)
+        reader.move_node(session, _card(session, memory, "Engram"), taxonomy.by_key(session, "build.context.skill").id)
         session.commit()
-        assert kb.write_leads(services, session) == 5
+        assert filing.write_leads(services, session) == 5
         session.commit()
         asked = json.loads(model.calls[0]["messages"][1]["content"].split("分类和它下面的卡片：\n", 1)[1])
         assert [row["key"] for row in asked] == [
@@ -1822,13 +1830,13 @@ def test_a_card_is_marked_by_where_what_it_says_comes_from(services):
                     source_type=kind,
                     focus="build",
                 )
-                kb._link(session, kb_node_items, node_id=node.id, item_id=article.id)
+                extract.link(session, kb_node_items, node_id=node.id, item_id=article.id)
         session.commit()
-        assert kb.card_sources(session) == {hand.id: "hand", paper.id: "paper", both.id: "paper"}
+        assert tree.card_sources(session) == {hand.id: "hand", paper.id: "paper", both.id: "paper"}
         tally = {"hand": 1, "paper": 2, "repo": 0}
-        tree = kb.tree(session)
-        assert _child(_child(tree["roots"][0], "架构"), "单智能体")["sources"] == tally
-        assert tree["counts"]["sources"] == tally and kb.card_detail(session, paper)["source"] == "paper"
+        shown = tree.tree(session)
+        assert _child(_child(shown["roots"][0], "架构"), "单智能体")["sources"] == tally
+        assert shown["counts"]["sources"] == tally and tree.card_detail(session, paper)["source"] == "paper"
         session.commit()
 
 
@@ -1943,7 +1951,7 @@ def test_a_source_the_signal_refuses_is_judged_but_not_analysed_and_takes_no_slo
         statuses = [message for kind, message in events if kind == "status"]
         assert "开始分析 1 条（本次共收录 2 条），1 条的 star 或引用没到门槛，留在资料库里不分析" in statuses
         assert set(outcome.tidy) == {"filed", "signal", "proposals", "leads"}  # the round of tidying ran
-        assert kb.extractable(big) and not kb.extractable(tiny)
+        assert extract.extractable(big) and not extract.extractable(tiny)
         assert kbcli.candidates(session, force=True) == [big]
         assert _worth_analysing(session) == set()
         session.commit()
@@ -2078,16 +2086,16 @@ def test_what_rests_only_on_refused_sources_leaves_the_tree_and_comes_back_with_
         mixed, starred, placed = (_card(session, memory, name) for name in ("Mixed", "Starred", "Placed"))
         starred.starred, placed.placed_by = True, "user"
         for node in (alone, starred, placed):
-            kb._link(session, kb_node_items, node_id=node.id, item_id=low.id)
+            extract.link(session, kb_node_items, node_id=node.id, item_id=low.id)
         for item in (low, high):
-            kb._link(session, kb_node_items, node_id=mixed.id, item_id=item.id)
+            extract.link(session, kb_node_items, node_id=mixed.id, item_id=item.id)
         # a card with nothing of its own hangs under a card that goes: it goes with it
         note = _card(session, alone, "Note")
         # a card that holds a card which stays by its own sources stays too
         holder = _card(session, memory, "Holder")
         keeper = _card(session, holder, "Keeper")
-        kb._link(session, kb_node_items, node_id=holder.id, item_id=low.id)
-        kb._link(session, kb_node_items, node_id=keeper.id, item_id=high.id)
+        extract.link(session, kb_node_items, node_id=holder.id, item_id=low.id)
+        extract.link(session, kb_node_items, node_id=keeper.id, item_id=high.id)
         mine = KbNode(parent_id=memory.id, focus="build", kind="card", name="Mine", origin="user", placed_by="user")
         session.add(mine)
         refused_case = KbCase(
@@ -2106,36 +2114,36 @@ def test_what_rests_only_on_refused_sources_leaves_the_tree_and_comes_back_with_
         session.commit()
         signal.check(services, session, [low, high], BARS)
 
-        assert kb.settle_signal(session) == {"cards": 2, "cases": 1, "back": 0}
+        assert stale.settle_signal(session) == {"cards": 2, "cases": 1, "back": 0}
         session.commit()
         assert alone.status == "archived" and alone.retired_by == "signal" and note.retired_by == "signal"
         assert [node.status for node in (mixed, starred, placed, mine, holder, keeper)] == ["active"] * 6
         assert refused_case.status == "rejected"
         assert refused_case.review == "来源的 star 或引用没到门槛（star 3，门槛 500）" and refused_case.reviewed_at
         assert kept_case.status == "active" and judged.review == "只是提出了一个方法"  # the model's word is not touched
-        assert kb.tree(session)["counts"]["retired"] == {"signal": 2}
-        assert kb.settle_signal(session) == {"cards": 0, "cases": 0, "back": 0}  # nothing more to do
+        assert tree.tree(session)["counts"]["retired"] == {"signal": 2}
+        assert stale.settle_signal(session) == {"cards": 0, "cases": 0, "back": 0}  # nothing more to do
 
         # the reader says the case stays: it is left alone from now on
-        kb.patch_case(session, refused_case, status="active")
+        reader.patch_case(session, refused_case, status="active")
         session.commit()
-        assert refused_case.review == kb.READER_KEPT and refused_case.status == "active"
-        kb.settle_signal(session)
+        assert refused_case.review == stale.READER_KEPT and refused_case.status == "active"
+        stale.settle_signal(session)
         assert refused_case.status == "active"
         # what the reader took out stays out
         deleted = _card(session, memory, "Deleted")
-        kb._link(session, kb_node_items, node_id=deleted.id, item_id=low.id)
-        kb.archive_node(session, deleted)
+        extract.link(session, kb_node_items, node_id=deleted.id, item_id=low.id)
+        reader.archive_node(session, deleted)
         session.commit()
 
         # the threshold comes down: each source is judged again from what it has, and the tree follows
         signal.rejudge(session, NO_BARS)
-        assert kb.settle_signal(session) == {"cards": 0, "cases": 0, "back": 2}
+        assert stale.settle_signal(session) == {"cards": 0, "cases": 0, "back": 2}
         assert alone.status == "active" and alone.retired_by == "" and note.status == "active"
         assert deleted.status == "archived" and deleted.retired_by == "reader"
         # and goes up again
         signal.rejudge(session, BARS)
-        assert kb.settle_signal(session) == {"cards": 2, "cases": 0, "back": 0}
+        assert stale.settle_signal(session) == {"cards": 2, "cases": 0, "back": 0}
         session.commit()
 
 
@@ -2146,7 +2154,7 @@ def test_moving_a_threshold_in_the_preferences_moves_the_tree_at_once(client):
     low = _repo(session, 3)
     signal.check(client.app.state.services, session, [low], BARS)
     card = _card(session, memory, "Only on a small repository")
-    kb._link(session, kb_node_items, node_id=card.id, item_id=low.id)
+    extract.link(session, kb_node_items, node_id=card.id, item_id=low.id)
     session.commit()
     assert client.get("/api/kb/tree").json()["counts"]["cards"] == 1
 
@@ -2175,15 +2183,15 @@ def test_the_round_asks_again_for_what_it_refused_and_brings_back_what_rose(sett
         paper = _raw(session, "Fresh paper", source_type="paper", url="https://arxiv.org/abs/2310.00003")
         signal.check(services, session, [paper], BARS)
         card = _card(session, taxonomy.by_key(session, "eval.method.offline.grading"), "Grading on a shoestring")
-        kb._link(session, kb_node_items, node_id=card.id, item_id=paper.id)
+        extract.link(session, kb_node_items, node_id=card.id, item_id=paper.id)
         session.commit()
-        assert kb.settle_signal(session)["cards"] == 1
+        assert stale.settle_signal(session)["cards"] == 1
         session.commit()
 
         # the same number again changes nothing
-        assert kb._ask_again(services, session, BARS, None) == {"cards": 0, "cases": 0, "back": 0}
+        assert tidy._ask_again(services, session, BARS, None) == {"cards": 0, "cases": 0, "back": 0}
         web.data["openalex"]["2310.00003"] = _openalex(40)
-        assert kb._ask_again(services, session, BARS, None) == {"cards": 0, "cases": 0, "back": 1}
+        assert tidy._ask_again(services, session, BARS, None) == {"cards": 0, "cases": 0, "back": 1}
         assert card.status == "active" and card.retired_by == ""
         # a paper collected more than a month ago is outside what is looked at again
         old = _raw(session, "Old paper", source_type="paper", url="https://arxiv.org/abs/2310.00004")
@@ -2192,7 +2200,7 @@ def test_the_round_asks_again_for_what_it_refused_and_brings_back_what_rose(sett
         web.data["openalex"]["2310.00004"] = _openalex(1)
         signal.check(services, session, [old], BARS)
         before = len(web.requests)
-        kb._ask_again(services, session, BARS, None)
+        tidy._ask_again(services, session, BARS, None)
         assert len(web.requests) == before
         session.commit()
 
@@ -2226,7 +2234,7 @@ def test_the_command_reads_the_whole_library_and_settles_the_tree(settings, web)
         _repo(session, 1, "google")
         paper = _raw(session, "Cited", source_type="paper", url="https://arxiv.org/abs/2310.00005")
         card = _card(session, memory, "On a small repository")
-        kb._link(session, kb_node_items, node_id=card.id, item_id=low.id)
+        extract.link(session, kb_node_items, node_id=card.id, item_id=low.id)
         session.commit()
         assert kbcli.set_signal(services, session) == {
             "items": 3,
@@ -2251,10 +2259,12 @@ def test_a_branch_the_machine_grew_is_marked_new_until_the_reader_opens_it(clien
     session = client.app.state.services.db.session()
     seed(session)
     memory = taxonomy.by_key(session, "build.context.memory")
-    grown = kb._grow_branch(session, {"under": memory.key, "name": "记忆压缩", "definition": "把对话压成摘要再存。"})
+    grown = extract.grow_branch(
+        session, {"under": memory.key, "name": "记忆压缩", "definition": "把对话压成摘要再存。"}
+    )
     session.commit()
-    assert kb.is_new(grown) and kb.is_grown(grown)
-    assert not kb.is_new(memory) and not kb.is_grown(memory) and not kb.is_fresh(grown)
+    assert nodes.is_new(grown) and nodes.is_grown(grown)
+    assert not nodes.is_new(memory) and not nodes.is_grown(memory) and not nodes.is_fresh(grown)
     tree = client.get("/api/kb/tree").json()
     context = _child(tree["roots"][0], "上下文与记忆")
     assert tree["counts"]["new"] == 1 and tree["roots"][0]["has_new"] and context["has_new"]
@@ -2293,11 +2303,11 @@ def test_a_crowded_category_gets_a_split_proposal_and_moves_only_when_the_reader
         seed(session)
         session.commit()
         memory = taxonomy.by_key(session, "build.context.memory")
-        cards = [_card(session, memory, f"Card {index}") for index in range(kb.SPLIT_AT + 1)]
+        cards = [_card(session, memory, f"Card {index}") for index in range(tidy.SPLIT_AT + 1)]
         mine = _card(session, memory, "Mine", placed_by="user")
         session.commit()
 
-        assert kb.propose_splits(services, session) == 1
+        assert tidy.propose_splits(services, session) == 1
         session.commit()
         asked = json.loads(model.calls[0]["messages"][1]["content"].split("卡片太多的分类：\n", 1)[1])
         assert [row["key"] for row in asked] == ["build.context.memory"]
@@ -2312,7 +2322,7 @@ def test_a_crowded_category_gets_a_split_proposal_and_moves_only_when_the_reader
         assert [card["reader_placed"] for card in asked[0]["cards"]][-1] is True
         assert all(card.parent_id == memory.id for card in cards)  # nothing moves before the reader says so
 
-        [proposal] = kb.tree(session)["proposals"]
+        [proposal] = tree.tree(session)["proposals"]
         assert (proposal["kind"], proposal["branch"], proposal["path"]) == (
             "split",
             "长期记忆",
@@ -2324,45 +2334,45 @@ def test_a_crowded_category_gets_a_split_proposal_and_moves_only_when_the_reader
             ["Card 0", "Card 1", "Card 3"],
             ["Card 2"],
         ]
-        assert kb.propose_splits(services, session) == 0 and len(model.calls) == 1  # open: the branch is left alone
+        assert tidy.propose_splits(services, session) == 0 and len(model.calls) == 1  # open: the branch is left alone
 
-        kb.apply_proposal(session, kb.load_proposal(session, proposal["id"]))
+        tidy.apply_proposal(session, tidy.load_proposal(session, proposal["id"]))
         session.commit()
         writing = session.execute(select(KbNode).where(KbNode.name == "记忆写入")).scalar_one()
         reading = session.execute(select(KbNode).where(KbNode.name == "记忆检索")).scalar_one()
         assert writing.parent_id == memory.id and reading.parent_id == memory.id
         assert _names(session, writing) == ["Card 0", "Card 1", "Card 3"] and _names(session, reading) == ["Card 2"]
         assert _names(session, memory) == sorted(
-            [*(f"Card {index}" for index in range(4, kb.SPLIT_AT + 1)), "Mine", "记忆写入", "记忆检索"]
+            [*(f"Card {index}" for index in range(4, tidy.SPLIT_AT + 1)), "Mine", "记忆写入", "记忆检索"]
         )
-        assert writing.definition == "怎么把对话压成记忆存进去。" and writing.origin == "ai" and kb.is_new(writing)
+        assert writing.definition == "怎么把对话压成记忆存进去。" and writing.origin == "ai" and nodes.is_new(writing)
         assert cards[0].placed_by == "ai"  # the reader approved the plan, not each card
         assert mine.parent_id == memory.id and mine.placed_by == "user"
         done = session.get(KbProposal, proposal["id"])
         assert done.status == "applied" and done.decided_at is not None
         with pytest.raises(ValueError):  # not twice
-            kb.apply_proposal(session, kb.load_proposal(session, proposal["id"]))
-        assert kb.tree(session)["proposals"] == []
+            tidy.apply_proposal(session, tidy.load_proposal(session, proposal["id"]))
+        assert tree.tree(session)["proposals"] == []
 
         # crowded again at once: a split applied this week leaves the branch alone
         for index in range(3):
             _card(session, memory, f"Late {index}")
         session.commit()
-        assert kb.propose_splits(services, session) == 0 and len(model.calls) == 1
+        assert tidy.propose_splits(services, session) == 0 and len(model.calls) == 1
         done.decided_at = utcnow() - timedelta(days=8)
         session.flush()
-        assert kb.propose_splits(services, session) == 1 and len(model.calls) == 2
+        assert tidy.propose_splits(services, session) == 1 and len(model.calls) == 2
         session.commit()
-        [second] = kb.tree(session)["proposals"]
-        kb.dismiss_proposal(session, kb.load_proposal(session, second["id"]))
+        [second] = tree.tree(session)["proposals"]
+        tidy.dismiss_proposal(session, tidy.load_proposal(session, second["id"]))
         session.commit()
-        assert kb.propose_splits(services, session) == 0 and len(model.calls) == 2
+        assert tidy.propose_splits(services, session) == 0 and len(model.calls) == 2
         ignored = session.get(KbProposal, second["id"])
         assert ignored.status == "dismissed" and ignored.decided_at is not None
         ignored.decided_at = utcnow() - timedelta(days=31)
         session.flush()
         model.steps.append(lambda messages: LLMResponse(content='{"splits": []}'))  # a month later it is asked again
-        assert kb.propose_splits(services, session) == 0 and len(model.calls) == 3
+        assert tidy.propose_splits(services, session) == 0 and len(model.calls) == 3
         session.commit()
 
 
@@ -2391,11 +2401,11 @@ def test_a_proposal_is_applied_or_dismissed_over_http(client):
     stale = KbProposal(kind="remove", node_id=memory.id, title="删掉", payload={})
     session.add(stale)
     session.commit()
-    kb.archive_node(session, taxonomy.by_key(session, memory.key))
+    reader.archive_node(session, taxonomy.by_key(session, memory.key))
     session.commit()
     assert client.get("/api/kb/tree").json()["proposals"] == []
     services = client.app.state.services
-    kb.propose(services, session)  # what the round of tidying does first; demo mode asks no model
+    tidy.propose(services, session)  # what the round of tidying does first; demo mode asks no model
     session.commit()
     assert session.get(KbProposal, stale.id).status == "dismissed"
     session.close()
@@ -2446,10 +2456,10 @@ def test_sub_categories_are_checked_for_overlap_and_names_only_when_they_change(
         _card(session, research, "BrowseComp")
         _card(session, tool, "ToolBench")
         asked_before = len(model.calls)
-        assert kb.propose_cleanup(services, session) == 1
+        assert tidy.propose_cleanup(services, session) == 1
         session.commit()
         assert len(model.calls) > asked_before
-        [proposal] = kb.tree(session)["proposals"]
+        [proposal] = tree.tree(session)["proposals"]
         assert (proposal["kind"], proposal["title"], proposal["why"]) == (
             "merge",
             "把「搜索与深度研究」并进「工具调用与业务流程」",
@@ -2459,19 +2469,19 @@ def test_sub_categories_are_checked_for_overlap_and_names_only_when_they_change(
 
         # nothing under the categories changed: nobody is asked again
         calls = len(model.calls)
-        assert kb.propose_cleanup(services, session) == 0 and len(model.calls) == calls
+        assert tidy.propose_cleanup(services, session) == 0 and len(model.calls) == calls
         # a sub-category appears under one category: that one is asked about, alone
         offline = taxonomy.by_key(session, "eval.method.offline")
-        kb._grow_branch(session, {"under": offline.key, "name": "Agent 裁判", "definition": "考 agent 当裁判。"})
+        extract.grow_branch(session, {"under": offline.key, "name": "Agent 裁判", "definition": "考 agent 当裁判。"})
         session.commit()
         model.steps = [checker]
-        assert kb.propose_cleanup(services, session) == 0 and len(model.calls) == calls + 1
+        assert tidy.propose_cleanup(services, session) == 0 and len(model.calls) == calls + 1
         asked = json.loads(model.calls[-1]["messages"][1]["content"].split("分类和它的子类：\n", 1)[1])
         assert [row["key"] for row in asked] == ["eval.method.offline"]
         assert next(child for child in asked[0]["children"] if child["name"] == "Agent 裁判")["designed"] is False
 
         # applying the merge: what hung under the one goes under the other, and it is not grown again
-        kb.apply_proposal(session, kb.load_proposal(session, proposal["id"]))
+        tidy.apply_proposal(session, tidy.load_proposal(session, proposal["id"]))
         session.commit()
         assert research.status == "archived" and research.retired_by == "reader"
         assert _names(session, tool) == ["BrowseComp", "DeepResearch bench", "ToolBench"]
@@ -2497,8 +2507,12 @@ def test_a_grown_sub_category_can_be_renamed_by_a_proposal_but_a_designed_one_ca
         seed(session)
         session.commit()
         memory = taxonomy.by_key(session, "build.context.memory")
-        grown = kb._grow_branch(session, {"under": memory.key, "name": "记忆检索", "definition": "怎么把记忆找回来。"})
-        other = kb._grow_branch(session, {"under": memory.key, "name": "记忆遗忘", "definition": "怎么忘掉没用的。"})
+        grown = extract.grow_branch(
+            session, {"under": memory.key, "name": "记忆检索", "definition": "怎么把记忆找回来。"}
+        )
+        other = extract.grow_branch(
+            session, {"under": memory.key, "name": "记忆遗忘", "definition": "怎么忘掉没用的。"}
+        )
         session.commit()
         model.steps = [renamer]
 
@@ -2523,15 +2537,15 @@ def test_a_grown_sub_category_can_be_renamed_by_a_proposal_but_a_designed_one_ca
             )
 
         model.steps = [by_key]
-        assert kb.propose_cleanup(services, session) == 1
+        assert tidy.propose_cleanup(services, session) == 1
         session.commit()
-        [proposal] = kb.tree(session)["proposals"]
+        [proposal] = tree.tree(session)["proposals"]
         assert proposal["title"] == "把「记忆检索」改名为「记忆检索与排序」" and proposal["path"][-2:] == [
             "长期记忆",
             "记忆检索",
         ]
         assert grown.name == "记忆检索"  # not before the reader applies it
-        kb.apply_proposal(session, kb.load_proposal(session, proposal["id"]))
+        tidy.apply_proposal(session, tidy.load_proposal(session, proposal["id"]))
         session.commit()
         assert grown.name == "记忆检索与排序" and grown.definition == "怎么把记忆找回来。" and other.name == "记忆遗忘"
         session.commit()
@@ -2542,25 +2556,31 @@ def test_a_branch_the_machine_grew_that_stayed_empty_for_a_month_is_proposed_for
         seed(session)
         session.commit()
         memory = taxonomy.by_key(session, "build.context.memory")
-        old = kb._grow_branch(session, {"under": memory.key, "name": "记忆压缩", "definition": "把对话压成摘要再存。"})
+        old = extract.grow_branch(
+            session, {"under": memory.key, "name": "记忆压缩", "definition": "把对话压成摘要再存。"}
+        )
         old.created_at = utcnow() - timedelta(days=31)
-        fresh = kb._grow_branch(session, {"under": memory.key, "name": "记忆遗忘", "definition": "怎么忘掉没用的。"})
+        fresh = extract.grow_branch(
+            session, {"under": memory.key, "name": "记忆遗忘", "definition": "怎么忘掉没用的。"}
+        )
         session.commit()
-        assert kb.propose_removals(session) == 1
-        [proposal] = kb.tree(session)["proposals"]
+        assert tidy.propose_removals(session) == 1
+        [proposal] = tree.tree(session)["proposals"]
         assert (proposal["kind"], proposal["title"], proposal["node_id"]) == (
             "remove",
             "删掉空了三十天的「记忆压缩」",
             old.id,
         )
-        assert kb.propose_removals(session) == 0  # one is waiting already
+        assert tidy.propose_removals(session) == 0  # one is waiting already
         # a card, or a case, under it keeps a branch
-        kb.dismiss_proposal(session, kb.load_proposal(session, proposal["id"]))
+        tidy.dismiss_proposal(session, tidy.load_proposal(session, proposal["id"]))
         _card(session, old, "Something at last")
         KbCase(team="Acme", title="A case", focus="build", status="active", branch_id=fresh.id)
         session.commit()
-        assert kb.propose_removals(session) == 0
-        kb.apply_proposal(session, kb.load_proposal(session, kb.tree(session)["proposals"][0]["id"])) if False else None
+        assert tidy.propose_removals(session) == 0
+        tidy.apply_proposal(
+            session, tidy.load_proposal(session, tree.tree(session)["proposals"][0]["id"])
+        ) if False else None
         session.commit()
 
 
@@ -2569,16 +2589,18 @@ def test_an_empty_grown_branch_is_taken_out_when_the_reader_applies_it(services)
         seed(session)
         session.commit()
         memory = taxonomy.by_key(session, "build.context.memory")
-        old = kb._grow_branch(session, {"under": memory.key, "name": "记忆压缩", "definition": "把对话压成摘要再存。"})
+        old = extract.grow_branch(
+            session, {"under": memory.key, "name": "记忆压缩", "definition": "把对话压成摘要再存。"}
+        )
         old.created_at = utcnow() - timedelta(days=31)
         session.commit()
-        kb.propose_removals(session)
+        tidy.propose_removals(session)
         session.commit()
-        [proposal] = kb.tree(session)["proposals"]
-        kb.apply_proposal(session, kb.load_proposal(session, proposal["id"]))
+        [proposal] = tree.tree(session)["proposals"]
+        tidy.apply_proposal(session, tidy.load_proposal(session, proposal["id"]))
         session.commit()
         assert old.status == "archived" and old.retired_by == "reader"
-        assert kb._grow_branch(session, {"under": memory.key, "name": "记忆压缩", "definition": "…"}) is None
+        assert extract.grow_branch(session, {"under": memory.key, "name": "记忆压缩", "definition": "…"}) is None
         session.commit()
 
 
@@ -2606,24 +2628,26 @@ def test_the_导语_is_rewritten_only_where_something_under_it_changed(settings,
         _card(session, memory, "claude-mem")
         _card(session, skill, "Engram")
         session.commit()
-        assert kb.write_leads(services, session) == 5
+        assert filing.write_leads(services, session) == 5
         assert memory.lead == "下面有 1 张卡。" and memory.lead_signature == "claude-mem"
         assert single.definition == taxonomy.SLOTS["build.arch.single"].definition  # designed: never by the model
 
         # nothing under anything changed: nobody is asked
-        assert kb.write_leads(services, session, changed_only=True) == 0 and len(model.calls) == 1
+        assert filing.write_leads(services, session, changed_only=True) == 0 and len(model.calls) == 1
         # a card arrives under one sub-category: that one and what is above it are asked about
         _card(session, memory, "mem0")
         session.commit()
-        assert kb.write_leads(services, session, changed_only=True) == 2 and len(model.calls) == 2
+        assert filing.write_leads(services, session, changed_only=True) == 2 and len(model.calls) == 2
         assert [row["key"] for row in asked(model.calls[1])] == ["build.context", "build.context.memory"]
         assert memory.lead == "下面有 2 张卡。" and single.lead == "下面有 1 张卡。"
 
         # on a branch the machine grew the model may bring its definition up to date
-        grown = kb._grow_branch(session, {"under": memory.key, "name": "记忆压缩", "definition": "把对话压成摘要。"})
+        grown = extract.grow_branch(
+            session, {"under": memory.key, "name": "记忆压缩", "definition": "把对话压成摘要。"}
+        )
         _card(session, grown, "Letta")
         session.commit()
-        assert kb.write_leads(services, session, changed_only=True) == 3
+        assert filing.write_leads(services, session, changed_only=True) == 3
         assert [row["key"] for row in asked(model.calls[2])][-1] == grown.key
         assert grown.lead == "下面有 1 张卡。" and grown.definition == "机器写的新定义。"
         assert memory.definition == taxonomy.SLOTS["build.context.memory"].definition
@@ -2631,7 +2655,7 @@ def test_the_导语_is_rewritten_only_where_something_under_it_changed(settings,
         # a practice case under a branch is something under it too (what is above it is told about cards only)
         session.add(KbCase(team="Acme", title="客服 agent 的实践", focus="build", status="active", branch_id=skill.id))
         session.commit()
-        assert kb.write_leads(services, session, changed_only=True) == 1
+        assert filing.write_leads(services, session, changed_only=True) == 1
         rows = asked(model.calls[3])
         assert [row["key"] for row in rows] == ["build.context.skill"] and rows[0]["cases"] == ["客服 agent 的实践"]
         session.commit()
@@ -2644,11 +2668,11 @@ def test_the_round_of_tidying_runs_each_step_and_one_that_fails_does_not_stop_th
     model = ScriptedLLM([])
     services = _live(settings, web, model, tidy=True)
     events: list[tuple] = []
-    monkeypatch.setattr(kb, "propose_splits", broken)
+    monkeypatch.setattr(tidy, "propose_splits", broken)
     with services.db.session() as session:
         seed(session)
         session.commit()
-        done = kb.tidy(services, session, emit=lambda *event: events.append(event))
+        done = tidy.tidy(services, session, emit=lambda *event: events.append(event))
         assert set(done) == {"filed", "signal", "leads"}
         assert done["leads"] == 0 and done["signal"] == {"cards": 0, "cases": 0, "back": 0}
         assert any(kind == "warn" and "「proposals」这一步没有做成" in message for kind, message in events)
@@ -2670,12 +2694,12 @@ def test_a_branch_left_with_nothing_under_it_loses_its_导语_without_a_call(set
         _card(session, single, "ReAct")
         claude_mem = _card(session, memory, "claude-mem")
         session.commit()
-        assert kb.write_leads(services, session) == 4 and memory.lead == "下面有卡。"
+        assert filing.write_leads(services, session) == 4 and memory.lead == "下面有卡。"
 
         # the card under it leaves the tree: what the 导语 said is no longer there
         claude_mem.status, claude_mem.retired_by = "archived", "signal"
         session.commit()
-        assert kb.write_leads(services, session, changed_only=True) == 0 and len(model.calls) == 1
+        assert filing.write_leads(services, session, changed_only=True) == 0 and len(model.calls) == 1
         assert memory.lead == "" and memory.lead_signature == "" and single.lead == "下面有卡。"
         session.commit()
 
@@ -2707,16 +2731,16 @@ def test_a_paper_a_top_venue_took_brings_its_card_back(settings, web):
         paper = _raw(session, "Practice at a conference", source_type="paper", url="https://arxiv.org/abs/2310.00008")
         signal.check(services, session, [paper], BARS)
         card = _card(session, taxonomy.by_key(session, "eval.method.offline.design"), "What they deployed")
-        kb._link(session, kb_node_items, node_id=card.id, item_id=paper.id)
+        extract.link(session, kb_node_items, node_id=card.id, item_id=paper.id)
         session.commit()
-        assert kb.settle_signal(session)["cards"] == 1 and card.retired_by == "signal"
+        assert stale.settle_signal(session)["cards"] == 1 and card.retired_by == "signal"
 
         # arXiv learns where it was taken: the paper passes, and nothing is asked from anyone
         paper.extra = {**paper.extra, "comment": "Accepted at ICSE 2027."}
         session.flush()
         assert signal.rejudge(session, BARS) == 1
         assert paper.extra["signal"]["venue"] == "ICSE" and paper.extra["signal"]["why"] == "发在 ICSE"
-        assert kb.settle_signal(session) == {"cards": 0, "cases": 0, "back": 1}
+        assert stale.settle_signal(session) == {"cards": 0, "cases": 0, "back": 1}
         assert card.status == "active" and card.retired_by == ""
         session.commit()
 
@@ -2740,27 +2764,27 @@ def test_the_tree_holds_nothing_older_than_half_a_year(settings, web):
         up, asleep, only_old, both = (_card(session, memory, name) for name in names)
         for node, items in ((up, [kept_up]), (asleep, [sleeping]), (only_old, [old]), (both, [old, new])):
             for item in items:
-                kb._link(session, kb_node_items, node_id=node.id, item_id=item.id)
+                extract.link(session, kb_node_items, node_id=node.id, item_id=item.id)
         case = KbCase(team="Acme", title="An old case", item_id=old.id, focus="build", status="active")
         session.add(case)
         session.commit()
 
-        assert kb.settle_signal(session) == {"cards": 2, "cases": 1, "back": 0}
+        assert stale.settle_signal(session) == {"cards": 2, "cases": 1, "back": 0}
         assert (asleep.retired_by, only_old.retired_by) == ("stale", "stale")
         assert [node.status for node in (up, both)] == ["active", "active"]
-        assert case.status == "rejected" and case.review == kb.STALE_REVIEW
-        assert kb.tree(session)["counts"]["retired"] == {"stale": 2}
+        assert case.status == "rejected" and case.review == stale.STALE_REVIEW
+        assert tree.tree(session)["counts"]["retired"] == {"stale": 2}
 
         # a newer article joins the old one: the card and the case come back; the old one alone is never taken
-        kb._link(session, kb_node_items, node_id=only_old.id, item_id=new.id)
+        extract.link(session, kb_node_items, node_id=only_old.id, item_id=new.id)
         old.analysis_status, old.focus, old.first_hand = "done", "build", True
         session.commit()
-        assert not kb.extractable(old) and kb.extractable(new)
-        assert kb.settle_signal(session)["back"] == 1 and only_old.status == "active"
+        assert not extract.extractable(old) and extract.extractable(new)
+        assert stale.settle_signal(session)["back"] == 1 and only_old.status == "active"
         # the reader says the case stays
-        kb.patch_case(session, case, status="active")
-        kb.settle_signal(session)
-        assert case.status == "active" and case.review == kb.READER_KEPT
+        reader.patch_case(session, case, status="active")
+        stale.settle_signal(session)
+        assert case.status == "active" and case.review == stale.READER_KEPT
         session.commit()
 
 
@@ -2776,9 +2800,9 @@ _PRACTICE = {
 def _judging(session):
     """Two articles that both gave a point to one card; the first also reports a practice case."""
     first = _article(session, url="https://acme.example.com/judging")
-    kb.apply_extraction(session, first, {"concepts": [_concept("LLM-as-judge")], "practice": _PRACTICE})
+    extract.apply_extraction(session, first, {"concepts": [_concept("LLM-as-judge")], "practice": _PRACTICE})
     second = _article(session, "Another take on judging", url="https://acme.example.com/judging-2")
-    kb.apply_extraction(
+    extract.apply_extraction(
         session,
         second,
         {"concepts": [_concept("LLM-as-judge", points=(("原理", "多个评审取多数更稳。"),))], "practice": None},
@@ -2823,9 +2847,9 @@ def test_an_items_page_shows_what_the_tree_holds_from_it(client):
     assert other["case"] is None
 
     # what is off the tree is not shown: a card the reader took off, a case turned down
-    kb.archive_node(session, kb.find_card(session, "LLM-as-judge"))
+    reader.archive_node(session, nodes.find_card(session, "LLM-as-judge"))
     case = session.execute(select(KbCase)).scalars().one()
-    kb.patch_case(session, case, status="rejected")
+    reader.patch_case(session, case, status="rejected")
     session.commit()
     page = client.get(f"/api/items/{first.id}").json()["knowledge"]
     assert [card["name"] for card in page["cards"]] == ["Pass@k"] and page["case"] is None
@@ -2840,7 +2864,7 @@ def test_points_are_found_by_what_they_say_and_by_their_card(services):
         session.commit()
         first, second = _judging(session)
         third = _article(session, "Scoring by rubric", url="https://acme.example.com/rubric")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             third,
             {
@@ -2851,11 +2875,11 @@ def test_points_are_found_by_what_they_say_and_by_their_card(services):
         session.commit()
 
         # a Chinese run is matched piece by piece, and the point holding more of the query comes first
-        found = kb.search_points(session, "评审 输出", 8)
+        found = tree.search_points(session, "评审 输出", 8)
         assert [row["text"] for row in found] == ["让评审比较两份输出。", "多个评审取多数更稳。"]
         assert {row["item_id"] for row in found} == {first.id, second.id}
         # one Chinese run without spaces: matched piece by piece
-        assert {row["text"] for row in kb.search_points(session, "评审打分", 8)} == {
+        assert {row["text"] for row in tree.search_points(session, "评审打分", 8)} == {
             "让评审比较两份输出。",
             "多个评审取多数更稳。",
             "先写下每一条评分标准，再逐条打分。",
@@ -2870,19 +2894,19 @@ def test_points_are_found_by_what_they_say_and_by_their_card(services):
             "item_id": first.id,
             "kind": "card",
             "card": {
-                "id": kb.find_card(session, "LLM-as-judge").id,
+                "id": nodes.find_card(session, "LLM-as-judge").id,
                 "name": "LLM-as-judge",
                 "path": ["测评", "方法", "离线测评", "判分方式"],
             },
         }
         # by the card it belongs to: the point does not say it, the card's name does
-        by_name = kb.search_points(session, "judge", 8)
+        by_name = tree.search_points(session, "judge", 8)
         assert [(row["text"], row["card"]["name"]) for row in by_name] == [
             ("多个评审取多数更稳。", "LLM-as-judge"),
             ("让评审比较两份输出。", "LLM-as-judge"),
         ]
         # a practice case's point, with where the case hangs
-        (case,) = kb.search_points(session, "一致率", 8)
+        (case,) = tree.search_points(session, "一致率", 8)
         assert case["kind"] == "case" and case["facet"] == "结果与数字"
         assert case["case"] == {
             "id": case["case"]["id"],
@@ -2890,15 +2914,15 @@ def test_points_are_found_by_what_they_say_and_by_their_card(services):
             "team": "Acme Team",
             "path": ["测评", "具体案例", "对话 agent"],
         }
-        assert len(kb.search_points(session, "评审 输出", 1)) == 1
-        assert kb.search_points(session, "   ", 8) == [] and kb.search_points(session, "评审", 0) == []
+        assert len(tree.search_points(session, "评审 输出", 1)) == 1
+        assert tree.search_points(session, "   ", 8) == [] and tree.search_points(session, "评审", 0) == []
 
         # what is off the tree is not an answer
-        kb.archive_node(session, kb.find_card(session, "LLM-as-judge"))
-        kb.patch_case(session, session.execute(select(KbCase)).scalars().one(), status="rejected")
+        reader.archive_node(session, nodes.find_card(session, "LLM-as-judge"))
+        reader.patch_case(session, session.execute(select(KbCase)).scalars().one(), status="rejected")
         session.commit()
-        assert kb.search_points(session, "judge", 8) == [] and kb.search_points(session, "一致率", 8) == []
-        assert [row["text"] for row in kb.search_points(session, "打分", 8)] == ["先写下每一条评分标准，再逐条打分。"]
+        assert tree.search_points(session, "judge", 8) == [] and tree.search_points(session, "一致率", 8) == []
+        assert [row["text"] for row in tree.search_points(session, "打分", 8)] == ["先写下每一条评分标准，再逐条打分。"]
 
 
 def test_the_knowledge_base_tool_answers_with_the_trees_points_first(services):
@@ -2906,7 +2930,7 @@ def test_the_knowledge_base_tool_answers_with_the_trees_points_first(services):
         seed(session)
         session.commit()
         article = _article(session)
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             article,
             {

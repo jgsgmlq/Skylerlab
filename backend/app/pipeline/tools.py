@@ -20,7 +20,7 @@ from app.collect.ingest import PRIMARY_RANK, create_item_from_page, store_conten
 from app.collect.library import quick_search
 from app.collect.publishers import feed_publisher, publisher_name
 from app.collect.ranking import update_attention
-from app.knowledge import kb
+from app.knowledge import tree
 from app.models import Feed, Item, ItemContent
 
 # knowledge points returned before the items, whatever max_results the model asked for
@@ -314,7 +314,7 @@ def tools_for(ctx: ToolContext, names: Iterable[str] | None = None) -> list[Tool
         wanted = int(clamp(max_results, 1, 15, 8))
         # What the tree holds comes first: statements already taken from sources that passed the gate, each with
         # where it stands. Then the items, which are collected but may never have been analysed.
-        points = kb.search_points(session, query, min(wanted, POINT_RESULTS))
+        points = tree.search_points(session, query, min(wanted, POINT_RESULTS))
         hits = quick_search(session, query, wanted)
         # every statement's own article, and the newer one that showed it to be 过时
         ids = [point["item_id"] for point in points]

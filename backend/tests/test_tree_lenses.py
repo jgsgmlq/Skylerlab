@@ -7,8 +7,8 @@ from datetime import timedelta
 from typing import Any
 
 from app.base.utils import utcnow
-from app.knowledge import kb
-from app.models import Item, KbNode, KbPoint
+from app.knowledge import extract
+from app.models import Item, KbNode, KbPoint, kb_node_items
 
 
 def test_every_card_of_the_tree_carries_its_stale_count_and_this_month_s_publishers(client):
@@ -48,7 +48,7 @@ def test_every_card_of_the_tree_carries_its_stale_count_and_this_month_s_publish
             )
             session.add(item)
             session.flush()
-            kb._link(session, kb.kb_node_items, node_id=card.id, item_id=item.id)
+            extract.link(session, kb_node_items, node_id=card.id, item_id=item.id)
         ids = a.id, b.id, branch.id
         session.commit()
     finally:

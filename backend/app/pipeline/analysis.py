@@ -15,7 +15,7 @@ from app.base.preferences import get_preferences
 from app.collect import judge
 from app.collect.analysis import AnalysisOutcome, analyze_items
 from app.collect.ingest import PRIMARY_RANK
-from app.knowledge import kb, signal
+from app.knowledge import extract, signal, tidy
 from app.models import Item
 
 
@@ -34,7 +34,7 @@ def analyze_collected(
     Everything collected is judged first (collect/judge.py): an item about neither 搭建 nor 测评 stays with its
     title and snippet. A paper or repository the signal keeps out stays there too (knowledge/signal.py), and
     takes no slot. What was analysed and is first-hand has its page read when it holds nothing but a snippet,
-    then yields its points to the cards, and one round of tidying follows on the tree (``kb.tidy``)."""
+    then yields its points to the cards, and one round of tidying follows on the tree (``tidy.tidy``)."""
 
     items = list(session.execute(select(Item).where(Item.id.in_(item_ids))).scalars())
     judge.judge_items(services, session, items, emit=emit, run_id=run_id)
@@ -78,10 +78,10 @@ def analyze_collected(
         if pending:
             articles = [item for item in pending if item.analysis_status == "done"]
             # The page is read before the tree asks, so what it takes comes from the article and not its snippet.
-            outcome.text = kb.fetch_text(services, session, kb.to_extract(session, articles), emit=emit)
-            taken = kb.extract_items(services, session, articles, emit=emit, run_id=run_id)
+            outcome.text = extract.fetch_text(services, session, extract.to_extract(session, articles), emit=emit)
+            taken = extract.extract_items(services, session, articles, emit=emit, run_id=run_id)
             outcome.knowledge = {**taken.summary(), "failed": len(taken.failed)}
             if taken.stale:
                 outcome.knowledge["stale"] = taken.stale
-        outcome.tidy = kb.tidy(services, session, emit=emit, run_id=run_id)
+        outcome.tidy = tidy.tidy(services, session, emit=emit, run_id=run_id)
     return outcome

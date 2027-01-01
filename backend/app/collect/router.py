@@ -95,9 +95,7 @@ from app.collect.schemas import (
     TopicsResponse,
 )
 from app.knowledge import signal
-from app.knowledge.kb import (
-    item_knowledge,
-)
+from app.knowledge.tree import item_knowledge
 from app.models import (
     AgentQuestion,
     Explainer,
@@ -366,7 +364,7 @@ def patch_item(item_id: str, body: ItemPatch, session: Session = Depends(get_ses
 def analyze(item_id: str, services=Depends(get_services), session: Session = Depends(get_session)) -> dict[str, Any]:
     item = load_item(session, item_id)
     from app.collect import judge
-    from app.knowledge import kb
+    from app.knowledge import extract
 
     judge.judge_items(services, session, [item])
     outcome = analyze_items(services, session, [item], force=True)
@@ -374,7 +372,7 @@ def analyze(item_id: str, services=Depends(get_services), session: Session = Dep
         from app.base.llm import LLMError
 
         raise LLMError("分析失败：" + ("；".join(outcome.failed) or "模型没有返回结果"))
-    kb.extract_items(services, session, [item])
+    extract.extract_items(services, session, [item])
     return _detail(session, item)
 
 
@@ -392,7 +390,7 @@ def analyze_pending(
     it does. Items not judged yet are judged first; the ones about neither 搭建 nor 测评 are left alone, and
     what is first-hand yields its points to the cards."""
     from app.collect import judge
-    from app.knowledge import kb
+    from app.knowledge import extract
 
     rows = list(
         session.execute(
@@ -405,7 +403,7 @@ def analyze_pending(
     judge.judge_items(services, session, rows)
     rows = [item for item in rows if item.focus in judge.FOCUS and item.first_hand]
     outcome = analyze_items(services, session, rows)
-    taken = kb.extract_items(services, session, [item for item in rows if item.analysis_status == "done"])
+    taken = extract.extract_items(services, session, [item for item in rows if item.analysis_status == "done"])
     return {
         "analyzed": len(outcome.done),
         "failed": len(outcome.failed),

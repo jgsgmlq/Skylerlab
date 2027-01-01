@@ -19,7 +19,7 @@ from app.base.agent import AgentRunner, SourceRegistry, ToolContext, build_tools
 from app.base.llm import LLMError
 from app.base.utils import iso, squash_ws, truncate, utcnow
 from app.collect.library import quick_search
-from app.knowledge import kb
+from app.knowledge import nodes, tree
 from app.models import Conversation, ConversationMessage, Item, KbDoc, KbNode, KbPoint, Run
 from app.prompts import LIBRARY_CHAT_SYSTEM
 from app.services import docs
@@ -90,7 +90,7 @@ def list_messages(session: Session, conversation_id: str) -> list[ConversationMe
 
 def is_card(session: Session, node_id: str | None) -> bool:
     node = session.get(KbNode, node_id) if node_id else None
-    return node is not None and kb.is_card(node) and node.status == "active"
+    return node is not None and nodes.is_card(node) and node.status == "active"
 
 
 def context_ref(session: Session, context_type: str | None, context_id: str | None) -> str:
@@ -100,7 +100,7 @@ def context_ref(session: Session, context_type: str | None, context_id: str | No
         return ""
     if context_type == "card":
         node = session.get(KbNode, context_id or "")
-        if node is None or not kb.is_card(node):
+        if node is None or not nodes.is_card(node):
             raise LookupError("卡片不存在")
         return node.name
     if context_type == "topic":
@@ -164,7 +164,7 @@ def _where(point: dict[str, Any]) -> str:
 
 def _library_block(session: Session, registry: SourceRegistry, question: str) -> tuple[str, list[Item]]:
     """What the library holds on the question: statements from the tree, then items, each with a number."""
-    points = kb.search_points(session, question, KNOW_POINTS)
+    points = tree.search_points(session, question, KNOW_POINTS)
     ids = [point["item_id"] for point in points if point.get("item_id")]
     ids += [point["stale_by"] for point in points if point.get("stale_by")]
     articles = {item.id: item for item in session.execute(select(Item).where(Item.id.in_(ids))).scalars()}
@@ -193,16 +193,16 @@ def _library_block(session: Session, registry: SourceRegistry, question: str) ->
 def _card_block(session: Session, registry: SourceRegistry, card_id: str) -> str:
     """What one card holds: where it stands, and its statements, each with the article it comes from."""
     node = session.get(KbNode, card_id)
-    if node is None or not kb.is_card(node):
+    if node is None or not nodes.is_card(node):
         raise LookupError("卡片不存在")
     count = session.execute(select(func.count()).select_from(KbPoint).where(KbPoint.node_id == card_id)).scalar() or 0
-    lines = [f"当前讨论的卡片：{' › '.join([*kb.node_path(session, node), node.name])}（共 {count} 条知识点）"]
-    for point, source in kb.card_statements(session, card_id, limit=KNOW_CARD):
+    lines = [f"当前讨论的卡片：{' › '.join([*nodes.node_path(session, node), node.name])}（共 {count} 条知识点）"]
+    for point, source in tree.card_statements(session, card_id, limit=KNOW_CARD):
         if source is None:
             continue
         state = "，已交叉验证" if point.state == "cross" else ""
         lines.append(
-            f"- [{registry.register(source, 'kb')}] {point.text}（{kb.facet_label(point.facet, node)}{state}）"
+            f"- [{registry.register(source, 'kb')}] {point.text}（{nodes.facet_label(point.facet, node)}{state}）"
         )
     return "\n".join(lines)
 
@@ -242,7 +242,8 @@ def _topic_block(session: Session, registry: SourceRegistry, topic_id: str) -> s
     cards = topics.linked_cards(session, topic_id)
     if cards:
         lines.append(
-            "关联的卡片：" + "；".join(" › ".join([*kb.node_path(session, node), node.name]) for node, _ in cards[:8])
+            "关联的卡片："
+            + "；".join(" › ".join([*nodes.node_path(session, node), node.name]) for node, _ in cards[:8])
         )
     thoughts = topics.notes(session, topic_id)[-3:]
     if thoughts:

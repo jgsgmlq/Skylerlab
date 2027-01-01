@@ -1,6 +1,6 @@
 """What the knowledge tree answers: the tree, a card's detail, statements, cases, authors and proposals.
 
-A node of the tree (``kb.node_dict`` plus its counts) is a branch, a card, or a practice case drawn
+A node of the tree (``tree.node_dict`` plus its counts) is a branch, a card, or a practice case drawn
 as a leaf; the three differ only in ``kind`` and, for a case, in ``team``, so ``TreeNode`` and
 ``CaseTreeNode`` are the two shapes and a list of children holds either. A statement (知识点) is ``Point``.
 """
@@ -103,7 +103,7 @@ class PointsResponse(Shape):
 
 # -- nodes ---------------------------------------------------------------------------------------------
 class NodeBase(Shape):
-    """What every node of the tree carries (``kb.node_dict``): a branch, a card, or a case's leaf."""
+    """What every node of the tree carries (``tree.node_dict``): a branch, a card, or a case's leaf."""
 
     id: str
     parent_id: str | None

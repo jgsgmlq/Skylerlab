@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.base.utils import iso, name_key, new_id, squash_ws, utcnow
-from app.knowledge import kb
+from app.knowledge import nodes, tree
 from app.models import (
     Item,
     KbCase,
@@ -111,7 +111,7 @@ def _point_refs(session: Session, point_ids: list[str]) -> dict[str, dict[str, A
     if not point_ids:
         return {}
     points = list(session.execute(select(KbPoint).where(KbPoint.id.in_(point_ids))).scalars())
-    nodes = {
+    by_id = {
         node.id: node
         for node in session.execute(
             select(KbNode).where(KbNode.id.in_([point.node_id for point in points if point.node_id]))
@@ -124,15 +124,15 @@ def _point_refs(session: Session, point_ids: list[str]) -> dict[str, dict[str, A
         ).scalars()
     }
     items = _items_by_id(session, [point.item_id for point in points])
-    places = kb.point_places(session, [point.id for point in points])
+    places = tree.point_places(session, [point.id for point in points])
     refs: dict[str, dict[str, Any]] = {}
     for point in points:
-        node, case = nodes.get(point.node_id or ""), cases.get(point.case_id or "")
+        node, case = by_id.get(point.node_id or ""), cases.get(point.case_id or "")
         refs[point.id] = {
             "id": point.id,
             "text": point.text,
             "card": (
-                {"id": node.id, "name": node.name, "card_kind_label": kb.CARD_KINDS.get(node.card_kind, "")}
+                {"id": node.id, "name": node.name, "card_kind_label": nodes.CARD_KINDS.get(node.card_kind, "")}
                 if node is not None
                 else None
             ),
@@ -395,8 +395,8 @@ def _card_dict(node: KbNode, added_by: str, points: dict[str, int], by_id: dict[
         "id": node.id,
         "name": node.name,
         "card_kind": node.card_kind or None,
-        "card_kind_label": kb.CARD_KINDS.get(node.card_kind, ""),
-        "path": kb._path_of(by_id, node),
+        "card_kind_label": nodes.CARD_KINDS.get(node.card_kind, ""),
+        "path": nodes.path_of(by_id, node),
         "points": points.get(node.id, 0),
         "added_by": added_by,
     }
@@ -485,8 +485,8 @@ def search_cards(session: Session, topic: ResearchTopic, q: str) -> list[dict[st
         {
             "id": node.id,
             "name": node.name,
-            "card_kind_label": kb.CARD_KINDS.get(node.card_kind, ""),
-            "path": kb._path_of(by_id, node),
+            "card_kind_label": nodes.CARD_KINDS.get(node.card_kind, ""),
+            "path": nodes.path_of(by_id, node),
             "points": points.get(node.id, 0),
             "linked": node.id in linked,
         }

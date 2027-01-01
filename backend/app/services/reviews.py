@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.base.events import Emitter, log_activity
 from app.base.utils import iso, squash_ws, truncate, utcnow
-from app.knowledge import kb
+from app.knowledge import nodes
 from app.models import (
     Conversation,
     Deck,
@@ -202,7 +202,7 @@ def collect(session: Session, *, days: int, now: datetime | None = None) -> dict
             node.name,
             f"#/lib/card/{node.id}",
             _day(node.created_at),
-            f"{' › '.join([*kb.node_path(session, node), node.name])}；{points_by_card.get(node.id, 0)} 条知识点"
+            f"{' › '.join([*nodes.node_path(session, node), node.name])}；{points_by_card.get(node.id, 0)} 条知识点"
             + (f"；第一条：{first}" if first else ""),
         )
     reader = list(

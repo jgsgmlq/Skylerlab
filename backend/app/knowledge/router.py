@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.api import get_services, get_session
 from app.api.research import _guard_capacity
 from app.base.utils import iso, utcnow
-from app.knowledge import kb
+from app.knowledge import nodes, reader, tidy, tree
 from app.knowledge.schemas import (
     AuthorsResponse,
     CardDetail,
@@ -91,23 +91,23 @@ def _load_case(session: Session, case_id: str) -> KbCase:
 
 @router.get("/tree", response_model=TreeResponse)
 def get_tree(session: Session = Depends(get_session)) -> dict[str, Any]:
-    return kb.tree(session)
+    return tree.tree(session)
 
 
 @router.post("/nodes", status_code=201)
 def add_node(body: NodeRequest, session: Session = Depends(get_session)) -> dict[str, Any]:
-    return kb.node_dict(kb.add_node(session, **body.model_dump()))
+    return tree.node_dict(reader.add_node(session, **body.model_dump()))
 
 
 @router.get("/nodes/{node_id}", response_model=CardDetail)
 def get_node(node_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
-    return kb.card_detail(session, kb.load_node(session, node_id))
+    return tree.card_detail(session, nodes.load_node(session, node_id))
 
 
 @router.post("/nodes/{node_id}/open")
 def open_node(node_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     """The reader opened the card, or expanded the branch, so it is no longer 待整理 or 新增."""
-    node = kb.load_node(session, node_id)
+    node = nodes.load_node(session, node_id)
     if node.opened_at is None:
         node.opened_at = utcnow()
         session.flush()
@@ -116,40 +116,40 @@ def open_node(node_id: str, session: Session = Depends(get_session)) -> dict[str
 
 @router.patch("/nodes/{node_id}")
 def patch_node(node_id: str, body: NodePatch, session: Session = Depends(get_session)) -> dict[str, Any]:
-    node = kb.load_node(session, node_id)
+    node = nodes.load_node(session, node_id)
     if body.starred is not None:
         node.starred = body.starred
     if body.name is not None:
-        kb.rename_node(session, node, body.name)
+        reader.rename_node(session, node, body.name)
     if "parent_id" in body.model_fields_set:
-        kb.move_node(session, node, body.parent_id)
+        reader.move_node(session, node, body.parent_id)
     session.flush()
-    if kb.is_card(node):
-        return kb.card_detail(session, node)
-    return {**kb.node_dict(node), "path": kb.node_path(session, node)}
+    if nodes.is_card(node):
+        return tree.card_detail(session, node)
+    return {**tree.node_dict(node), "path": nodes.node_path(session, node)}
 
 
 @router.delete("/nodes/{node_id}", status_code=204)
 def delete_node(node_id: str, session: Session = Depends(get_session)) -> None:
     """Takes the node out of the tree. What hung under it moves up, and the machine does not make it again."""
-    kb.archive_node(session, kb.load_node(session, node_id))
+    reader.archive_node(session, nodes.load_node(session, node_id))
 
 
 @router.post("/nodes/{node_id}/merge", status_code=204)
 def merge_node(node_id: str, body: MergeRequest, session: Session = Depends(get_session)) -> None:
-    kb.merge_nodes(session, kb.load_node(session, node_id), kb.load_node(session, body.into_id))
+    reader.merge_nodes(session, nodes.load_node(session, node_id), nodes.load_node(session, body.into_id))
 
 
 @router.patch("/points/{point_id}")
 def patch_point(point_id: str, body: PointPatch, session: Session = Depends(get_session)) -> dict[str, Any]:
-    point = kb.load_point(session, point_id)
+    point = reader.load_point(session, point_id)
     if body.stale is True:
         raise ValueError("过时由机器根据新一手文章来标，读者只能去掉标记")
-    kb.patch_point(session, point, facet=body.facet, starred=body.starred, stale=body.stale)
-    return kb.point_dict(
+    reader.patch_point(session, point, facet=body.facet, starred=body.starred, stale=body.stale)
+    return tree.point_dict(
         point,
         session.get(Item, point.item_id) if point.item_id else None,
-        places=kb.point_places(session, [point.id]).get(point.id),
+        places=tree.point_places(session, [point.id]).get(point.id),
     )
 
 
@@ -160,15 +160,15 @@ def add_point(body: PointCreate, session: Session = Depends(get_session)) -> dic
     if bool(body.card_id) == bool(body.new_card):
         raise ValueError("选一张已有的卡，或者新建一张")
     if body.new_card is not None:
-        node = kb.add_node(session, kind="card", **body.new_card.model_dump())
+        node = reader.add_node(session, kind="card", **body.new_card.model_dump())
     else:
-        node = kb.load_node(session, body.card_id or "")
+        node = nodes.load_node(session, body.card_id or "")
     item = session.get(Item, body.item_id) if body.item_id else None
-    point = kb.add_reader_point(session, node=node, text=body.text, facet=body.facet, item=item, quote=body.quote)
+    point = reader.add_reader_point(session, node=node, text=body.text, facet=body.facet, item=item, quote=body.quote)
     session.flush()
     return {
-        "point": kb.point_dict(point, item),
-        "card": {"id": node.id, "name": node.name, "path": kb.node_path(session, node)},
+        "point": tree.point_dict(point, item),
+        "card": {"id": node.id, "name": node.name, "path": nodes.node_path(session, node)},
     }
 
 
@@ -179,12 +179,12 @@ def list_points(origin: str = Query(default="reader"), session: Session = Depend
         raise ValueError("这里只列读者沉淀的句子")
     paths: dict[str, list[str]] = {}
     rows = []
-    for point, node, item in kb.reader_points(session):
+    for point, node, item in tree.reader_points(session):
         if node is not None and node.id not in paths:
-            paths[node.id] = kb.node_path(session, node)
+            paths[node.id] = nodes.node_path(session, node)
         rows.append(
             {
-                **kb.point_dict(point, item),
+                **tree.point_dict(point, item),
                 "card": {"id": node.id, "name": node.name, "path": paths[node.id]} if node is not None else None,
             }
         )
@@ -195,19 +195,19 @@ def list_points(origin: str = Query(default="reader"), session: Session = Depend
 def get_cases(
     session: Session = Depends(get_session), limit: int = Query(12, ge=1, le=100), team: str = ""
 ) -> dict[str, Any]:
-    return kb.cases(session, limit=limit, team=team)
+    return tree.cases(session, limit=limit, team=team)
 
 
 @router.get("/cases/{case_id}")
 def get_case(case_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
-    return kb.case_detail(session, _load_case(session, case_id))
+    return tree.case_detail(session, _load_case(session, case_id))
 
 
 @router.patch("/cases/{case_id}")
 def patch_case(case_id: str, body: CasePatch, session: Session = Depends(get_session)) -> dict[str, Any]:
     case = _load_case(session, case_id)
-    kb.patch_case(session, case, status=body.status, starred=body.starred)
-    return kb.case_detail(session, case)
+    reader.patch_case(session, case, status=body.status, starred=body.starred)
+    return tree.case_detail(session, case)
 
 
 @router.get("/docs", response_model=DocsResponse)
@@ -250,7 +250,7 @@ def get_doc_text(doc_id: str, session: Session = Depends(get_session)) -> dict[s
 @router.get("/authors", response_model=AuthorsResponse)
 def get_authors(session: Session = Depends(get_session), days: int | None = None) -> dict[str, Any]:
     """The 一手作者 registry; with ``days``, each also says how many of its articles are that recent."""
-    return {"authors": kb.authors(session, days)}
+    return {"authors": tree.authors(session, days)}
 
 
 @router.get("/proposals", response_model=ProposalsResponse)
@@ -263,21 +263,21 @@ def list_proposals(
     if status in ("open", "applied", "dismissed", "auto"):
         stmt = stmt.where(KbProposal.status == status)
     rows = session.execute(stmt.order_by(KbProposal.created_at.desc()).limit(max(1, min(limit, 200)))).scalars()
-    return {"proposals": [kb.proposal_dict(row, session) for row in rows]}
+    return {"proposals": [tree.proposal_dict(row, session) for row in rows]}
 
 
 # -- what the machine proposes -----------------------------------------------------------
 @router.post("/proposals/{proposal_id}/apply")
 def apply_proposal(proposal_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     """Do what the proposal says: split a crowded category, fold, rename or remove a sub-category."""
-    proposal = kb.load_proposal(session, proposal_id)
-    kb.apply_proposal(session, proposal)
-    return kb.proposal_dict(proposal, session)
+    proposal = tidy.load_proposal(session, proposal_id)
+    tidy.apply_proposal(session, proposal)
+    return tree.proposal_dict(proposal, session)
 
 
 @router.post("/proposals/{proposal_id}/dismiss")
 def dismiss_proposal(proposal_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     """The reader says no. The branch is left alone for a month before the machine proposes again."""
-    proposal = kb.load_proposal(session, proposal_id)
-    kb.dismiss_proposal(session, proposal)
-    return kb.proposal_dict(proposal, session)
+    proposal = tidy.load_proposal(session, proposal_id)
+    tidy.dismiss_proposal(session, proposal)
+    return tree.proposal_dict(proposal, session)

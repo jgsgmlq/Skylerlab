@@ -13,7 +13,7 @@ from app.base.preferences import affinity_map, default_preferences, get_preferen
 from app.base.search.base import SearchHit
 from app.collect.ingest import backfill_publishers
 from app.collect.ranking import update_attention
-from app.knowledge.kb import seed_tree
+from app.knowledge.nodes import seed_tree
 from app.models import AgentQuestion, Feed, Preference, RadarPreset, Topic
 
 # (name, English name, aliases, children)

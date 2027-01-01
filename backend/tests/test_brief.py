@@ -16,7 +16,7 @@ from app.base.llm.base import LLMError, LLMResponse
 from app.base.search.base import SearchHit
 from app.base.utils import iso, utcnow
 from app.collect.ingest import ingest_hits
-from app.knowledge import kb
+from app.knowledge import extract
 from app.models import KbCase, Run
 from app.pipeline import brief
 from app.pipeline.prompts import ARTICLE_SYSTEM, BRIEF_SYSTEM
@@ -31,17 +31,17 @@ def _tree(session) -> dict:
     """A card that got a statement and a case since ``SINCE``, a card made since, and a statement of the
     first card that the newer article shows to be out of date."""
     older = _article(session, "How we judged agents last year", url="https://acme.example.com/old")
-    kb.apply_extraction(session, older, {"concepts": [_concept("LLM-as-judge")], "practice": None})
+    extract.apply_extraction(session, older, {"concepts": [_concept("LLM-as-judge")], "practice": None})
     card, (held,) = _statements(session, "LLM-as-judge")
     card.created_at = held.created_at = SINCE - timedelta(minutes=30)  # the issue before reported these
     newer = _article(session, "Another take on judging", url="https://acme.example.com/newer")
-    kb.apply_extraction(
+    extract.apply_extraction(
         session,
         newer,
         {"concepts": [_concept("LLM-as-judge", points=(("原理", "先试单个强评审。"),))], "practice": _PRACTICE},
     )
     third = _article(session, "Pass@k in practice", url="https://acme.example.com/passk")
-    kb.apply_extraction(session, third, {"concepts": [_concept("Pass@k")], "practice": None})
+    extract.apply_extraction(session, third, {"concepts": [_concept("Pass@k")], "practice": None})
     passk, _ = _statements(session, "Pass@k")
     case = session.execute(select(KbCase).where(KbCase.title == _PRACTICE["title"])).scalars().one()
     held.stale_by, held.stale_why, held.stale_at = newer.id, "多数投票不再更准", utcnow()

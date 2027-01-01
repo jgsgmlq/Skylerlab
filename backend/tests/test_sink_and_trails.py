@@ -8,7 +8,7 @@ from datetime import timedelta
 from sqlalchemy import select
 
 from app.base.utils import utcnow
-from app.knowledge import kb
+from app.knowledge import nodes, tree
 from app.models import KbNode, KbPoint, Trail, TrailStop
 from app.pipeline.seed import seed
 from app.services import trails
@@ -52,8 +52,8 @@ def test_a_sentence_sunk_onto_a_card_is_the_readers_and_rests_on_an_article(clie
     assert [p["text"] for p in mine] == ["让评审先各写理由再打分。"]
     # the machine never reads it as what an article said: not among the statements a prompt is built from,
     # not found by the search tool, not listed as what the first article gave the card
-    assert all(p.text != "让评审先各写理由再打分。" for p, _ in kb.card_statements(session, card.id))
-    assert all(row["text"] != "让评审先各写理由再打分。" for row in kb.search_points(session, "评审 打分"))
+    assert all(p.text != "让评审先各写理由再打分。" for p, _ in tree.card_statements(session, card.id))
+    assert all(row["text"] != "让评审先各写理由再打分。" for row in tree.search_points(session, "评审 打分"))
     knowledge = client.get(f"/api/items/{first.id}").json()["knowledge"]
     judging = next(c for c in knowledge["cards"] if c["name"] == "LLM-as-judge")
     assert [p["text"] for p in judging["points"]] == ["让评审比较两份输出。"] and judging["point_count"] == 3
@@ -64,7 +64,10 @@ def test_a_sentence_sunk_onto_a_card_is_the_readers_and_rests_on_an_article(clie
     ]
     assert client.get("/api/kb/points", params={"origin": "machine"}).status_code == 400
     # the articles' own statements are still the machine's
-    assert {p.text for p, _ in kb.card_statements(session, card.id)} == {"让评审比较两份输出。", "多个评审取多数更稳。"}
+    assert {p.text for p, _ in tree.card_statements(session, card.id)} == {
+        "让评审比较两份输出。",
+        "多个评审取多数更稳。",
+    }
     # what the route refuses
     assert (
         client.post(
@@ -80,7 +83,7 @@ def test_a_sentence_sunk_onto_a_card_is_the_readers_and_rests_on_an_article(clie
 def test_a_sentence_can_make_a_new_card_where_the_reader_put_it(client):
     session = client.app.state.services.db.session()
     seed(session)
-    location = kb.find_parent(session, "判分方式") or kb.find_parent(session, "离线测评")
+    location = nodes.find_parent(session, "判分方式") or nodes.find_parent(session, "离线测评")
     session.commit()
     made = client.post(
         "/api/kb/points",
@@ -94,7 +97,7 @@ def test_a_sentence_can_make_a_new_card_where_the_reader_put_it(client):
     card = made.json()["card"]
     assert card["name"] == "Median judging" and card["path"][-1] == location.name
     # a card made this way has nothing but the sentence, and it is on the tree like any other
-    node = kb.find_card(session, "Median judging")
+    node = nodes.find_card(session, "Median judging")
     assert node is not None and node.card_kind == "method"
     detail = client.get(f"/api/kb/nodes/{node.id}").json()
     assert [(p["text"], p["facet"], p["origin"]) for f in detail["facets"] for p in f["points"]] == [

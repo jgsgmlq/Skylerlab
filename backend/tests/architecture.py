@@ -36,13 +36,13 @@ NOBODY = TOP | {"app.serializers", "app.prompts", "app.services"}  # services/ i
 # ``app.collect`` and so on. The ``router.py`` of a domain is its HTTP layer: it composes an answer from whatever
 # the page asks for, so like ``app/api/`` it is on no side. A module on no side is an error here, not a silent pass.
 OLD_DOMAINS = {
-    "app.services.docs": "knowledge",
     "app.services.research": "research",
     "app.services.research_topics": "research",
     "app.services.synthesis": "research",
     "app.services.migrate_topics": "research",
     "app.services.reviews": "studio",
     "app.services.imports": "studio",
+    "app.services.docs": "studio",  # the pages of a 成稿; the reading is knowledge/docs.py
     "app.services.conversations": "me",
     "app.services.tutor": "me",
     "app.services.trails": "me",

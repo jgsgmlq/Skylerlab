@@ -128,7 +128,7 @@ class KbPoint(Base):
     id: Mapped[str] = mapped_column(String(26), primary_key=True, default=new_id)
     node_id: Mapped[str | None] = mapped_column(String(26), ForeignKey("kb_nodes.id", ondelete="CASCADE"), index=True)
     case_id: Mapped[str | None] = mapped_column(String(26), ForeignKey("kb_cases.id", ondelete="CASCADE"), index=True)
-    # A facet key of FACETS, or of CASE_FACETS (knowledge/kb.py)
+    # A facet key of FACETS, or of CASE_FACETS (knowledge/nodes.py)
     facet: Mapped[str] = mapped_column(String(24), nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     # The article the statement comes from, and the passage it rests on

@@ -11,7 +11,8 @@ from sqlalchemy import select
 from app.base.agent import SourceRegistry
 from app.base.llm.base import LLMResponse
 from app.base.utils import utcnow
-from app.knowledge import kb
+from app.knowledge import extract, nodes, stale, tree
+from app.knowledge.docs import groups, import_text, parse
 from app.models import KbCase, KbDoc, KbDocPlace, KbDocRef, KbDocSection, KbPoint, Run
 from app.pipeline import brief
 from app.pipeline.seed import seed
@@ -125,11 +126,11 @@ def _read(model, services, session, text=TEXT, *, url=URL, answers=None, only=""
     """Have the 成稿 read, one answer a request (``ANSWER`` by default). The model must be the one the services
     were built around, not the wrapper that counts its tokens."""
     model.steps = [_answer(answer) for answer in (answers or [ANSWER])]
-    return docs.import_text(services, session, text, url=url, edition="rev 7", dated_at=DATED, only=only)
+    return import_text(services, session, text, url=url, edition="rev 7", dated_at=DATED, only=only)
 
 
 def test_a_text_is_read_by_its_sections_and_its_reference_list():
-    parsed = docs.parse(TEXT)
+    parsed = parse(TEXT)
     assert parsed["title"] == "怎么做好评测-示例"
     numbered = {section["number"]: section for section in parsed["sections"]}
     assert [part["title"] for part in parsed["sections"] if part["level"] == 1] == [
@@ -157,8 +158,8 @@ def test_a_text_is_read_by_its_sections_and_its_reference_list():
             self.number, self.text, self.skipped = number, text, ""
 
     whole = [Part("1", "a" * 5000), Part("1.1", "b" * 5000), Part("1.2", "c" * 3000), Part("2", "d" * 7000)]
-    assert [[part.number for part in chunk] for chunk in docs.groups(whole)] == [["1", "1.1"], ["1.2", "2"]]
-    assert [[part.number for part in chunk] for chunk in docs.groups(whole, only="1")] == [["1", "1.1"], ["1.2"]]
+    assert [[part.number for part in chunk] for chunk in groups(whole)] == [["1", "1.1"], ["1.2", "2"]]
+    assert [[part.number for part in chunk] for chunk in groups(whole, only="1")] == [["1", "1.1"], ["1.2"]]
 
 
 def test_one_answer_becomes_statements_with_their_places_and_a_case(settings, web):
@@ -186,7 +187,7 @@ def test_one_answer_becomes_statements_with_their_places_and_a_case(settings, we
         ]
         # a statement of a 成稿 has no article, and says where in the 成稿 it is written
         assert all(point.item_id is None for point in points)
-        places = kb.point_places(session, [point.id for point in points])
+        places = tree.point_places(session, [point.id for point in points])
         first, second = (places[point.id] for point in points)
         assert [(spot["section"]["number"], spot["ref"]["n"]) for spot in first] == [("1.1", 2), ("1.2", 1)]
         assert first[0]["doc"] == {"id": doc.id, "title": "怎么做好评测-示例", "url": URL}
@@ -203,7 +204,7 @@ def test_one_answer_becomes_statements_with_their_places_and_a_case(settings, we
         assert {
             spot["section"]["number"]
             for point in session.execute(select(KbPoint).where(KbPoint.case_id == case.id)).scalars()
-            for spot in kb.point_places(session, [point.id])[point.id]
+            for spot in tree.point_places(session, [point.id])[point.id]
         } == {"1.2"}
 
         # the pages: what stands on the tree from the 成稿, by section
@@ -219,12 +220,12 @@ def test_one_answer_becomes_statements_with_their_places_and_a_case(settings, we
         assert [case_["team"] for case_ in by_number["1.2"]["cases"]] == ["Acme Team"]
         assert by_number["D"]["points"] == [] and by_number["H"]["skipped"] == "list"
         # the card counts the 成稿 among what it rests on
-        card_data = kb.card_detail(session, card)
+        card_data = tree.card_detail(session, card)
         assert (
             card_data["docs"] == [{"id": doc.id, "title": "怎么做好评测-示例", "url": URL}]
             and card_data["articles"] == []
         )
-        assert kb.case_detail(session, case)["doc"]["section"] == "1.2"
+        assert tree.case_detail(session, case)["doc"]["section"] == "1.2"
 
 
 def test_a_new_edition_takes_out_what_the_old_one_left(settings, web):
@@ -244,8 +245,8 @@ def test_a_new_edition_takes_out_what_the_old_one_left(settings, web):
         )
         assert session.execute(select(KbCase).where(KbCase.doc_id == doc.id)).scalars().all() == []
         # a card left with nothing goes off the tree, as one the machine emptied
-        card = kb.find_card(session, "LLM-as-judge")
-        assert card.status == "archived" and card.retired_by == kb.EMPTY
+        card = nodes.find_card(session, "LLM-as-judge")
+        assert card.status == "archived" and card.retired_by == nodes.EMPTY
         assert docs.listing(session)["docs"][0]["counts"]["points"] == 0
 
 
@@ -256,7 +257,7 @@ def test_a_new_edition_leaves_what_articles_wrote_on_a_card(settings, web):
         seed(session)
         session.commit()
         article = _article(session)
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             article,
             {"concepts": [_concept("LLM-as-judge", points=(("原理", "先试单个强评审。"),))], "practice": None},
@@ -316,7 +317,7 @@ def test_a_statement_an_article_made_stays_when_a_成稿_repeats_it(settings, we
         seed(session)
         session.commit()
         article = _article(session)  # its statement: 让评审比较两份输出。, the 成稿's first statement word for word
-        kb.apply_extraction(session, article, {"concepts": [_concept("LLM-as-judge")], "practice": None})
+        extract.apply_extraction(session, article, {"concepts": [_concept("LLM-as-judge")], "practice": None})
         session.commit()
         _read(model, services, session)
         session.commit()
@@ -324,14 +325,14 @@ def test_a_statement_an_article_made_stays_when_a_成稿_repeats_it(settings, we
         held = next(point for point in points if point.item_id == article.id)
         # the 成稿 only says where it is written: in 1.1 and in 1.2
         assert len(points) == 2 and [
-            spot["section"]["number"] for spot in kb.point_places(session, [held.id])[held.id]
+            spot["section"]["number"] for spot in tree.point_places(session, [held.id])[held.id]
         ] == ["1.1", "1.2"]
         # read again with nothing to keep: the article's statement stays, the places go
         _read(model, services, session, answers=[NOTHING])
         session.commit()
         card, points = _statements(session, "LLM-as-judge")
         assert card.status == "active" and [point.id for point in points] == [held.id]
-        assert kb.point_places(session, [held.id]).get(held.id, []) == []
+        assert tree.point_places(session, [held.id]).get(held.id, []) == []
 
 
 def test_a_statement_of_a_成稿_is_as_old_as_the_earliest_text_that_says_it(settings, web):
@@ -345,21 +346,21 @@ def test_a_statement_of_a_成稿_is_as_old_as_the_earliest_text_that_says_it(set
         card, (statement, *_) = _statements(session, "LLM-as-judge")
         newer = _article(session, "A newer article", url="https://acme.example.com/newer")
         newer.published_at = datetime(2026, 3, 1)
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             newer,
             {"concepts": [_concept("LLM-as-judge", points=(("原理", "先试单个强评审。"),))], "practice": None},
         )
         older = _article(session, "An older article", url="https://acme.example.com/older")
         older.published_at = datetime(2025, 12, 1)
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             older,
             {"concepts": [_concept("LLM-as-judge", points=(("原理", "多个评审取多数更稳。"),))], "practice": None},
         )
         session.commit()
-        assert statement.id in {point.id for point in kb.stale_candidates(session, newer)}
-        assert statement.id not in {point.id for point in kb.stale_candidates(session, older)}
+        assert statement.id in {point.id for point in stale.stale_candidates(session, newer)}
+        assert statement.id not in {point.id for point in stale.stale_candidates(session, older)}
 
 
 def test_the_brief_tells_a_成稿_in_one_line_and_not_as_changes(settings, web):
@@ -397,7 +398,7 @@ def test_the_brief_tells_a_成稿_in_one_line_and_not_as_changes(settings, web):
 
         # an article showing one of its statements to be out of date is news
         newer = _article(session, "A newer article", url="https://acme.example.com/newer")
-        kb.apply_extraction(
+        extract.apply_extraction(
             session,
             newer,
             {"concepts": [_concept("LLM-as-judge", points=(("原理", "先试单个强评审。"),))], "practice": None},
@@ -440,13 +441,13 @@ def test_a_statement_of_a_成稿_is_found_by_what_it_cites(settings, web):
         _read(model, services, session)
         session.commit()
         # the reference it cites is not in the library: an answer cannot cite the statement
-        assert kb.search_points(session, "比较两份输出") == []
+        assert tree.search_points(session, "比较两份输出") == []
         _article(session, "Voting, the paper", url="https://example.org/vote/")
         session.commit()
         # read again once the library holds that page: the reference now points at it
         _read(model, services, session)
         session.commit()
-        (found, *_) = kb.search_points(session, "比较两份输出")
+        (found, *_) = tree.search_points(session, "比较两份输出")
         assert found["text"] == "让评审比较两份输出。" and found["doc"]["title"] == "怎么做好评测-示例"
 
 

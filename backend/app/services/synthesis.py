@@ -20,7 +20,7 @@ from app.base.agent import Cancelled, SourceRegistry, validate_citations
 from app.base.events import Emitter, log_activity
 from app.base.llm import LLMError
 from app.base.utils import name_key, new_id, squash_ws, truncate, utcnow
-from app.knowledge import kb
+from app.knowledge import nodes, tree
 from app.models import (
     Item,
     ItemContent,
@@ -154,7 +154,7 @@ def gather_evidence(session: Session, topic: ResearchTopic) -> Evidence:
         items = {item.id: item for item in session.execute(select(Item).where(Item.id.in_(cited))).scalars()}
 
     node_ids = list(session.execute(select(topic_cards.c.node_id).where(topic_cards.c.topic_id == topic.id)).scalars())
-    nodes = {node.id: node for node in session.execute(select(KbNode).where(KbNode.id.in_(node_ids))).scalars()}
+    by_id = {node.id: node for node in session.execute(select(KbNode).where(KbNode.id.in_(node_ids))).scalars()}
     points = list(
         session.execute(
             select(KbPoint).where(KbPoint.node_id.in_(node_ids)).order_by(KbPoint.created_at, KbPoint.sort_order)
@@ -183,7 +183,7 @@ def gather_evidence(session: Session, topic: ResearchTopic) -> Evidence:
     missing = [item_id for item_id in ids if item_id not in items]
     if missing:
         items.update({item.id: item for item in session.execute(select(Item).where(Item.id.in_(missing))).scalars()})
-    places = kb.point_places(session, [point.id for point in everything if not point.item_id])
+    places = tree.point_places(session, [point.id for point in everything if not point.item_id])
     doc_ids = {place["doc"]["id"] for spots in places.values() for place in spots}
     doc_ids.update(case.doc_id for case in cases if case.doc_id)
     docs = {doc.id: doc for doc in session.execute(select(KbDoc).where(KbDoc.id.in_(doc_ids))).scalars()}
@@ -284,7 +284,7 @@ def gather_evidence(session: Session, topic: ResearchTopic) -> Evidence:
                 "original": bool(item.first_hand) if item is not None else False,
                 "fields": [
                     {"label": label, "lines": [p.text for p in own if p.facet == key and p.stale_by is None]}
-                    for key, label in kb.CASE_FACETS
+                    for key, label in nodes.CASE_FACETS
                 ],
                 "stale_by": marked[0].stale_by if marked else None,
                 "stale_why": "；".join(point.stale_why for point in marked if point.stale_why),
@@ -304,7 +304,7 @@ def gather_evidence(session: Session, topic: ResearchTopic) -> Evidence:
     # shown grouped by card, as the tree holds them
     kept.sort(
         key=lambda point: (
-            nodes[point.node_id].name if point.node_id in nodes else "",
+            by_id[point.node_id].name if point.node_id in by_id else "",
             point.facet,
             point.sort_order,
             point.created_at or _EPOCH,
@@ -312,7 +312,12 @@ def gather_evidence(session: Session, topic: ResearchTopic) -> Evidence:
         )
     )
     statement_rows = [
-        _row(point, "point", card=nodes.get(point.node_id), facet=kb.facet_label(point.facet, nodes.get(point.node_id)))
+        _row(
+            point,
+            "point",
+            card=by_id.get(point.node_id),
+            facet=nodes.facet_label(point.facet, by_id.get(point.node_id)),
+        )
         for point in kept
     ]
     for row in [*statement_rows, *case_rows]:
@@ -445,7 +450,7 @@ def _render(row: dict[str, Any]) -> list[str]:
         if row["quote"]:
             lines.append(f"    原话：{row['quote']}")
         where = f"卡片「{row['card']}」" + (f" › {row['facet']}" if row["facet"] else "")
-        lines.append(f"    在：{where}（树上：{kb.STATE_LABEL.get(row['state'], row['state'])}）")
+        lines.append(f"    在：{where}（树上：{nodes.STATE_LABEL.get(row['state'], row['state'])}）")
     else:
         for facet in row["fields"]:
             if facet["lines"]:
