@@ -1,4 +1,7 @@
-"""Knowledge-base queries: filtering, search, relations between items and the taxonomy."""
+"""The library's queries: filtering and searching the items, what relates to what, and the taxonomy they hang
+under. It reads collect's tables only, so it is collect's; the name ``services/knowledge.py`` was older than
+the domains (知识库条目 were "knowledge base items"). The knowledge domain calls ``match_parts`` and
+``contains_any`` for its own full-text matching."""
 
 from __future__ import annotations
 

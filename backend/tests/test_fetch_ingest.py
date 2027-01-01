@@ -7,7 +7,7 @@ from app.base.search.arxiv import ArxivProvider
 from app.base.search.base import SearchHit
 from app.base.utils import is_safe_url, utcnow
 from app.collect.ingest import create_item_from_page, ingest_hits, store_content
-from app.services.knowledge import ItemFilter, query_items
+from app.collect.library import ItemFilter, query_items
 
 
 def test_extract_html_keeps_the_article_and_drops_chrome(web):

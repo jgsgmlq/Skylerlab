@@ -17,7 +17,6 @@ from app.base.preferences import save_preferences
 from app.base.search.base import SearchHit
 from app.base.utils import utcnow
 from app.collect import judge
-from app.collect.analysis import analyze_collected
 from app.collect.backlog import worth_analysing
 from app.collect.ingest import ingest_hits
 from app.collect.radar import create_scan
@@ -34,6 +33,7 @@ from app.models import (
     KbSighting,
     kb_node_items,
 )
+from app.pipeline.analysis import analyze_collected
 from app.pipeline.scheduler import Scheduler
 from app.pipeline.seed import seed
 from app.services import kb, signal
@@ -1301,7 +1301,7 @@ def test_only_what_can_add_knowledge_waits_for_a_model_call(services):
         by_rules = waiting("By rules", "w6", focus="build", first_hand=True)
         by_rules.extra = {**(by_rules.extra or {}), "intake": {"by": "rule", "reason": ""}}
         session.commit()
-        ids = set(session.execute(select(Item.id).where(worth_analysing())).scalars())
+        ids = set(session.execute(select(Item.id).where(worth_analysing(signal.allowed()))).scalars())
         assert {unjudged_paper.id, first_hand.id} <= ids
         assert not {unjudged_blog.id, second_hand.id, background.id, by_rules.id} & ids
         session.commit()
@@ -1854,7 +1854,7 @@ def _repo(session, stars: int, owner: str = "nobody") -> Item:
 
 
 def _worth_analysing(session) -> set[str]:
-    return set(session.execute(select(Item.id).where(worth_analysing())).scalars())
+    return set(session.execute(select(Item.id).where(worth_analysing(signal.allowed()))).scalars())
 
 
 def test_a_source_is_let_in_by_its_team_its_stars_or_its_citations():

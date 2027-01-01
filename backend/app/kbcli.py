@@ -55,10 +55,11 @@ from app.base.config import load_settings
 from app.base.db import SchemaBehind
 from app.base.preferences import get_preferences
 from app.base.utils import utcnow
-from app.collect import brief, judge
+from app.collect import judge
 from app.collect.backlog import worth_analysing
 from app.container import Services
 from app.models import Item, ItemContent, KbCase
+from app.pipeline import brief
 from app.pipeline.seed import seed
 from app.services import docs, kb, signal
 
@@ -72,7 +73,7 @@ def _say(kind: str, message: str, _data: dict | None = None) -> None:
 
 def to_judge(session: Any) -> list[Item]:
     """What the model has not judged yet among the items that matter, newest first."""
-    waiting = select(Item.id).where(worth_analysing())
+    waiting = select(Item.id).where(worth_analysing(signal.allowed()))
     return list(
         session.execute(
             select(Item)

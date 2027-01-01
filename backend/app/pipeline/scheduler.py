@@ -23,10 +23,12 @@ from sqlalchemy.orm import Session
 from app.base.desktop import keep_awake, notify, release
 from app.base.preferences import get_preferences, parse_clock
 from app.base.utils import iso
-from app.collect import brief, judge
-from app.collect.brief import preview as brief_preview
-from app.collect.radar import create_scan, start_scan
+from app.collect import judge
+from app.collect.radar import create_scan
 from app.models import RadarPreset, Run
+from app.pipeline import brief
+from app.pipeline.brief import preview as brief_preview
+from app.pipeline.scan import start_scan
 from app.services import synthesis
 
 logger = logging.getLogger(__name__)

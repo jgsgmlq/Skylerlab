@@ -16,6 +16,8 @@ from app.collect.schemas import (
     LeadsResponse,
 )
 from app.models import Lead, ResearchTopic, Run
+from app.pipeline import scan as scan_service
+from app.pipeline.research import start_research as start_run
 from app.schemas.base import (
     RunsResponse,
 )
@@ -62,7 +64,7 @@ def start_research(
     run = research_service.create_research(
         session, question=body.question, depth=body.depth, hints=body.hints, topic_id=body.topic_id
     )
-    research_service.start_research(services, run)
+    start_run(services, run)
     return run_brief(run)
 
 
@@ -125,7 +127,7 @@ def research_lead(
     _guard_capacity(services, session)
     lead = _load_lead(session, lead_id)
     run = research_service.create_research(session, question=lead.title, depth=body.depth, hints=lead.reason)
-    research_service.start_research(services, run)
+    start_run(services, run)
     lead.status, lead.target_type, lead.target_id = "accepted", "research", run.id
     return {"lead": lead_dict(lead), "run": run_brief(run)}
 
@@ -161,5 +163,5 @@ def track_lead(
     if body is not None and body.dig:
         _guard_capacity(services, session)
         run = radar_service.create_scan(session, scope="agent", question=existing.question, topic_id=existing.id)
-        radar_service.start_scan(services, run)
+        scan_service.start_scan(services, run)
     return {"lead": lead_dict(lead), "topic_id": existing.id, "run": run_brief(run) if run is not None else None}

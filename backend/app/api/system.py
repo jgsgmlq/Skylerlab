@@ -24,6 +24,7 @@ from app.schemas.base import (
     SystemStatus,
 )
 from app.serializers import active_run, activity_dict
+from app.services import signal
 
 router = APIRouter(prefix="/system", tags=["system"])
 routers = [router]
@@ -56,7 +57,7 @@ def status(services=Depends(get_services), session: Session = Depends(get_sessio
         "counts": {
             "items": count(Item),
             "items_7d": count(Item, func.coalesce(Item.published_at, Item.created_at) >= utcnow() - timedelta(days=7)),
-            "pending_analysis": count(Item, worth_analysing()),
+            "pending_analysis": count(Item, worth_analysing(signal.allowed())),
             "opened": count(Item, Item.opened_at.is_not(None)),
             "reports": count(Run, Run.type == "research", Run.status == "completed"),
         },

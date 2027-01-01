@@ -1,13 +1,14 @@
-"""Hotspot Radar (industry scope) and Agent Research Radar (agent scope): one scan engine.
+"""The first half of a scan: the tools, the sweep of the followed feeds, and the agent's search (or the demo's
+fixed one). ``pipeline/scan`` runs the whole scan, from the run's status to the brief, and calls ``prepare`` and
+``search`` here; what a scan collected is then judged, analysed and filed by ``pipeline/analysis``, and the brief
+is written by ``pipeline/brief`` (ADR 0009, ADR 0014).
 
-A scan has three phases: sweep the user's official feeds, let the agent search however it
-decides, then give every collected item the same structured analysis and turn the agent's
-suggestions into proposals that wait for a decision.
+Two scopes share this engine. The daily scan of the industry, which only the scheduler starts, collects and
+writes nothing itself: the tree takes what is first-hand, and the brief is written afterwards from what the tree
+says changed. A scan of a tracked question goes on from the issue before it, and its agent writes the brief itself.
 
-The two scopes part ways at the brief (ADR 0009). The daily scan of the industry, which only the
-scheduler starts, collects and writes nothing itself: the tree takes what is first-hand, and the
-brief is written afterwards from what the tree says changed (collect/brief.py). A scan of a
-tracked question goes on from the issue before it, and its agent writes the brief itself.
+``create_scan``, ``previous_issue`` and ``last_completed_scan`` read and write runs only; the routes, the
+scheduler and the registration for a retry call them.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.base.agent import (
@@ -25,19 +26,14 @@ from app.base.agent import (
     ToolContext,
     build_tools,
     citation_numbers,
-    validate_citations,
 )
-from app.base.events import Emitter, log_activity
+from app.base.events import log_activity
 from app.base.llm import LLMError, extract_json
 from app.base.preferences import get_preferences
 from app.base.search import KINDS
-from app.base.utils import iso, squash_ws, truncate, utcnow
-from app.collect import brief
-from app.collect.analysis import analyze_collected
+from app.base.utils import squash_ws, truncate, utcnow
 from app.collect.prompts import COLLECT_SYSTEM, RADAR_SYSTEM, describe_sources
-from app.models import AgentQuestion, Item, Lead, RadarPreset, Run, RunEvent, Topic
-from app.services import synthesis
-from app.services.knowledge import match_topic
+from app.models import AgentQuestion, Item, RadarPreset, Run
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +49,6 @@ _TOOL_BY_KIND = {
     "models": "search_models",
     "community": "search_hackernews",
 }
-_PROPOSAL_LABEL = {"question": "追踪问题", "extension": "延伸方向", "topic": "新增分类"}
 
 
 def create_scan(
@@ -101,10 +96,6 @@ def create_scan(
     return run
 
 
-def start_scan(services: Any, run: Run) -> None:
-    services.jobs.submit(run.id, lambda cancel: execute_scan(services, run.id, cancel))
-
-
 def previous_issue(session: Session, run: Run) -> Run | None:
     """The last completed scan of the same question before this one: the issue this one follows. A preset,
     a tracked question, a 课题 and the same text typed by hand are each the same question as the run before it."""
@@ -136,13 +127,11 @@ def cited_items(result: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(by_number.get(n) for n in numbers if by_number.get(n)))
 
 
-def previous_issue_block(
-    session: Session, previous: Run | None, topic_id: str | None = None
-) -> tuple[str, set[str]]:
+def previous_issue_block(session: Session, previous: Run | None, topic_lines: list[str]) -> tuple[str, set[str]]:
     """What the issue before this one said: its opening paragraph and the items it cited, for the model to
     carry on from. Returns that text and the set of cited items. A dig of a 课题 is also told the 课题's current
-    研究现状 and the reader's notes (``synthesis.context_lines``)."""
-    topic_lines = synthesis.context_lines(session, topic_id)
+    研究现状 and the reader's notes: ``topic_lines``, which the caller reads from the research domain, because
+    collect does not."""
     if previous is None:
         return "\n".join(topic_lines), set()
     result = previous.result or {}
@@ -162,68 +151,6 @@ def previous_issue_block(
     return "\n".join([*lines, *(["", *topic_lines] if topic_lines else [])]), set(cited)
 
 
-def execute_scan(services: Any, run_id: str, cancel: Any) -> None:
-    session = services.db.session()
-    try:
-        run = session.get(Run, run_id)
-        if run is None:
-            return
-        if run.status == "cancelled" or (cancel is not None and cancel.is_set()):
-            _mark(services, session, run_id, "cancelled", "已取消")
-            return
-        run.status, run.started_at = "running", utcnow()
-        session.commit()
-        emit = Emitter(session, run_id)
-        mode = "demo" if services.is_demo else "live"
-        emit(
-            "status",
-            f"开始扫描：{run.question}",
-            {"mode": mode, "scope": run.scope, "time_range": run.time_range, "depth": run.depth},
-        )
-        registry = SourceRegistry()
-        ctx = ToolContext(
-            services=services, session=session, run_id=run_id, emit=emit, registry=registry, scope=run.scope
-        )
-        tools = {tool.name: tool for tool in build_tools(ctx)}
-        # The scan carries on from the last issue of the same question: its sources come back marked, and its
-        # opening and cited items go into the task description. The daily scan does not: it collects, the tree
-        # takes what is first-hand, and its brief is written afterwards from what the tree says changed.
-        previous = previous_issue(session, run)
-        daily = run.scope == "industry"
-        memory, ctx.reported = ("", set()) if daily else previous_issue_block(session, previous, run.topic_id)
-        _sweep_feeds(tools, session, run)
-        raw = (
-            _demo_scan(services, session, run, tools, registry, ctx, emit, cancel)
-            if services.is_demo
-            else _agent_scan(services, session, run, tools, emit, cancel, memory, daily=daily)
-        )
-        _finish(services, session, run, ctx, registry, raw, emit, mode, previous)
-    except Cancelled:
-        _mark(services, session, run_id, "cancelled", "用户取消了扫描")
-    except Exception as exc:
-        logger.exception("scan %s failed", run_id)
-        session.rollback()
-        message = str(exc) if isinstance(exc, LLMError) else f"扫描失败（{exc.__class__.__name__}）"
-        _mark(services, session, run_id, "failed", message)
-    finally:
-        session.close()
-
-
-def _mark(services: Any, session: Session, run_id: str, status: str, message: str) -> None:
-    run = session.get(Run, run_id)
-    if run is None:
-        return
-    services.usage.settle(run)
-    run.status, run.error, run.finished_at = status, "" if status == "cancelled" else message, utcnow()
-    last = session.execute(
-        select(func.coalesce(func.max(RunEvent.seq), 0)).where(RunEvent.run_id == run_id)
-    ).scalar_one()
-    session.add(
-        RunEvent(run_id=run_id, seq=last + 1, kind="error" if status == "failed" else "status", message=message)
-    )
-    session.commit()
-
-
 def _queries_hint(session: Session, preset_id: str | None, question_id: str | None) -> Any:
     """The vetted queries of the preset or the tracked question behind a scan, if there is one."""
     if preset_id:
@@ -235,6 +162,42 @@ def _queries_hint(session: Session, preset_id: str | None, question_id: str | No
         if question is not None:
             return question.queries_hint
     return None
+
+
+def prepare(services: Any, session: Session, run: Run, emit: Any) -> tuple[ToolContext, SourceRegistry, dict[str, Any]]:
+    """Where the first half of a scan begins: the registry of sources, the context the tools write into, and the
+    tools themselves. ``pipeline/scan`` runs the whole scan and calls this, then ``search``."""
+    registry = SourceRegistry()
+    ctx = ToolContext(services=services, session=session, run_id=run.id, emit=emit, registry=registry, scope=run.scope)
+    tools = {tool.name: tool for tool in build_tools(ctx)}
+    return ctx, registry, tools
+
+
+def search(
+    services: Any,
+    session: Session,
+    run: Run,
+    cancel: Any,
+    emit: Any,
+    ctx: ToolContext,
+    registry: SourceRegistry,
+    tools: dict[str, Any],
+    *,
+    memory: str = "",
+    reported: set[str] | None = None,
+) -> dict[str, Any]:
+    """The first half of a scan, after ``prepare``: the followed feeds are swept, then the agent searches as it
+    decides, or the demo runs its fixed search. ``memory`` is what the issue before this one said, for the agent
+    to carry on from; ``reported`` is the set of items that issue listed, which the rule-based brief marks.
+    Returns the agent's raw answer, for the second half to work on (``pipeline/scan``)."""
+    if reported is not None:
+        ctx.reported = reported
+    _sweep_feeds(tools, session, run)
+    return (
+        _demo_scan(services, session, run, tools, registry, ctx, emit, cancel)
+        if services.is_demo
+        else _agent_scan(services, session, run, tools, emit, cancel, memory, daily=run.scope == "industry")
+    )
 
 
 def _sweep_feeds(tools: dict[str, Any], session: Session, run: Run) -> None:
@@ -374,177 +337,6 @@ def _demo_scan(
         "gaps": "演示模式没有模型分析，无法判断哪些方面未被覆盖。",
         "stats": {"mode": "demo"},
     }
-
-
-def _apply_proposals(session: Session, run: Run, proposals: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    applied = []
-    for proposal in proposals:
-        kind = str(proposal.get("type") or "").lower()
-        title = squash_ws(str(proposal.get("title") or proposal.get("question") or ""))[:500]
-        reason = squash_ws(str(proposal.get("reason") or ""))[:1000]
-        if not title:
-            continue
-        record: dict[str, Any] = {"type": kind, "title": title, "reason": reason, "created": True}
-        if kind == "question":
-            existing = (
-                session.execute(select(AgentQuestion).where(func.lower(AgentQuestion.question) == title.lower()))
-                .scalars()
-                .first()
-            )
-            if existing is None:
-                topic = match_topic(session, title)
-                row = AgentQuestion(
-                    question=title,
-                    rationale=reason,
-                    origin="ai",
-                    status="proposed",
-                    topic_id=topic.id if topic else None,
-                )
-                session.add(row)
-                session.flush()
-                record["id"] = row.id
-            else:
-                record["created"], record["id"] = False, existing.id
-        elif kind in ("extension", "lead"):
-            existing = (
-                session.execute(select(Lead).where(func.lower(Lead.title) == title.lower(), Lead.status == "new"))
-                .scalars()
-                .first()
-            )
-            if existing is None:
-                row = Lead(title=title, reason=reason, origin="ai", status="new", source_run_id=run.id)
-                session.add(row)
-                session.flush()
-                record["id"] = row.id
-            else:
-                record.update(created=False, id=existing.id, type="extension")
-        elif kind == "topic":
-            if match_topic(session, title) is None:
-                session.add(
-                    Topic(
-                        name=title,
-                        name_en=title if title.isascii() else "",
-                        origin="ai",
-                        status="proposed",
-                        description=reason or "由 AI 提议新增，待确认",
-                    )
-                )
-                session.flush()
-            else:
-                record["created"] = False
-        else:
-            continue
-        applied.append(record)
-    session.flush()
-    return applied
-
-
-def _finish(
-    services: Any,
-    session: Session,
-    run: Run,
-    ctx: ToolContext,
-    registry: SourceRegistry,
-    raw: dict[str, Any],
-    emit: Any,
-    mode: str,
-    previous: Run | None = None,
-) -> None:
-    applied = _apply_proposals(session, run, raw["proposals"])
-    for proposal in applied:
-        label = _PROPOSAL_LABEL.get(proposal["type"], "建议")
-        state = "已存在，未重复创建" if not proposal["created"] else "已记录，等待你决定"
-        emit(
-            "proposal",
-            f"AI 提出{label}：{proposal['title']}（{state}）",
-            {"type": proposal["type"], "title": proposal["title"], "reason": proposal["reason"]},
-        )
-    highlights = []
-    for row in raw["highlights"]:
-        item = session.get(Item, str(row.get("item_id") or ""))
-        if item is not None:
-            highlights.append({"item_id": item.id, "why": squash_ws(str(row.get("why") or ""))[:300]})
-    # What the brief cited, and how much of it the issue before had already cited. The daily scan's agent
-    # writes no digest: its citations are counted once its brief is written, below.
-    daily = run.scope == "industry"
-    digest, valid, unknown = ("", [], []) if daily else validate_citations(raw["digest"], registry)
-    if unknown:
-        emit("warn", f"简报中有 {len(unknown)} 处引用编号对不上检索记录，已标注为「未核实」", {"unknown": unknown})
-    cited: list[str] = []
-    for number in valid:
-        ref = registry.get(number)
-        if ref is not None:
-            cited.append(ref.item_id)
-    before = set(cited_items(previous.result or {})) if previous is not None else set()
-    again = sum(1 for item_id in cited if item_id in before)
-
-    item_ids = list(dict.fromkeys(ref.item_id for ref in registry.refs))
-    outcome = analyze_collected(
-        services,
-        session,
-        item_ids,
-        emit=emit,
-        prioritize=[*cited, *(row["item_id"] for row in highlights)],
-        run_id=run.id,
-    )
-    result: dict[str, Any] = {}
-    if daily:
-        # The brief is written from the tree, over everything that changed since the issue before.
-        since = previous.finished_at if previous is not None else utcnow() - brief.FIRST_ISSUE
-        collected = [item for item in (session.get(Item, item_id) for item_id in item_ids) if item is not None]
-        written = brief.write(services, session, run, registry, since, collected, emit=emit)
-        digest, cited, unknown = brief.preview(written), written["cited"], written["unknown_citations"]
-        if mode == "demo":
-            digest = "（演示模式：简报由程序按规则列出，没有结论。）\n" + digest
-        result["brief"] = written
-        delta = {"new": len(written["lines"]), "again": 0, "background": written["counts"]["background"]}
-    else:
-        delta = {"new": len(cited) - again, "again": again}
-
-    run.result = {
-        **result,
-        "digest": digest,
-        "highlights": highlights,
-        "proposals": applied,
-        "gaps": raw.get("gaps") or "",
-        "sources": registry.to_list(),
-        "mode": mode,
-        "unknown_citations": unknown,
-        "cited": cited,
-        "previous": {"run_id": previous.id, "finished_at": iso(previous.finished_at)} if previous else None,
-        "delta": delta,
-    }
-    run.stats = {
-        **ctx.stats(),
-        **(raw.get("stats") or {}),
-        "items": len(item_ids),
-        "analyzed": len(outcome.done),
-        "analysis_failed": len(outcome.failed),
-        **({"knowledge": outcome.knowledge} if outcome.knowledge else {}),
-        **({"tidy": outcome.tidy} if outcome.tidy else {}),
-        **({"text": outcome.text} if outcome.text else {}),
-    }
-    services.usage.settle(run)
-    run.status, run.finished_at = "completed", utcnow()
-    if run.question_id:
-        tracked = session.get(AgentQuestion, run.question_id)
-        if tracked is not None:
-            tracked.last_run_id, tracked.last_checked_at = run.id, run.finished_at
-    log_activity(
-        session,
-        "radar",
-        f"完成扫描：{run.question}",
-        {"run_id": run.id, "items": len(item_ids), "analyzed": len(outcome.done)},
-    )
-    emit(
-        "done",
-        f"扫描完成：收录 {len(item_ids)} 条，分析 {len(outcome.done)} 条"
-        + (f"；{brief.preview(written)}" if daily else ""),
-    )
-    session.commit()
-    if run.topic_id:
-        # a dig of a 课题: its 研究现状 is rewritten from what this issue brought
-        synthesis.after_run(services, session, run, "dig")
 
 
 def last_completed_scan(session: Session, scope: str | None = None) -> Run | None:

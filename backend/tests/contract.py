@@ -32,9 +32,11 @@ from app.api import data as api_data
 from app.base import backups
 from app.base.llm.base import LLMError, LLMResponse
 from app.collect.prompts import (
-    ARTICLE_SYSTEM,
     COLLECT_SYSTEM,
     RADAR_SYSTEM,
+)
+from app.pipeline.prompts import (
+    ARTICLE_SYSTEM,
     TITLE_SYSTEM,
 )
 from app.prompts import (

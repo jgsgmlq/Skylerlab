@@ -17,11 +17,11 @@ from app.base.search.base import relevance_terms
 from app.base.utils import clamp, iso, normalize_url, squash_ws, truncate, utcnow
 from app.collect import ingest
 from app.collect.ingest import PRIMARY_RANK, create_item_from_page, store_content
+from app.collect.library import quick_search
 from app.collect.publishers import feed_publisher, publisher_name
 from app.collect.ranking import update_attention
 from app.models import Feed, Item, ItemContent
 from app.services import kb
-from app.services.knowledge import quick_search
 
 # knowledge points returned before the items, whatever max_results the model asked for
 POINT_RESULTS = 6

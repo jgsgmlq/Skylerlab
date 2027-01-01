@@ -373,7 +373,7 @@ class ScriptedLLM(BaseLLM):
         self.script_tidy = False
         # The same for the 过时 check that follows an extraction (services/kb.py, mark_stale).
         self.script_stale = False
-        # The same for the article of the daily brief (collect/brief.py): off, an issue has no article, as when
+        # The same for the article of the daily brief (pipeline/brief.py): off, an issue has no article, as when
         # the model could not write one.
         self.script_article = False
 

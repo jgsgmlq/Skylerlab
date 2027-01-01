@@ -107,12 +107,13 @@ def start_scan(client: TestClient, **body: Any) -> dict[str, Any]:
     """Start a scan the way the scheduler and 深挖 do. Since ADR 0009 the API has no route that starts one by
     hand, so a test goes to the service."""
     from app.collect import radar
+    from app.pipeline import scan
     from app.serializers import run_brief
 
     services = client.app.state.services
     with services.db.session() as session:
         run = radar.create_scan(session, **body)
-        radar.start_scan(services, run)
+        scan.start_scan(services, run)
         return run_brief(run)
 
 

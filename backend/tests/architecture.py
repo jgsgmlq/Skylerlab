@@ -39,7 +39,6 @@ OLD_DOMAINS = {
     "app.taxonomy": "knowledge",
     "app.services.kb": "knowledge",
     "app.services.signal": "knowledge",
-    "app.services.knowledge": "knowledge",
     "app.services.docs": "knowledge",
     "app.services.research": "research",
     "app.services.research_topics": "research",

@@ -182,7 +182,7 @@ npm run check          # ESLint、tsc、pyright、node --test、格式检查，�
 │   │   │   ├── search/      信息源：arXiv、GitHub、Hugging Face、Hacker News、RSS、网页搜索
 │   │   │   └── agent.py     agent 的循环和引用编号
 │   │   ├── models/          数据表，按域分六个文件
-│   │   ├── pipeline/        跨域的编排：种子、演示模式、日程、agent 的工具
+│   │   ├── pipeline/        跨域的编排：种子、演示模式、日程、agent 的工具，扫描和研究任务的全程、分析链、简报
 │   │   ├── collect/         收集域：信息源、条目、入库判断、分析、排序、扫描，加它的路由、提示词和响应模型
 │   │   ├── services/        其余四个域的代码：知识库、知识层、课题、研究、幻灯片、对话，B6 到 B8 归位
 │   │   ├── registration.py  装配：域和编排层把底座要回调的东西登进登记表

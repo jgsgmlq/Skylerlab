@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 from app.api import get_services, get_session
 from app.collect import radar as radar_service
 from app.models import ResearchTopic, Run
+from app.pipeline import scan as scan_service
+from app.pipeline.research import start_research as start_run
 from app.schemas.research import (
     TopicEstimate,
 )
@@ -94,7 +96,7 @@ def dig(
         time_range=body.time_range,
         depth=body.depth,
     )
-    radar_service.start_scan(services, run)
+    scan_service.start_scan(services, run)
     return {"run": run_brief(run)}
 
 
@@ -109,5 +111,5 @@ def report(
     topic = _load_topic(session, topic_id)
     _guard_capacity(services, session)
     run = research_service.create_research(session, question=topic.question, depth=body.depth, topic_id=topic.id)
-    research_service.start_research(services, run)
+    start_run(services, run)
     return {"run": run_brief(run)}

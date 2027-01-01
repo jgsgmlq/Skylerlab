@@ -31,6 +31,7 @@ from app.base.preferences import get_preferences
 from app.base.search.base import relevance_terms
 from app.base.utils import iso, name_key, similarity, squash_ws, truncate, utcnow
 from app.collect.judge import FOCUS, FOCUS_LABEL
+from app.collect.library import contains_any, match_parts
 from app.collect.publishers import PUBLISHERS, publisher_name
 from app.models import (
     Item,
@@ -60,7 +61,6 @@ from app.prompts import (
     STALE_SYSTEM,
 )
 from app.services import signal
-from app.services.knowledge import contains_any, match_parts
 
 logger = logging.getLogger(__name__)
 

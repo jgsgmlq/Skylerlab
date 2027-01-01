@@ -7,7 +7,8 @@ import json
 import re
 
 from app.base.llm.base import LLMError, LLMResponse
-from app.collect.prompts import ARTICLE_SYSTEM, COLLECT_SYSTEM, RADAR_SYSTEM
+from app.collect.prompts import COLLECT_SYSTEM, RADAR_SYSTEM
+from app.pipeline.prompts import ARTICLE_SYSTEM
 from app.pipeline.seed import seed
 from app.prompts import RESEARCH_SYSTEM
 from tests.conftest import start_scan, wait_run

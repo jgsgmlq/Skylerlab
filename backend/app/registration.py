@@ -23,8 +23,9 @@ def register_all() -> None:
     from app.base.registry import AFTER_PREFERENCES_CHANGE, AGENT_TOOLS, RUN_KINDS, SITES, RunKind, Site
     from app.collect import publishers, radar, ranking, weixin
     from app.models import Run
-    from app.pipeline import tools
-    from app.services import research, synthesis
+    from app.pipeline import research as research_run
+    from app.pipeline import scan, tools
+    from app.services import synthesis
     from app.services.research_topics import load_topic
     from app.services.reviews import retry_review
     from app.services.slides import pipeline as slides
@@ -47,11 +48,11 @@ def register_all() -> None:
             depth=old.depth,
             params={"retry_of": old.id, "trigger": "manual"},
         )
-        radar.start_scan(services, new)
+        scan.start_scan(services, new)
         return new
 
     RUN_KINDS.register("radar", RunKind("radar", retry_scan))
-    RUN_KINDS.register("research", RunKind("research", research.retry_research))
+    RUN_KINDS.register("research", RunKind("research", research_run.retry_research))
     RUN_KINDS.register("synthesis", RunKind("synthesis", synthesis.retry_synthesis))
     RUN_KINDS.register("review", RunKind("review", retry_review))
     RUN_KINDS.register("slide", RunKind("slide", slides.retry_slide))

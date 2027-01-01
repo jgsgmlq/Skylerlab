@@ -12,12 +12,12 @@ from app.base.search.rss import FeedProvider
 from app.base.search.wechat import WechatProvider, parse_head
 from app.base.utils import date_in_link, utcnow
 from app.collect.ingest import backfill_publishers, ingest_hits
+from app.collect.library import ItemFilter, query_items
 from app.collect.publishers import account_publisher, feed_publisher, host_publisher, item_publisher
 from app.collect.ranking import PUBLISHER_BONUS, attention
 from app.collect.weixin import page_date
 from app.models import Feed, Item, Preference
 from app.pipeline.seed import FEEDS, seed
-from app.services.knowledge import ItemFilter, query_items
 
 
 def test_a_publisher_is_recognised_by_host_feed_and_account():

@@ -19,12 +19,9 @@ from datetime import timedelta
 from sqlalchemy import ColumnElement, and_, func, not_, or_
 
 from app.base.utils import utcnow
-from app.collect.judge import HALF_YEAR
+from app.collect.judge import FIRST_HAND_TYPES, FOCUS, HALF_YEAR
 from app.models import Item
-from app.services.signal import allowed
 
-FIRST_HAND = ("paper", "repo", "model")
-FOCUS = ("build", "eval")
 DAYS = 30
 
 
@@ -38,20 +35,22 @@ def judged_by_model() -> ColumnElement[bool]:
     return func.coalesce(func.json_extract(Item.extra, "$.intake.by"), "") == "model"
 
 
-def worth_analysing() -> ColumnElement[bool]:
+def worth_analysing(gate: ColumnElement[bool]) -> ColumnElement[bool]:
     """Items not analysed yet (waiting, or failed and to be tried again) that are still worth a model call.
 
-    An item without a publication date counts from the day it was collected.
+    ``gate`` is the signal's condition (ADR 0003): the caller hands it in, because the gate is the knowledge
+    domain's and collect does not read that domain. An item without a publication date counts from the day it
+    was collected.
     """
     dated = func.coalesce(Item.published_at, Item.created_at)
     month, half = utcnow() - timedelta(days=DAYS), utcnow() - HALF_YEAR
     return and_(
         Item.analysis_status != "done",
         or_(and_(official(), dated >= half), and_(not_(official()), dated >= month)),
-        allowed(),
+        gate,
         or_(
             and_(official(), not_(judged_by_model())),
-            and_(Item.focus == "", Item.source_type.in_(FIRST_HAND)),
+            and_(Item.focus == "", Item.source_type.in_(FIRST_HAND_TYPES)),
             and_(Item.focus.in_(FOCUS), Item.first_hand.is_(True), judged_by_model()),
         ),
     )

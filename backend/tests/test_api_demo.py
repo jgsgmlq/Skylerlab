@@ -455,7 +455,7 @@ def test_the_rule_based_brief_marks_what_the_issue_before_it_listed(client):
         from app.collect.radar import previous_issue_block
         from app.models import Run
 
-        memory, reported = previous_issue_block(session, session.get(Run, first["id"]))
+        memory, reported = previous_issue_block(session, session.get(Run, first["id"]), [])
     assert reported == set(first["result"]["cited"]) and f"- {first['result']['sources'][0]['title']}" in memory
     assert memory.split("\n")[1].startswith("（上一期是演示模式的简报") and "⚠️" not in memory
 

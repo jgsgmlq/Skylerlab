@@ -15,10 +15,10 @@ from app.base.agent import SourceRegistry
 from app.base.llm.base import LLMError, LLMResponse
 from app.base.search.base import SearchHit
 from app.base.utils import iso, utcnow
-from app.collect import brief
 from app.collect.ingest import ingest_hits
-from app.collect.prompts import ARTICLE_SYSTEM, BRIEF_SYSTEM
 from app.models import KbCase, Run
+from app.pipeline import brief
+from app.pipeline.prompts import ARTICLE_SYSTEM, BRIEF_SYSTEM
 from app.pipeline.seed import seed
 from app.services import kb
 from tests.fixtures import ScriptedLLM

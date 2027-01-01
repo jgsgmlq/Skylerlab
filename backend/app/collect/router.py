@@ -70,6 +70,13 @@ from app.collect.ingest import (
     create_item_from_page,
     store_content,
 )
+from app.collect.library import (
+    ItemFilter,
+    query_items,
+    related_items,
+    topic_counts,
+    topic_descendants,
+)
 from app.collect.poll import (
     poll_feeds,
 )
@@ -104,6 +111,7 @@ from app.models import (
     Topic,
     item_topics,
 )
+from app.pipeline.scan import start_scan
 from app.schemas.base import (
     AnyRunDetail,
     RunEventsResponse,
@@ -121,15 +129,9 @@ from app.serializers import (
     run_detail,
     topic_dict,
 )
+from app.services import signal
 from app.services.kb import (
     item_knowledge,
-)
-from app.services.knowledge import (
-    ItemFilter,
-    query_items,
-    related_items,
-    topic_counts,
-    topic_descendants,
 )
 
 items = APIRouter(prefix="/items", tags=["items"])
@@ -395,7 +397,7 @@ def analyze_pending(
     rows = list(
         session.execute(
             select(Item)
-            .where(worth_analysing())
+            .where(worth_analysing(signal.allowed()))
             .order_by(Item.attention_score.desc(), func.coalesce(Item.published_at, Item.created_at).desc())
             .limit(body.limit)
         ).scalars()
@@ -640,7 +642,7 @@ class MergeRequest(BaseModel):
 
 @topics.post("/{topic_id}/merge", status_code=204)
 def merge_topic(topic_id: str, body: MergeRequest, session: Session = Depends(get_session)) -> None:
-    from app.services.knowledge import merge_topics
+    from app.collect.library import merge_topics
 
     merge_topics(session, topic_id, body.into_id)
 
@@ -896,7 +898,7 @@ def dig(
         time_range=body.time_range,
         depth=body.depth,
     )
-    radar_service.start_scan(services, run)
+    start_scan(services, run)  # the run body lives in the pipeline: it crosses domains after the search
     return run_brief(run)
 
 

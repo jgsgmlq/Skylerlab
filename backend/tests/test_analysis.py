@@ -203,7 +203,7 @@ def test_model_analysis_is_persisted_with_levels_topics_and_relations(services):
         assert session.get(ItemAnalysis, items[1].id) is not None
         assert [row.reason for row in session.query(ItemRelation).all()] == ["后续工作"]
         # hidden-gem: high technical significance, low popularity
-        from app.services.knowledge import hidden_gems
+        from app.collect.library import hidden_gems
 
         assert [item.id for item in hidden_gems(session, 5)] == [first.id, items[1].id]
         assert first.attention_score > 0
