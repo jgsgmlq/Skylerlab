@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
-from app.api.items import _message_dict
+from app.api.tutor import _message_dict
 from app.base.utils import iso
 from app.models import Conversation
 from app.schemas.me import (

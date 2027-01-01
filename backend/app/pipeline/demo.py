@@ -12,7 +12,7 @@ from collections import Counter
 from typing import TYPE_CHECKING, Any
 
 from app.base.utils import squash_ws, strip_html, truncate, utcnow
-from app.services.analysis import normalize_entry
+from app.collect.analysis import normalize_entry
 
 if TYPE_CHECKING:
     from app.models import Item

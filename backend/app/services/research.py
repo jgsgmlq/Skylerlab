@@ -30,10 +30,11 @@ from app.base.llm import LLMError
 from app.base.preferences import get_preferences
 from app.base.search import KINDS
 from app.base.utils import squash_ws, truncate, utcnow
+from app.collect.analysis import analyze_collected
+from app.collect.prompts import describe_sources
 from app.models import Lead, ResearchTopic, Run, RunEvent
-from app.prompts import RESEARCH_SYSTEM, describe_sources
+from app.prompts import RESEARCH_SYSTEM
 from app.services import synthesis
-from app.services.analysis import analyze_collected
 from app.services.knowledge import quick_search
 
 logger = logging.getLogger(__name__)

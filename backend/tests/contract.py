@@ -31,13 +31,15 @@ import app.base.utils as utils
 from app.api import data as api_data
 from app.base import backups
 from app.base.llm.base import LLMError, LLMResponse
-from app.prompts import (
+from app.collect.prompts import (
     ARTICLE_SYSTEM,
     COLLECT_SYSTEM,
-    DOC_SYSTEM,
     RADAR_SYSTEM,
-    RESEARCH_SYSTEM,
     TITLE_SYSTEM,
+)
+from app.prompts import (
+    DOC_SYSTEM,
+    RESEARCH_SYSTEM,
     TOPIC_SYNTHESIS_SYSTEM,
 )
 from tests.conftest import start_scan

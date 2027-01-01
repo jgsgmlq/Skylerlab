@@ -19,11 +19,11 @@ from sqlalchemy.orm import Session
 from app.base.llm import LLMError
 from app.base.preferences import affinity_map, get_preferences
 from app.base.utils import clamp, iso, squash_ws, truncate, utcnow
+from app.collect.ingest import PRIMARY_RANK
+from app.collect.prompts import ANALYSIS_SYSTEM
+from app.collect.ranking import update_attention
 from app.models import Item, ItemAnalysis, ItemContent, ItemRelation, Topic, item_topics
-from app.prompts import ANALYSIS_SYSTEM
-from app.services.ingest import PRIMARY_RANK
 from app.services.knowledge import match_topic
-from app.services.ranking import update_attention
 
 logger = logging.getLogger(__name__)
 
@@ -362,15 +362,16 @@ def analyze_collected(
     """Analyze what a run collected. Rule-based analysis is free, so demo mode covers everything;
     model analysis is capped per run, most first-hand and most cited items first.
 
-    Everything collected is judged first (services/kb.py): an item about neither 搭建 nor 测评 stays with its
+    Everything collected is judged first (collect/judge.py): an item about neither 搭建 nor 测评 stays with its
     title and snippet. A paper or repository the signal keeps out stays there too (services/signal.py), and
     takes no slot. What was analysed and is first-hand has its page read when it holds nothing but a snippet,
     then yields its points to the cards, and one round of tidying follows on the tree (``kb.tidy``)."""
+    from app.collect import judge
     from app.services import kb, signal
 
     items = list(session.execute(select(Item).where(Item.id.in_(item_ids))).scalars())
-    kb.judge_items(services, session, items, emit=emit, run_id=run_id)
-    pending = [item for item in items if item.analysis_status != "done" and item.focus in kb.FOCUS]
+    judge.judge_items(services, session, items, emit=emit, run_id=run_id)
+    pending = [item for item in items if item.analysis_status != "done" and item.focus in judge.FOCUS]
     outcome = AnalysisOutcome()
     left, limit, refused = 0, 0, 0
     if not services.is_demo:

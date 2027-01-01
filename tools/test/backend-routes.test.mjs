@@ -46,9 +46,39 @@ test('a router module yields its routes with the prefix, the method and the line
   );
 });
 
+test('a domain that moved into its own package is read through its router.py', () => {
+  /** @type {Record<string, string[] | string>} */
+  const files = {
+    '/app': ['api', 'collect', 'knowledge', 'main.py'],
+    '/app/api': ['kb.py'],
+    '/app/collect': ['router.py', 'ingest.py'], // only router.py holds routes
+    '/app/knowledge': ['tree.py'], // no package of routes yet: nothing to read
+    '/app/api/kb.py': 'router = APIRouter(prefix="/kb")\n@router.get("/tree")\ndef tree(): ...\n',
+    '/app/collect/ingest.py': '@items.get("/never")\ndef never(): ...\n',
+    '/app/collect/router.py': SAMPLE,
+  };
+  /** @param {string} dir @returns {string[]} */
+  const notDirectory = (dir) => {
+    if (!(dir in files)) throw Object.assign(new Error(`${dir} is not a directory`), { code: 'ENOTDIR' });
+    return /** @type {string[]} */ (files[dir]);
+  };
+  const routes = listBackendRoutes('/app', notDirectory, (file) => /** @type {string} */ (files[file]));
+  assert.deepEqual(
+    routes.map((r) => `${r.file} ${r.method} ${r.path}`),
+    [
+      'kb.py GET /api/kb/tree',
+      'collect/router.py GET /api/kb/tree',
+      'collect/router.py POST /api/slides/decks/{deck_id}/slides',
+      'collect/router.py GET /api',
+      'collect/router.py GET /api/kb/x',
+      'collect/router.py GET /api/slides/decks/{deck_id}/download',
+    ]
+  );
+});
+
 test('the real backend: every route is under /api, paths are unique per method, and there are at least 131', () => {
-  const apiDir = join(ROOT, 'backend', 'app', 'api');
-  const routes = listBackendRoutes(apiDir, listFiles, (file) => readFileSync(file, 'utf8'));
+  const appDir = join(ROOT, 'backend', 'app');
+  const routes = listBackendRoutes(appDir, listFiles, (file) => readFileSync(file, 'utf8'));
   assert.ok(routes.length >= 131, `only ${routes.length} routes parsed`);
   assert.ok(
     routes.every((r) => r.path.startsWith('/api')),

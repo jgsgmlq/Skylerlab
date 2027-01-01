@@ -22,7 +22,7 @@ from sqlalchemy import case, delete, func, select, true
 from sqlalchemy.orm import Session
 
 from app import taxonomy
-from app.base.llm import LLMError
+from app.base.llm import LLMError, thinking_option
 from app.base.utils import iso, name_key, similarity, squash_ws, truncate, utcnow
 from app.models import (
     Item,
@@ -542,7 +542,7 @@ def read(
 
     def ask(text: str) -> Any:
         return services.analysis_llm.complete_json(
-            DOC_SYSTEM, text, temperature=0.2, extra_body=kb._thinking(services, False)
+            DOC_SYSTEM, text, temperature=0.2, extra_body=thinking_option(services.settings.provider_key, False)
         )
 
     prompts = [prompt(session, doc, chunk) for chunk in chunks]

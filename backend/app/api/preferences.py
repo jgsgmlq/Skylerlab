@@ -1,33 +1,27 @@
-"""Personal research preferences and the followed official feeds."""
+"""Personal research preferences. The followed feeds moved to ``app/collect/router.py``."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Body, Depends, Request
-from pydantic import BaseModel, Field
+from fastapi import (
+    APIRouter,
+    Body,
+    Depends,
+)
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
 from app.base import preferences as preferences_service
 from app.base.events import log_activity
-from app.base.utils import host_of, iso, utcnow
-from app.models import Feed, Preference, Topic
+from app.base.utils import iso
+from app.models import Preference, Topic
 from app.pipeline.scheduler import LEAD_MINUTES
-from app.schemas.collect import (
-    FeedsResponse,
-)
-from app.schemas.me import (
-    PreferencesResponse,
-)
-from app.serializers import feed_dict
+from app.schemas.me import PreferencesResponse
 from app.services import kb, signal
-from app.services.poll import poll_feeds
 
 preferences = APIRouter(prefix="/preferences", tags=["preferences"])
-feeds = APIRouter(prefix="/feeds", tags=["feeds"])
-routers = [preferences, feeds]
 
 
 def _meta(services: Any, session: Session) -> dict[str, Any]:
@@ -88,96 +82,4 @@ def reset_learning(services=Depends(get_services), session: Session = Depends(ge
     return {"preferences": preferences_service.get_preferences(session), "meta": _meta(services, session)}
 
 
-# -- feeds ------------------------------------------------------------------------------
-class FeedRequest(BaseModel):
-    url: str = Field(min_length=8, max_length=2000)
-    name: str = Field(default="", max_length=120)
-    topic_id: str | None = None
-
-
-class FeedPatch(BaseModel):
-    enabled: bool | None = None
-    name: str | None = Field(default=None, max_length=120)
-
-
-def _load_feed(session: Session, feed_id: str) -> Feed:
-    feed = session.get(Feed, feed_id)
-    if feed is None:
-        raise LookupError("订阅源不存在")
-    return feed
-
-
-@feeds.get("", response_model=FeedsResponse)
-def list_feeds(request: Request, session: Session = Depends(get_session)) -> dict[str, Any]:
-    return {"feeds": [feed_dict(feed) for feed in session.execute(select(Feed).order_by(Feed.created_at)).scalars()]}
-
-
-@feeds.post("", status_code=201)
-def add_feed(
-    body: FeedRequest, services=Depends(get_services), session: Session = Depends(get_session)
-) -> dict[str, Any]:
-    url = body.url.strip()
-    provider = services.search.providers.get("feeds")
-    try:
-        title, entries = provider.fetch_feed(url)
-    except Exception as exc:
-        raise ValueError(f"无法读取该订阅源：{getattr(exc, 'message', exc)}") from exc
-    if session.execute(select(Feed).where(Feed.url == url)).scalars().first() is not None:
-        raise ValueError("该订阅源已存在")
-    feed = Feed(
-        url=url,
-        name=body.name.strip() or title or host_of(url),
-        enabled=True,
-        topic_id=body.topic_id,
-        origin="user",
-        last_status="ok",
-        last_fetched_at=utcnow(),
-    )
-    session.add(feed)
-    session.flush()
-    log_activity(session, "feeds", f"新增官方博客源：{feed.name}", {"id": feed.id})
-    return {**feed_dict(feed), "entries": len(entries)}
-
-
-@feeds.patch("/{feed_id}")
-def patch_feed(feed_id: str, body: FeedPatch, session: Session = Depends(get_session)) -> dict[str, Any]:
-    feed = _load_feed(session, feed_id)
-    if body.enabled is not None:
-        feed.enabled = body.enabled
-    if body.name is not None and body.name.strip():
-        feed.name = body.name.strip()
-    session.flush()
-    return feed_dict(feed)
-
-
-@feeds.delete("/{feed_id}", status_code=204)
-def delete_feed(feed_id: str, session: Session = Depends(get_session)) -> None:
-    session.delete(_load_feed(session, feed_id))
-
-
-@feeds.post("/check")
-def check_feeds(services=Depends(get_services), session: Session = Depends(get_session)) -> dict[str, Any]:
-    """Fetch every feed once and record whether it is reachable."""
-    provider = services.search.providers.get("feeds")
-    rows = []
-    for feed in session.execute(select(Feed).where(Feed.enabled.is_(True)).order_by(Feed.created_at)).scalars():
-        try:
-            _, entries = provider.fetch_feed(feed.url)
-            feed.last_status, feed.last_error = "ok", ""
-            rows.append({"id": feed.id, "ok": True, "entries": len(entries)})
-        except Exception as exc:
-            message = getattr(exc, "message", str(exc))
-            feed.last_status, feed.last_error = "error", message
-            rows.append({"id": feed.id, "ok": False, "error": message})
-        feed.last_fetched_at = utcnow()
-    session.flush()
-    return {"results": rows}
-
-
-@feeds.post("/poll")
-def poll_followed_feeds(services=Depends(get_services), session: Session = Depends(get_session)) -> dict[str, Any]:
-    """Fetch the followed feeds once and keep what is new. The Hub asks for this when it is opened."""
-    result = poll_feeds(services, session)
-    if result.get("added"):
-        log_activity(session, "feeds", f"拉取订阅：新收录 {result['added']} 条", {"added": result["added"]})
-    return result
+routers = [preferences]

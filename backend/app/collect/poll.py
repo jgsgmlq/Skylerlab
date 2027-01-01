@@ -14,9 +14,9 @@ from sqlalchemy.orm import Session
 from app.base.preferences import get_preferences
 from app.base.search.base import SearchHit, SearchQuery
 from app.base.utils import iso, utcnow
+from app.collect import ingest
+from app.collect.publishers import feed_publisher
 from app.models import Feed
-from app.publishers import feed_publisher
-from app.services import ingest
 
 TIMEOUT = 8.0  # seconds the whole poll may take; a feed still loading is left out this time
 MIN_GAP = timedelta(minutes=5)  # two openings closer together share one poll

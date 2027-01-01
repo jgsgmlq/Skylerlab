@@ -351,7 +351,8 @@ def test_openai_client_resends_once_when_the_connection_drops_and_gives_up_after
 def test_search_tools_are_offered_only_with_a_usable_source(services):
     from app.base.agent import ToolContext, build_tools
     from app.base.preferences import get_preferences, save_preferences
-    from app.prompts import describe_sources
+    from app.collect.prompts import describe_sources
+
 
     def offered(session):
         ctx = ToolContext(

@@ -17,9 +17,9 @@ from app.base.registry import (
     host_publisher,
     site_of,
 )
+from app.collect.publishers import PUBLISHERS
 from app.container import Services
 from app.pipeline import demo, tools
-from app.publishers import PUBLISHERS
 
 WECHAT = "mp.weixin.qq.com"
 

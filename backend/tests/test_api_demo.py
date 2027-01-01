@@ -10,10 +10,10 @@ from sqlalchemy import select
 
 from app.base.search.base import SearchHit
 from app.base.utils import utcnow
+from app.collect.ingest import ingest_hits
 from app.container import Services
 from app.main import create_app
 from app.models import Item
-from app.services.ingest import ingest_hits
 from tests.conftest import start_scan, wait_run
 
 
@@ -452,8 +452,8 @@ def test_the_rule_based_brief_marks_what_the_issue_before_it_listed(client):
 
     # A brief written by rule has no points, so what the model would be told starts with that and its banner
     with client.app.state.services.db.session() as session:
+        from app.collect.radar import previous_issue_block
         from app.models import Run
-        from app.services.radar import previous_issue_block
 
         memory, reported = previous_issue_block(session, session.get(Run, first["id"]))
     assert reported == set(first["result"]["cited"]) and f"- {first['result']['sources'][0]['title']}" in memory
@@ -629,7 +629,7 @@ def test_demo_data_is_flagged_and_removable(client, monkeypatch):
 
 
 def test_content_chunks_end_on_a_paragraph_break():
-    from app.api.items import _chunk
+    from app.collect.router import _chunk
 
     text = "a" * 200 + "\n\n" + "b" * 500
     assert _chunk(text, 0, 300) == "a" * 200  # a break in the second half of the window ends the chunk

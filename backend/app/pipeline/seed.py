@@ -11,10 +11,10 @@ from sqlalchemy.orm import Session
 from app.base.events import log_activity
 from app.base.preferences import affinity_map, default_preferences, get_preferences
 from app.base.search.base import SearchHit
+from app.collect.ingest import backfill_publishers
+from app.collect.ranking import update_attention
 from app.models import AgentQuestion, Feed, Preference, RadarPreset, Topic
-from app.services.ingest import backfill_publishers
 from app.services.kb import seed_tree
-from app.services.ranking import update_attention
 
 # (name, English name, aliases, children)
 TAXONOMY: list[tuple[str, str, list[str], list[tuple[str, str, list[str]]]]] = [
@@ -421,7 +421,7 @@ def seed(session: Session) -> bool:
 
 def load_demo_papers(services: Any, session: Session) -> dict[str, Any]:
     """Fetch the sample papers' real metadata from arXiv and store them, flagged as sample data."""
-    from app.services.ingest import ingest_hits
+    from app.collect.ingest import ingest_hits
 
     arxiv = services.search.providers.get("arxiv")
     if arxiv is None:

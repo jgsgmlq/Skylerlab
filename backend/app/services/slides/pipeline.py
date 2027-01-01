@@ -24,9 +24,9 @@ from app.base.preferences import get_preferences
 from app.base.search import SearchQuery
 from app.base.search.base import relevance_terms
 from app.base.utils import host_of, iso, split_sentences, squash_ws, truncate, utcnow
+from app.collect.ingest import ingest_hits, store_content
 from app.models import Deck, Item, ItemContent, Run, RunEvent, Slide
 from app.prompts import SLIDE_PLAN_SYSTEM, SLIDE_SYSTEM
-from app.services.ingest import ingest_hits, store_content
 from app.services.knowledge import ItemFilter, query_items
 from app.services.slides import capture, render, template
 from app.services.slides import spec as content

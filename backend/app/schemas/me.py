@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.collect.schemas import AgentQuestion, ItemRow, Lead, TopicSummary
 from app.schemas._base import Shape
 from app.schemas.base import (
     AnyRun,
@@ -19,7 +20,6 @@ from app.schemas.base import (
     RunWrittenFields,
     SearchSource,
 )
-from app.schemas.collect import AgentQuestion, ItemRow, Lead, TopicSummary
 
 
 # -- today ---------------------------------------------------------------------------------------------

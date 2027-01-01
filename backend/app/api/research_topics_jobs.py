@@ -11,12 +11,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
+from app.collect import radar as radar_service
 from app.models import ResearchTopic, Run
 from app.schemas.research import (
     TopicEstimate,
 )
 from app.serializers import run_brief
-from app.services import radar as radar_service
 from app.services import research as research_service
 from app.services import synthesis
 

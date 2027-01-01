@@ -7,7 +7,8 @@ days keep waiting for a model call. An article from an official source (``items.
 own blog or account) is what the reader looks at first and is given the half year the tree keeps. An item the
 model has not judged yet counts when it is a paper, a repository, a model card or from an official source: it
 is judged first, and the ones about neither 搭建 nor 测评 drop out. A judgement by the keywords alone does not
-count: the model confirms it, within minutes for an official source (``kb.judge_official``) and otherwise when
+count: the model confirms it, within minutes for an official source (``collect/judge.py``,
+``unjudged_official``) and otherwise when
 the item comes up. A paper or repository the signal refused does not count either (``services/signal.py``): it
 stays in the library until its number rises. The rest stays 「未分析」 by choice and can still be analysed one at
 a time from its own page.
@@ -18,8 +19,9 @@ from datetime import timedelta
 from sqlalchemy import ColumnElement, and_, func, not_, or_
 
 from app.base.utils import utcnow
+from app.collect.judge import HALF_YEAR
 from app.models import Item
-from app.services.signal import HALF_YEAR, allowed
+from app.services.signal import allowed
 
 FIRST_HAND = ("paper", "repo", "model")
 FOCUS = ("build", "eval")
@@ -27,7 +29,7 @@ DAYS = 30
 
 
 def official() -> ColumnElement[bool]:
-    """The item comes from an official source: the registry gave it a ``publisher`` (``app/publishers.py``)."""
+    """The item comes from an official source: the registry gave it a ``publisher`` (``app/collect/publishers.py``)."""
     return func.coalesce(Item.publisher, "") != ""
 
 

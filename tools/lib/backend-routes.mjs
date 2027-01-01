@@ -75,18 +75,32 @@ function readCall(source, from) {
 }
 
 /**
- * Every route under the api directory.
- * @param {string} apiDir path to backend/app/api
- * @param {(name: string) => string[]} listFiles returns the .py file names in the directory
+ * Every route of the back end: the modules under api/, and the `router.py` of each domain that has moved into
+ * its own package (`collect/router.py` and, batch by batch, the other domains).
+ * @param {string} appDir path to backend/app
+ * @param {(name: string) => string[]} listFiles returns the names in a directory
  * @param {(name: string) => string} read returns a file's text
  * @returns {BackendRoute[]}
  */
-export function listBackendRoutes(apiDir, listFiles, read) {
+export function listBackendRoutes(appDir, listFiles, read) {
   /** @type {BackendRoute[]} */
   const routes = [];
+  const apiDir = `${appDir}/api`;
   for (const name of listFiles(apiDir)) {
     if (!name.endsWith('.py')) continue;
     routes.push(...parseRoutes(read(`${apiDir}/${name}`), name));
+  }
+  for (const name of listFiles(appDir)) {
+    let inside;
+    try {
+      inside = listFiles(`${appDir}/${name}`);
+    } catch (error) {
+      const code = /** @type {{ code?: string }} */ (error).code;
+      if (code === 'ENOTDIR' || code === 'ENOENT') continue; // a file, or a link that leads nowhere
+      throw error;
+    }
+    if (!inside.includes('router.py')) continue;
+    routes.push(...parseRoutes(read(`${appDir}/${name}/router.py`), `${name}/router.py`));
   }
   return routes;
 }

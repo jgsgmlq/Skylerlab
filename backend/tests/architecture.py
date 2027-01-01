@@ -7,6 +7,7 @@ layer and the entry points are not judged). ``violations()`` names every import 
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1] / "app"
@@ -31,17 +32,10 @@ TOP = {
 NOBODY = TOP | {"app.serializers", "app.prompts", "app.services"}  # services/ itself has no code
 
 # Files that are still in the old places (services/ or the top level), by the domain they belong to. They shrink
-# as batches B5 to B8 move them into their packages. A module on no side is an error here, not a silent pass.
+# as batches B5 to B8 move them into their packages: a domain that has moved is a package of its own name,
+# ``app.collect`` and so on. The ``router.py`` of a domain is its HTTP layer: it composes an answer from whatever
+# the page asks for, so like ``app/api/`` it is on no side. A module on no side is an error here, not a silent pass.
 OLD_DOMAINS = {
-    "app.publishers": "collect",
-    "app.weixin": "collect",
-    "app.services.ingest": "collect",
-    "app.services.analysis": "collect",
-    "app.services.ranking": "collect",
-    "app.services.radar": "collect",
-    "app.services.poll": "collect",
-    "app.services.backlog": "collect",
-    "app.services.brief": "collect",
     "app.taxonomy": "knowledge",
     "app.services.kb": "knowledge",
     "app.services.signal": "knowledge",
@@ -60,6 +54,9 @@ OLD_DOMAINS = {
 }
 
 
+ROUTER = re.compile(r"[a-z]+/router\.py")  # the HTTP layer of a domain package, e.g. collect/router.py
+
+
 def module_name(path: Path) -> str:
     parts = list(path.relative_to(APP.parent).with_suffix("").parts)
     return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
@@ -73,6 +70,11 @@ def layer(module: str) -> str:
     """The side a module is on: ``base``, ``models``, ``pipeline``, a domain, or ``""`` when it is not judged."""
     if module in NOBODY or module.startswith(("app.api", "app.schemas")):
         return ""
+    if module.endswith(".router") or ".router." in module:
+        return ""
+    for domain in DOMAINS:
+        if module == f"app.{domain}" or module.startswith(f"app.{domain}."):
+            return domain
     if module == "app.base" or module.startswith("app.base."):
         return "base"
     if module == "app.models" or module.startswith("app.models."):
@@ -149,12 +151,13 @@ def violations() -> set[str]:
 
 
 def commits_in_routers() -> set[tuple[str, str]]:
-    """Every ``session.commit()`` under ``app/api/``, as ``(module, function)``. A router hands over to a service
-    and returns its model; the commit belongs to the service."""
+    """Every ``session.commit()`` in a router (under ``app/api/`` and each domain's ``router.py``), as
+    ``(module, function)``. A router hands over to a service and returns its model; the commit belongs to the
+    service."""
     found = set()
     for path in sorted(APP.rglob("*.py")):
         relative = path.relative_to(APP).as_posix()
-        if not relative.startswith("api/") or "__pycache__" in path.parts:
+        if not (relative.startswith("api/") or ROUTER.fullmatch(relative)) or "__pycache__" in path.parts:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for function in ast.walk(tree):

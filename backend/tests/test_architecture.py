@@ -10,14 +10,14 @@ EXCEPTIONS: set[str] = {
     # on no domain (the registries), no domain imports the demo stand-in or the seed (Services.demo), no service
     # takes a response shape (the response models).
     # 域依赖更高的域：8。一个域依赖比它高的域，都在每日扫描这条线上（B5 起搬后半段时解）
-    "app.services.analysis -> app.services.kb",
-    "app.services.analysis -> app.services.knowledge",
-    "app.services.analysis -> app.services.signal",
-    "app.services.backlog -> app.services.signal",
-    "app.services.brief -> app.services.docs",
-    "app.services.brief -> app.services.kb",
-    "app.services.radar -> app.services.knowledge",
-    "app.services.radar -> app.services.synthesis",
+    "app.collect.analysis -> app.services.kb",
+    "app.collect.analysis -> app.services.knowledge",
+    "app.collect.analysis -> app.services.signal",
+    "app.collect.backlog -> app.services.signal",
+    "app.collect.brief -> app.services.docs",
+    "app.collect.brief -> app.services.kb",
+    "app.collect.radar -> app.services.knowledge",
+    "app.collect.radar -> app.services.synthesis",
 }
 
 

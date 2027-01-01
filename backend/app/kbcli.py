@@ -55,13 +55,14 @@ from app.base.config import load_settings
 from app.base.db import SchemaBehind
 from app.base.preferences import get_preferences
 from app.base.utils import utcnow
+from app.collect import brief, judge
+from app.collect.backlog import worth_analysing
 from app.container import Services
 from app.models import Item, ItemContent, KbCase
 from app.pipeline.seed import seed
-from app.services import brief, docs, kb, signal
-from app.services.backlog import worth_analysing
+from app.services import docs, kb, signal
 
-CHUNK = kb.JUDGE_BATCH * 10
+CHUNK = judge.JUDGE_BATCH * 10
 SIGNAL_CHUNK = 200
 
 
@@ -92,7 +93,7 @@ def judge_library(services: Any, session: Any, *, limit: int = 0) -> dict[str, A
     totals: dict[str, int] = {}
     done = 0
     while done < len(chosen):
-        outcome = kb.judge_items(services, session, chosen[done : done + CHUNK], emit=_say)
+        outcome = judge.judge_items(services, session, chosen[done : done + CHUNK], emit=_say)
         session.commit()
         for key, value in outcome.focus.items():
             totals[key] = totals.get(key, 0) + value
@@ -100,7 +101,7 @@ def judge_library(services: Any, session: Any, *, limit: int = 0) -> dict[str, A
             break
         done += len(chosen[done : done + CHUNK])
     rest = session.execute(select(Item).where(Item.focus == "").order_by(Item.created_at)).scalars()
-    rules = kb.judge_by_rules(session, list(rest))
+    rules = judge.judge_by_rules(session, list(rest))
     session.commit()
     return {"model": totals, "rules": rules}
 
@@ -110,13 +111,13 @@ def candidates(session: Any, *, force: bool, focus: str = "") -> list[Item]:
     search snippet with the page read since (``kb.needs_extraction``). With ``force``, all of them."""
     stmt = (
         select(Item)
-        .where(Item.analysis_status == "done", Item.focus.in_(kb.FOCUS), Item.first_hand.is_(True))
+        .where(Item.analysis_status == "done", Item.focus.in_(judge.FOCUS), Item.first_hand.is_(True))
         .order_by(func.coalesce(Item.published_at, Item.created_at).desc())
     )
     # Only what the model judged first-hand: a judgement by the keywords is too loose to take points from,
     # and what the signal refused is not taken from at all.
     stmt = stmt.where(func.json_extract(Item.extra, "$.intake.by") == "model", signal.allowed())
-    if focus in kb.FOCUS:
+    if focus in judge.FOCUS:
         stmt = stmt.where(Item.focus == focus)
     rows = list(session.execute(stmt).scalars())
     if not force:

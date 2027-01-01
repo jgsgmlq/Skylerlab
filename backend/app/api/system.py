@@ -15,6 +15,8 @@ from app.api import get_services, get_session
 from app.base.events import recent_activity
 from app.base.preferences import get_preferences
 from app.base.utils import utcnow
+from app.collect.analysis import analyze_items
+from app.collect.backlog import worth_analysing
 from app.models import Item, Run, RunEvent
 from app.pipeline.seed import load_demo_papers
 from app.schemas.base import (
@@ -22,8 +24,6 @@ from app.schemas.base import (
     SystemStatus,
 )
 from app.serializers import active_run, activity_dict
-from app.services.analysis import analyze_items
-from app.services.backlog import worth_analysing
 
 router = APIRouter(prefix="/system", tags=["system"])
 routers = [router]

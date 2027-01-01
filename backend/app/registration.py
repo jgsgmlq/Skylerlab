@@ -20,11 +20,11 @@ def register_all() -> None:
         return
     from sqlalchemy.orm import Session
 
-    from app import publishers, weixin
     from app.base.registry import AFTER_PREFERENCES_CHANGE, AGENT_TOOLS, RUN_KINDS, SITES, RunKind, Site
+    from app.collect import publishers, radar, ranking, weixin
     from app.models import Run
     from app.pipeline import tools
-    from app.services import radar, ranking, research, synthesis
+    from app.services import research, synthesis
     from app.services.research_topics import load_topic
     from app.services.reviews import retry_review
     from app.services.slides import pipeline as slides

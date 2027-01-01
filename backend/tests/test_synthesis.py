@@ -13,6 +13,7 @@ from sqlalchemy import select, update
 from app.base.llm.base import LLMError, LLMResponse
 from app.base.preferences import save_preferences
 from app.base.utils import utcnow
+from app.collect.prompts import RADAR_SYSTEM
 from app.models import (
     Item,
     ItemAnalysis,
@@ -34,7 +35,7 @@ from app.models import (
     topic_cards,
 )
 from app.pipeline.scheduler import Scheduler, as_utc
-from app.prompts import RADAR_SYSTEM, RESEARCH_SYSTEM, TOPIC_SYNTHESIS_SYSTEM
+from app.prompts import RESEARCH_SYSTEM, TOPIC_SYNTHESIS_SYSTEM
 from app.services import synthesis
 from tests.conftest import wait_run
 from tests.fixtures import ScriptedLLM, analysis_data, tool_step

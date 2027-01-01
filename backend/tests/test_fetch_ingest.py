@@ -6,7 +6,7 @@ from app.base.fetch import FetchService, extract_html
 from app.base.search.arxiv import ArxivProvider
 from app.base.search.base import SearchHit
 from app.base.utils import is_safe_url, utcnow
-from app.services.ingest import create_item_from_page, ingest_hits, store_content
+from app.collect.ingest import create_item_from_page, ingest_hits, store_content
 from app.services.knowledge import ItemFilter, query_items
 
 

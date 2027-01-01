@@ -13,10 +13,10 @@ from sqlalchemy.orm import Session
 
 from app.base.preferences import get_preferences
 from app.base.utils import iso, utcnow
+from app.collect.radar import last_completed_scan
 from app.models import AgentQuestion, HomeVisit, Item, Lead, Run, Topic
 from app.serializers import item_card, lead_dict, question_dict, run_brief, topic_dict
 from app.services.knowledge import hidden_gems, query_items, topic_counts
-from app.services.radar import last_completed_scan
 
 _OPEN_STATUSES = ["inbox", "reading", "read"]
 VISIT_GAP = timedelta(minutes=30)  # a pause this long between two openings ends a visit

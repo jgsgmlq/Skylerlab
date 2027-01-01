@@ -6,7 +6,7 @@ suggestions into proposals that wait for a decision.
 
 The two scopes part ways at the brief (ADR 0009). The daily scan of the industry, which only the
 scheduler starts, collects and writes nothing itself: the tree takes what is first-hand, and the
-brief is written afterwards from what the tree says changed (services/brief.py). A scan of a
+brief is written afterwards from what the tree says changed (collect/brief.py). A scan of a
 tracked question goes on from the issue before it, and its agent writes the brief itself.
 """
 
@@ -32,10 +32,11 @@ from app.base.llm import LLMError, extract_json
 from app.base.preferences import get_preferences
 from app.base.search import KINDS
 from app.base.utils import iso, squash_ws, truncate, utcnow
+from app.collect import brief
+from app.collect.analysis import analyze_collected
+from app.collect.prompts import COLLECT_SYSTEM, RADAR_SYSTEM, describe_sources
 from app.models import AgentQuestion, Item, Lead, RadarPreset, Run, RunEvent, Topic
-from app.prompts import COLLECT_SYSTEM, RADAR_SYSTEM, describe_sources
-from app.services import brief, synthesis
-from app.services.analysis import analyze_collected
+from app.services import synthesis
 from app.services.knowledge import match_topic
 
 logger = logging.getLogger(__name__)

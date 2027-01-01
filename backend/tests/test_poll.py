@@ -10,8 +10,8 @@ import pytest
 from sqlalchemy import select
 
 from app.base.utils import utcnow
+from app.collect import poll
 from app.models import Feed, HomeVisit, Item, ItemMention
-from app.services import poll
 from tests.conftest import TEST_FEED
 
 

@@ -62,6 +62,14 @@ def _parse_arguments(raw: Any) -> dict[str, Any]:
     return {"__invalid__": truncate(str(raw), 300)}
 
 
+def thinking_option(provider_key: str, on: bool) -> dict[str, Any]:
+    """What asks GLM to think before answering, or not. Other providers get nothing they might refuse; it goes
+    into a call as ``extra_body``."""
+    if not provider_key.startswith("glm"):
+        return {}
+    return {"thinking": {"type": "enabled" if on else "disabled"}}
+
+
 class OpenAICompatibleLLM(BaseLLM):
     def __init__(
         self,

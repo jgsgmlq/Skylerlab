@@ -24,9 +24,7 @@ test('a path literal is read out of get, send and fetch; templates and concatena
 });
 
 test('the real front end only calls paths the real backend declares', () => {
-  const routes = listBackendRoutes(join(ROOT, 'backend', 'app', 'api'), listFiles, (file) =>
-    readFileSync(file, 'utf8')
-  );
+  const routes = listBackendRoutes(join(ROOT, 'backend', 'app'), listFiles, (file) => readFileSync(file, 'utf8'));
   const refs = listWebApiRefs(join(ROOT, 'web'));
   assert.ok(refs.length > 60, `only ${refs.length} references parsed`);
   const unknown = refs.filter((ref) => !routes.some((route) => routeMatches(ref.path, ref.partial, route)));

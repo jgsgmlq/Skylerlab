@@ -107,7 +107,7 @@ class Item(TimestampMixin, Base):
     first_run_id: Mapped[str | None] = mapped_column(String(26))
     first_query: Mapped[str] = mapped_column(Text, default="")
 
-    # The judgement made when the item was taken in (services/kb.py): build | eval | background,
+    # The judgement made when the item was taken in (app/collect/judge.py): build | eval | background,
     # empty until judged. Only the first two are analysed and feed the knowledge layer.
     focus: Mapped[str] = mapped_column(String(16), default="", nullable=False)
     # Whether the author writes about work they did themselves.

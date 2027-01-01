@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.base.utils import iso, truncate
+from app.collect.publishers import feed_publisher, publisher_name
 from app.models import (
     ActivityLog,
     AgentQuestion,
@@ -19,7 +20,6 @@ from app.models import (
     Slide,
     Topic,
 )
-from app.publishers import feed_publisher, publisher_name
 
 _CARD_ANALYSIS = ("title_zh", "summary", "ai_analysis", "key_points", "flags", "confidence", "source_nature")
 

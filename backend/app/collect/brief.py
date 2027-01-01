@@ -22,13 +22,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.base.agent import SourceRegistry, citation_numbers, validate_citations
-from app.base.llm import LLMError
+from app.base.llm import LLMError, thinking_option
 from app.base.utils import iso, name_key, squash_ws, truncate
+from app.collect.prompts import ARTICLE_SYSTEM, BRIEF_SYSTEM, TITLE_SYSTEM
 from app.models import Item, KbCase, KbDoc, KbDocPlace, KbNode, KbPoint, Run
-from app.prompts import ARTICLE_SYSTEM, BRIEF_SYSTEM, TITLE_SYSTEM
 from app.serializers import item_card
 from app.services import docs, kb
-from app.services.kb import CARD_KINDS, _thinking, node_path
+from app.services.kb import CARD_KINDS, node_path
 
 logger = logging.getLogger(__name__)
 
@@ -344,7 +344,8 @@ def _ask(
         emit("status", f"按知识树上的 {len(blocks)} 处变化写简报", {"targets": len(blocks)})
     prompt = "上一期之后知识树上的变化：\n" + json.dumps(blocks, ensure_ascii=False)
     with services.usage.scope("radar", run_id):
-        data = services.analysis_llm.complete_json(BRIEF_SYSTEM, prompt, extra_body=_thinking(services, False))
+        data = services.analysis_llm.complete_json(BRIEF_SYSTEM, prompt,
+            extra_body=thinking_option(services.settings.provider_key, False))
     said: dict[str, str] = {}
     rows = data.get("lines") if isinstance(data, dict) else None
     for row in rows or []:
@@ -422,7 +423,8 @@ def _article(
 def _say(services: Any, run_id: str, prompt: str, system: str = ARTICLE_SYSTEM) -> Any:
     """The model's answer to the article's prompt, as JSON. Raises ``LLMError``."""
     with services.usage.scope("radar", run_id):
-        return services.analysis_llm.complete_json(system, prompt, extra_body=_thinking(services, False))
+        return services.analysis_llm.complete_json(system, prompt,
+            extra_body=thinking_option(services.settings.provider_key, False))
 
 
 def _texts(article: dict[str, Any]) -> list[tuple[dict[str, Any], str]]:

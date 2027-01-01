@@ -23,10 +23,11 @@ from sqlalchemy.orm import Session
 from app.base.desktop import keep_awake, notify, release
 from app.base.preferences import get_preferences, parse_clock
 from app.base.utils import iso
+from app.collect import brief, judge
+from app.collect.brief import preview as brief_preview
+from app.collect.radar import create_scan, start_scan
 from app.models import RadarPreset, Run
-from app.services import brief, kb, synthesis
-from app.services.brief import preview as brief_preview
-from app.services.radar import create_scan, start_scan
+from app.services import synthesis
 
 logger = logging.getLogger(__name__)
 
@@ -166,7 +167,7 @@ class Scheduler:
         return previous is not None and (now - previous).total_seconds() <= AWAKE_WITHIN * self.tick_seconds
 
     def _judge_official(self, session: Session, now: datetime) -> int:
-        """Have the model judge what ``kb.unjudged_official`` holds. Returns how many it judged.
+        """Have the model judge what ``judge.unjudged_official`` holds. Returns how many it judged.
 
         Nothing is asked while a run is open: a scan judges what it collected itself. When the model cannot be
         reached, or leaves everything out, the next ask waits, and waits twice as long each time it happens
@@ -180,7 +181,7 @@ class Scheduler:
         try:
             busy = session.execute(select(Run.id).where(Run.status.in_(OPEN))).scalars().first()
             if busy is None:
-                rows = kb.unjudged_official(session)
+                rows = judge.unjudged_official(session)
         except Exception:
             logger.exception("looking for articles from official sources failed")
             session.rollback()
@@ -189,7 +190,7 @@ class Scheduler:
             return 0
         judged = 0
         try:
-            judged = kb.judge_items(self.services, session, rows).judged
+            judged = judge.judge_items(self.services, session, rows).judged
         except Exception:
             logger.exception("judging the articles from official sources failed")
             session.rollback()

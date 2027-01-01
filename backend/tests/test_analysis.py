@@ -4,10 +4,10 @@ import json
 
 from app.base.search.base import SearchHit
 from app.base.utils import utcnow
+from app.collect.analysis import AnalysisOutcome, analyze_items, apply_topics, coerce_level, normalize_entry
+from app.collect.ingest import ingest_hits
 from app.models import ItemAnalysis, ItemRelation, Topic
 from app.pipeline import demo
-from app.services.analysis import AnalysisOutcome, analyze_items, apply_topics, coerce_level, normalize_entry
-from app.services.ingest import ingest_hits
 
 
 def test_coerce_level_accepts_only_sane_values():
@@ -133,7 +133,7 @@ def test_apply_topics_creates_new_topics_only_when_asked_and_within_budget(servi
 
 
 def _intake_step(messages):
-    """The intake judgement (services/kb.py) comes before the analysis: every item is about 搭建, first-hand."""
+    """The intake judgement (collect/judge.py) comes before the analysis: every item is about 搭建, first-hand."""
     from app.base.llm.base import LLMResponse
 
     prompt = messages[-1]["content"]
@@ -241,8 +241,8 @@ def test_an_item_analysed_by_another_run_meanwhile_is_left_to_that_run(services)
 
 
 def test_a_write_that_collides_with_another_run_leaves_that_runs_analysis(services, monkeypatch):
+    from app.collect import analysis
     from app.models import Item
-    from app.services import analysis
     from tests.fixtures import ScriptedLLM
 
     write = analysis._write
@@ -392,7 +392,7 @@ def test_scope_of_questions():
 
 
 def test_prompt_examples_are_well_formed():
-    from app import prompts
+    from app.collect import prompts
 
     json.loads(prompts.ANALYSIS_SCHEMA)  # the schema example must itself be valid JSON
     assert '{"digest": "…",' in prompts.RADAR_SYSTEM and "{{" not in prompts.RADAR_SYSTEM

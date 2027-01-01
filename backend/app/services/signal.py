@@ -23,6 +23,7 @@ from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session, attributes
 
 from app.base.utils import iso, squash_ws, utcnow
+from app.collect.judge import HALF_YEAR
 from app.models import Item
 
 logger = logging.getLogger(__name__)
@@ -147,7 +148,6 @@ GITHUB_TEAMS: dict[str, str] = {
 }
 _OWNER = re.compile(r"^https?://(?:www\.)?github\.com/([^/]+)/", re.IGNORECASE)
 _ARXIV = re.compile(r"arxiv\.org/(?:abs|pdf|html)/(\d{4}\.\d{4,5})(?:v\d+)?", re.IGNORECASE)
-HALF_YEAR = timedelta(days=183)  # the tree holds nothing older; the library keeps everything
 # The conferences and journals whose papers are wanted whatever their citations so far. Matched with the case
 # they are written in: a note carries links, and "www" or "nature" in lower case names no venue.
 _VENUE = re.compile(
@@ -400,7 +400,6 @@ def refused(session: Session, days: int = 30) -> list[Item]:
 
 __all__ = [
     "GITHUB_TEAMS",
-    "HALF_YEAR",
     "allowed",
     "applies",
     "arxiv_id",

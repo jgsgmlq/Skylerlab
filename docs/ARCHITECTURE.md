@@ -38,7 +38,8 @@
 | `app/base/` | 底座：数据库、配置、时钟和编号、迁移、模型调用（`llm/`）、信息源（`search/`）、取网页、任务、事件、记账、备份、桌面通知、偏好设置的存储、登记表，以及 agent 的循环和引用编号 |
 | `app/models/` | 全部表定义，按域分六个文件。`from app.models import X` 的写法不变。 |
 | `app/pipeline/` | 跨域的编排：种子、演示模式、日程、agent 的工具。 |
-| `app/services/` 等 | 五个域自己的代码：收集、知识、研究、成果、我的。它们大多还在 `services/` 下，B5 到 B8 逐批搬进各自的包。 |
+| `app/collect/` | 收集域：信息源、条目、入库判断、分析、排序，和每日扫描的前半段。`router.py` 是它的路由，`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
+| `app/services/` 等 | 知识、研究、成果、我的四个域自己的代码。它们大多还在 `services/` 下，B6 到 B8 逐批搬进各自的包。 |
 | `app/api/`、`app/schemas/`、`app/serializers.py`、`app/prompts.py` | HTTP 层和提示词：路由、请求和响应的模型、文本。 |
 
 依赖只能往低处走。一个域可以用比它低的域、编排层、表和底座。编排层可以用域。底座可以用表。表不用别的。HTTP 层和入口（`main.py`、`container.py`、`registration.py`、几个命令）可以用任何一层。
@@ -49,10 +50,12 @@
 |---|---|---|
 | `RUN_KINDS` | `base/jobs.py` 的 `retry()`，按任务类型找回重试的办法 | `radar`、`research`、`synthesis`、`reviews`、`slides` 各自的重试函数。接着课题重扫的那一个跨域，写在 `registration.py` 里。 |
 | `AGENT_TOOLS` | `base/agent.py` 的 `build_tools()` | `pipeline/tools.py` 的 `tools_for`，登在 `default` 下。 |
-| `SITES` | `base/fetch.py` 读公众号页面的账号和日期；`base/search/rss.py` 按域名认作者；`base/search/wechat.py` 读公众号上要巡检的作者名单 | `publishers.py` 把每个作者的域名连它的 key 登进去；公众号站点登在 `mp.weixin.qq.com` 下，带着 `weixin.py` 里读页面的办法。 |
+| `SITES` | `base/fetch.py` 读公众号页面的账号和日期；`base/search/rss.py` 按域名认作者；`base/search/wechat.py` 读公众号上要巡检的作者名单 | `collect/publishers.py` 把每个作者的域名连它的 key 登进去；公众号站点登在 `mp.weixin.qq.com` 下，带着 `collect/weixin.py` 里读页面的办法。 |
 | `AFTER_PREFERENCES_CHANGE` | `base/preferences.py`，偏好设置保存之后 | `ranking`，按新的权重和半衰期重算分数。 |
 
 演示模式也是同一条路。`Services.demo` 指向 `pipeline/demo.py`，域里的代码写 `services.demo.某函数`，不 import 演示模块。
+
+两样被几个域共用的小东西住在低处，谁都能用：`HALF_YEAR`（知识树保留的半年）在 `collect/judge.py`；`thinking_option`（让 GLM 先想再说、或者不想的开关）在 `base/llm/`。
 
 `backend/tests/test_architecture.py` 解析 `app/` 下全部 import，按方向判对错。例外清单里现在有 8 条，都是一个域依赖比它高的域，都在每日扫描这条线上，B5 起逐条解。清单只许变短，一个模块没有归到任何一层时测试报错。同一个测试还守提交点：路由里不 `commit`，`app/api/` 下的每一处都要在清单里。
 
@@ -68,9 +71,9 @@
 
 ### 每日简报
 
-每日扫描的简报从知识树的变化来写，代码在 `app/services/brief.py`。上一期完成之后树上的变化有四种：新建的卡，得到新知识点的卡，新记下的实践案例，被标为过时的知识点。每个目标带着它的知识点和出处交给模型（`BRIEF_SYSTEM`）。模型给每个目标写一行结论，不超过 60 个字，句末带引用编号。模型没写的目标，由程序按第一条知识点写一行。演示模式不问模型，每一行都是第一条知识点。
+每日扫描的简报从知识树的变化来写，代码在 `app/collect/brief.py`。上一期完成之后树上的变化有四种：新建的卡，得到新知识点的卡，新记下的实践案例，被标为过时的知识点。每个目标带着它的知识点和出处交给模型（`BRIEF_SYSTEM`）。模型给每个目标写一行结论，不超过 60 个字，句末带引用编号。模型没写的目标，由程序按第一条知识点写一行。演示模式不问模型，每一行都是第一条知识点。
 
-上一期由 `app/services/radar.py` 的 `previous_issue` 找。没有上一期时，第一期覆盖最近 36 小时。收进来时判为背景的条目，按关注度取前 12 条，标题相同或地址相同的只留一条。
+上一期由 `app/collect/radar.py` 的 `previous_issue` 找。没有上一期时，第一期覆盖最近 36 小时。收进来时判为背景的条目，按关注度取前 12 条，标题相同或地址相同的只留一条。
 
 行写完以后，模型再从行写一篇文章（`ARTICLE_SYSTEM`）。导语两三句，正文按主题分 2 到 6 节，结尾一小段带过背景消息。每一节记下它讲到的行的 `id`。页面先出文章，再出各行。模型把行的 `id` 当引用写，或者一个编号都不写时，再问一次。模型写不成文章时，这一期只有列表。演示模式没有文章。还没有文章的旧期用 `python -m app.kbcli --articles` 补写，加 `--run <编号>` 重写一期。理由见 [0011](adr/0011-the-daily-brief-is-an-article.md)。
 
@@ -198,7 +201,7 @@ Reddit、X 和知乎没有可用的公开接口。它们只能通过网页搜索
 
 订阅地址返回重定向时，巡检结果写明新地址，这时需要在偏好设置里更新。预置的订阅源搬了地址时，启动时会跟着改到新地址，名单在 `app/pipeline/seed.py` 的 `MOVED_FEEDS`。用户自己添加的订阅不会被改动。
 
-`app/publishers.py` 是一手作者的名单，2026-12-22 起有 35 家。名单决定三件事。条目的域名属于名单里的作者时，条目标上这家作者。名单里的订阅源会预置。有公众号或自己网站的作者，扫描时会用网页搜索找它的文章。Hugging Face 的站点上也有别人的模型和论文，所以只有它博客订阅源里的条目算它自己的。
+`app/collect/publishers.py` 是一手作者的名单，2026-12-22 起有 35 家。名单决定三件事。条目的域名属于名单里的作者时，条目标上这家作者。名单里的订阅源会预置。有公众号或自己网站的作者，扫描时会用网页搜索找它的文章。Hugging Face 的站点上也有别人的模型和论文，所以只有它博客订阅源里的条目算它自己的。
 
 ### 接口
 
@@ -211,7 +214,7 @@ Reddit、X 和知乎没有可用的公开接口。它们只能通过网页搜索
 
 ## 入库、去重和合并
 
-`app/services/ingest.py` 负责把检索结果变成知识库条目。
+`app/collect/ingest.py` 负责把检索结果变成知识库条目。
 
 - **按地址去重。** `normalize_url` 把地址变成规范形式并生成唯一的 `url_key`。arXiv 的摘要页、PDF 和 HTML 版本得到同一个键。GitHub 仓库地址去掉多余的路径。跟踪参数会被去掉。
 - **按标题合并。** 地址不同但标题相同的条目，发布时间相差 60 天以内时合并。镜像站转载的论文就是这样并回原文的。
@@ -235,7 +238,7 @@ Reddit、X 和知乎没有可用的公开接口。它们只能通过网页搜索
 
 ### 入库判断
 
-分析之前先做入库判断，代码在 `app/services/kb.py` 的 `judge_items`。模型看标题、来源、作者和摘要的前 180 个字，判断条目属于搭建、测评还是背景，以及作者是不是在讲自己亲手做的工作。一次请求判断 20 条，不启动深度推理，温度 0.2。结果存在 `items.focus`、`items.first_hand` 和 `items.extra` 的 `intake` 里。论文、仓库和模型卡一律算一手。判断为背景的条目不分析，只留标题和摘要。演示模式按关键词判断。有模型之后，这些条目再被碰到时会由模型重新判断。标了一手作者的文章（`items.publisher` 有值）不用等到被碰到：调度线程在下一分钟把半年以内、模型还没判断过的交给模型（`kb.unjudged_official`），见「每日扫描与打开时的拉取」。
+分析之前先做入库判断，代码在 `app/collect/judge.py` 的 `judge_items`。模型看标题、来源、作者和摘要的前 180 个字，判断条目属于搭建、测评还是背景，以及作者是不是在讲自己亲手做的工作。一次请求判断 20 条，不启动深度推理，温度 0.2。结果存在 `items.focus`、`items.first_hand` 和 `items.extra` 的 `intake` 里。论文、仓库和模型卡一律算一手。判断为背景的条目不分析，只留标题和摘要。演示模式按关键词判断。有模型之后，这些条目再被碰到时会由模型重新判断。标了一手作者的文章（`items.publisher` 有值）不用等到被碰到：调度线程在下一分钟把半年以内、模型还没判断过的交给模型（`kb.unjudged_official`），见「每日扫描与打开时的拉取」。
 
 ## Token 记账
 
@@ -251,7 +254,7 @@ Reddit、X 和知乎没有可用的公开接口。它们只能通过网页搜索
 
 ## 排序
 
-`app/services/ranking.py` 计算一个 0 到 1 之间的关注度分数，只用于显示顺序：
+`app/collect/ranking.py` 计算一个 0 到 1 之间的关注度分数，只用于显示顺序：
 
 ```text
 关注度 = 技术意义 × 35% + 社区关注 × 15% + 相关程度 × 20% + 时效 × 30%
@@ -476,12 +479,12 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 - 时间按这台 Mac 的本地时区计算。到点时没跑成（Mac 在睡眠，或服务没启动），之后的检查发现当天还没跑就补跑，但要等 Mac 真正醒来：只有上一次检查在一分钟以内才启动。合盖时 Mac 每隔十几分钟短暂醒几十秒，那时的检查既不启动扫描，也不问模型。理由见 [0007](adr/0007-the-daily-scan-waits-for-a-proper-wake.md)。
 - 一次运行是不是当天的定时扫描，记在 `runs.params` 里：`trigger`、`day`、`scheduled_for`、`late_minutes` 和 `attempt`。
 - 定时扫描失败后隔 15 分钟重试，再失败隔 30 分钟、60 分钟，一天最多四次。开始时间 6 小时以外不再重试。用户取消的不重试。
-- 每次检查还看一眼标了一手作者的文章：半年以内、模型还没判断过的，交给模型判断，一次最多 40 篇，新的在前（`kb.unjudged_official`）。有任务在运行时不问，扫描会判断它自己收到的资料。模型一条都没判时，下一次问在 15 分钟之后，再失败就翻倍，最长 4 小时。这类文章进「待分析」的范围也是半年，其他来源是 30 天（`services/backlog.py`）。理由见 [0006](adr/0006-articles-from-first-hand-authors-are-judged-when-they-arrive.md)。
+- 每次检查还看一眼标了一手作者的文章：半年以内、模型还没判断过的，交给模型判断，一次最多 40 篇，新的在前（`collect/judge.py` 的 `unjudged_official`）。有任务在运行时不问，扫描会判断它自己收到的资料。模型一条都没判时，下一次问在 15 分钟之后，再失败就翻倍，最长 4 小时。这类文章进「待分析」的范围也是半年，其他来源是 30 天（`collect/backlog.py`）。理由见 [0006](adr/0006-articles-from-first-hand-authors-are-judged-when-they-arrive.md)。
 - 每日扫描只收资料。知识点进树以后才写简报，见“每日简报”。
 - 定时扫描进行中，`caffeinate -i` 阻止 Mac 空闲睡眠，最长 45 分钟。合盖且用电池时仍会睡眠。
 - 扫描结束后，知识树有变化才发一条 macOS 通知（`osascript`），内容是那一天的计数。只有背景的一天也留下一期简报，但不通知。扫描失败也通知一次。
 
-`services/poll.py` 由 `POST /api/feeds/poll` 调用，前端在打开或回到页面时请求它。它只读 RSS 订阅，不调用模型和网页搜索。8 秒内没有返回的订阅这次跳过，状态保持不变。两次调用至少间隔 5 分钟。收进来的条目不属于任何运行（`item_mentions.run_id` 为空）。标了一手作者的，调度线程在下一分钟交给模型判断。其余的留给之后的扫描或手动分析。
+`collect/poll.py` 由 `POST /api/feeds/poll` 调用，前端在打开或回到页面时请求它。它只读 RSS 订阅，不调用模型和网页搜索。8 秒内没有返回的订阅这次跳过，状态保持不变。两次调用至少间隔 5 分钟。收进来的条目不属于任何运行（`item_mentions.run_id` 为空）。标了一手作者的，调度线程在下一分钟交给模型判断。其余的留给之后的扫描或手动分析。
 
 调度线程在进程里，所以进程必须一直在。服务由用户每天手动启动。启动时当天该跑而还没跑的那一次，会在第二轮检查时补跑，也就是启动后两分钟内。
 
@@ -497,12 +500,12 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 
 | 文件 | 写着什么 | 对应的路由 |
 |---|---|---|
-| `base.py` | 系统状态、可用模型、用量、备份、任务（`Run`、`RadarRun`、`SlideRun` 和各自的详情）、事件、一条被引用的资料 | `api/system.py`、`api/data.py`、`api/radar.py` |
-| `collect.py` | 条目（列表行、详情、正文、相关条目）、扫描预设、预设问题、线索、订阅源、领域 | `api/items.py`、`api/radar.py`、`api/research.py`、`api/preferences.py` |
+| `base.py` | 系统状态、可用模型、用量、备份、任务（`Run`、`RadarRun`、`SlideRun` 和各自的详情）、事件、一条被引用的资料 | `api/system.py`、`api/data.py`、`collect/router.py` |
+| `app/collect/schemas.py` | 条目（列表行、详情、正文、相关条目）、扫描预设、预设问题、线索、订阅源、领域 | `collect/router.py`、`api/research.py`、`api/preferences.py` |
 | `knowledge.py` | 知识树的节点、卡片详情、知识点、实践案例、作者、待整理的建议 | `api/kb.py` |
 | `research.py` | 课题（名单、详情）、研究现状的一版、版本差异、用量估计、可关联的卡片 | `api/research_topics.py`、`api/research_topics_jobs.py` |
 | `studio.py` | 成稿、演示和它的页、演示计划、回顾 | `api/kb.py`、`api/slides.py`、`api/reviews.py` |
-| `me.py` | 首页的「今天」、足迹、对话、讲解、偏好设置、简报列表 | `api/dashboard.py`、`api/trails.py`、`api/conversations.py`、`api/items.py`、`api/preferences.py`、`api/briefs.py` |
+| `me.py` | 首页的「今天」、足迹、对话、讲解、偏好设置、简报列表 | `api/dashboard.py`、`api/trails.py`、`api/conversations.py`、`api/tutor.py`、`api/preferences.py`、`collect/router.py` |
 
 ### 写模型的规则
 

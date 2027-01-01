@@ -16,6 +16,11 @@ from app.base.llm.base import LLMResponse
 from app.base.preferences import save_preferences
 from app.base.search.base import SearchHit
 from app.base.utils import utcnow
+from app.collect import judge
+from app.collect.analysis import analyze_collected
+from app.collect.backlog import worth_analysing
+from app.collect.ingest import ingest_hits
+from app.collect.radar import create_scan
 from app.container import Services
 from app.models import (
     Item,
@@ -32,10 +37,6 @@ from app.models import (
 from app.pipeline.scheduler import Scheduler
 from app.pipeline.seed import seed
 from app.services import kb, signal
-from app.services.analysis import analyze_collected
-from app.services.backlog import worth_analysing
-from app.services.ingest import ingest_hits
-from app.services.radar import create_scan
 from tests.fixtures import ScriptedLLM, analysis_data
 from tests.test_analysis import _analysis_step
 
@@ -224,12 +225,12 @@ def _raw(session, title, source_type="blog", url="https://acme.example.com/a"):
 
 def test_the_rules_judge_by_keywords_and_call_papers_repos_and_models_first_hand(services):
     with services.db.session() as session:
-        assert kb.rule_judge(_raw(session, "A benchmark for long tasks", url="b1"))[0] == "eval"
-        assert kb.rule_judge(_raw(session, "Agent memory design", url="b2"))[0] == "build"
+        assert judge.rule_judge(_raw(session, "A benchmark for long tasks", url="b1"))[0] == "eval"
+        assert judge.rule_judge(_raw(session, "Agent memory design", url="b2"))[0] == "build"
         release = _raw(session, "Introducing Example Model 3", url="b3")
-        assert kb.rule_judge(release) == ("background", False, "按关键词判断")
+        assert judge.rule_judge(release) == ("background", False, "按关键词判断")
         paper = _raw(session, "Anything at all", source_type="paper", url="https://arxiv.org/abs/2401.00009")
-        assert kb.rule_judge(paper)[1] is True
+        assert judge.rule_judge(paper)[1] is True
         session.commit()
 
 
@@ -240,15 +241,15 @@ def test_in_demo_mode_every_item_is_judged_by_the_rules_once(services):
             _raw(session, "Introducing Example Model 3", url="d2"),
         ]
         session.commit()
-        outcome = kb.judge_items(services, session, items)
+        outcome = judge.judge_items(services, session, items)
         assert outcome.judged == 2 and outcome.focus == {"eval": 1, "background": 1}
         assert items[0].extra["intake"] == {"by": "rule", "reason": "按关键词判断"}
         assert items[1].focus == "background" and items[1].first_hand is False
-        assert kb.judge_items(services, session, items).judged == 0  # a judged item is not asked again
+        assert judge.judge_items(services, session, items).judged == 0  # a judged item is not asked again
 
 
 def test_the_model_judges_each_item_and_what_it_leaves_out_stays_unjudged(settings, web):
-    def judge(messages):
+    def answering(messages):
         rows = json.loads(messages[-1]["content"].split("判断以下材料：\n", 1)[1])
         answers = {
             "Benchmarks roundup": {"focus": "eval", "first_hand": False, "reason": "盘点别人的基准"},
@@ -261,7 +262,7 @@ def test_the_model_judges_each_item_and_what_it_leaves_out_stays_unjudged(settin
             )
         )
 
-    model = ScriptedLLM([judge])
+    model = ScriptedLLM([answering])
     services = _live(settings, web, model)
     with services.db.session() as session:
         roundup = _raw(session, "Benchmarks roundup", url="j1")
@@ -269,7 +270,7 @@ def test_the_model_judges_each_item_and_what_it_leaves_out_stays_unjudged(settin
         left_out = _raw(session, "Not answered", url="j3")
         paper = _raw(session, "A paper", source_type="paper", url="https://arxiv.org/abs/2401.00010")
         session.commit()
-        outcome = kb.judge_items(services, session, [roundup, notes, left_out])
+        outcome = judge.judge_items(services, session, [roundup, notes, left_out])
         assert outcome.judged == 2 and outcome.focus == {"eval": 1, "build": 1}
         assert roundup.focus == "eval" and roundup.first_hand is False
         assert roundup.extra["intake"] == {"by": "model", "reason": "盘点别人的基准"} and roundup.judged_at
@@ -289,7 +290,7 @@ def test_the_model_judges_each_item_and_what_it_leaves_out_stays_unjudged(settin
             )
 
         model.steps.append(second)
-        assert kb.judge_items(services, session, [roundup, notes, left_out, paper]).judged == 2
+        assert judge.judge_items(services, session, [roundup, notes, left_out, paper]).judged == 2
         asked = json.loads(model.calls[1]["messages"][1]["content"].split("判断以下材料：\n", 1)[1])
         assert [row["title"] for row in asked] == ["Not answered", "A paper"]
         assert left_out.focus == "build" and left_out.first_hand is False
@@ -307,7 +308,7 @@ def test_a_model_that_cannot_be_reached_leaves_the_items_unjudged(settings, web,
         items = [_raw(session, "Agent memory design", url="u1")]
         session.commit()
         events: list = []
-        assert kb.judge_items(services, session, items, emit=lambda *event: events.append(event)).judged == 0
+        assert judge.judge_items(services, session, items, emit=lambda *event: events.append(event)).judged == 0
         assert items[0].focus == "" and events[-1][1].startswith("入库判断失败")
         session.commit()
 
@@ -1998,8 +1999,8 @@ def test_what_an_official_source_brought_in_and_the_model_has_not_judged_is_list
         _official(session, "Too old", 200)
         _raw(session, "Nobody's", url="n1")
         session.commit()
-        assert kb.unjudged_official(session) == [new, old]
-        assert kb.unjudged_official(session, limit=1) == [new]
+        assert judge.unjudged_official(session) == [new, old]
+        assert judge.unjudged_official(session, limit=1) == [new]
 
 
 def test_what_an_official_source_brought_in_is_judged_without_waiting_for_a_scan(settings, web):

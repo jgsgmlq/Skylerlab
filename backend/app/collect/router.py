@@ -1,58 +1,144 @@
-"""Knowledge base: items (collect, read state, notes, topics, relations), the taxonomy and the tutor."""
+"""The HTTP layer of collect: items and how far they are read, topics, scans and runs, tracked questions, the
+briefs as they are read, and the followed feeds.
+
+A route parses the request, calls the services it needs and returns its model. It writes no SQL and does not
+commit (``tests/test_architecture.py``). The prefixes are the pages' addresses and do not change."""
 
 from __future__ import annotations
 
-from datetime import timedelta
-from typing import Any
+from datetime import (
+    timedelta,
+)
+from typing import (
+    Any,
+)
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
-from sqlalchemy import delete, func, or_, select
-from sqlalchemy.orm import Session
+from fastapi import (
+    APIRouter,
+    Depends,
+    Query,
+    Request,
+)
+from pydantic import (
+    BaseModel,
+    Field,
+)
+from sqlalchemy import (
+    delete,
+    func,
+    or_,
+    select,
+)
+from sqlalchemy.orm import (
+    Session,
+)
 
-from app.api import get_services, get_session
-from app.base.preferences import affinity_map, get_preferences, record_feedback
-from app.base.utils import iso, utcnow
+from app.api import (
+    get_services,
+    get_session,
+)
+from app.api.research import (
+    _guard_capacity,
+)
+from app.base.events import (
+    log_activity,
+)
+from app.base.jobs import (
+    retry as retry_run,
+)
+from app.base.preferences import (
+    affinity_map,
+    get_preferences,
+    record_feedback,
+)
+from app.base.utils import (
+    host_of,
+    iso,
+    utcnow,
+)
+from app.collect import (
+    radar as radar_service,
+)
+from app.collect.analysis import (
+    KINDS,
+    analyze_items,
+)
+from app.collect.backlog import (
+    worth_analysing,
+)
+from app.collect.ingest import (
+    create_item_from_page,
+    store_content,
+)
+from app.collect.poll import (
+    poll_feeds,
+)
+from app.collect.ranking import (
+    update_attention,
+)
+from app.collect.schemas import (
+    FeedsResponse,
+    ItemDetail,
+    ItemRelatedResponse,
+    ItemsResponse,
+    ItemText,
+    ItemTextMissing,
+    PresetsResponse,
+    QuestionsResponse,
+    TopicsResponse,
+)
 from app.models import (
+    AgentQuestion,
     Explainer,
+    Feed,
     Item,
     ItemContent,
     ItemMention,
     ItemRelation,
     KbCase,
     KbPoint,
+    RadarPreset,
+    ResearchTopic,
+    Run,
+    RunEvent,
     Topic,
-    TutorMessage,
     item_topics,
 )
-from app.schemas.collect import (
-    ItemDetail,
-    ItemRelatedResponse,
-    ItemsResponse,
-    ItemText,
-    ItemTextMissing,
-    TopicsResponse,
+from app.schemas.base import (
+    AnyRunDetail,
+    RunEventsResponse,
+    RunsResponse,
 )
 from app.schemas.me import (
-    ExplainerResponse,
-    TutorMessages,
+    BriefsResponse,
 )
-from app.serializers import item_card, item_detail, topic_dict
-from app.services import tutor as tutor_service
-from app.services.analysis import KINDS, analyze_items
-from app.services.backlog import worth_analysing
-from app.services.ingest import create_item_from_page, store_content
-from app.services.kb import item_knowledge
-from app.services.knowledge import ItemFilter, query_items, related_items, topic_counts, topic_descendants
-from app.services.ranking import update_attention
+from app.serializers import (
+    feed_dict,
+    item_card,
+    item_detail,
+    question_dict,
+    run_brief,
+    run_detail,
+    topic_dict,
+)
+from app.services.kb import (
+    item_knowledge,
+)
+from app.services.knowledge import (
+    ItemFilter,
+    query_items,
+    related_items,
+    topic_counts,
+    topic_descendants,
+)
 
 items = APIRouter(prefix="/items", tags=["items"])
-tutor = APIRouter(prefix="/items", tags=["tutor"])
+
+
 topics = APIRouter(prefix="/topics", tags=["topics"])
-routers = [items, tutor, topics]
 
 
-def _load_item(session: Session, item_id: str) -> Item:
+def load_item(session: Session, item_id: str) -> Item:
     item = session.get(Item, item_id)
     if item is None:
         raise LookupError("条目不存在")
@@ -171,13 +257,13 @@ def _tree_marks(session: Session, item_ids: list[str]) -> dict[str, dict[str, in
 
 @items.get("/{item_id}", response_model=ItemDetail)
 def get_item(item_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
-    return _detail(session, _load_item(session, item_id))
+    return _detail(session, load_item(session, item_id))
 
 
 @items.post("/{item_id}/open")
 def open_item(item_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     """The reader opened the item. The first opening is kept; a later one changes nothing."""
-    item = _load_item(session, item_id)
+    item = load_item(session, item_id)
     if item.opened_at is None:
         item.opened_at = utcnow()
     session.flush()
@@ -201,7 +287,7 @@ def _chunk(text: str, offset: int, max_chars: int) -> str:
 def get_content(
     item_id: str, session: Session = Depends(get_session), offset: int = 0, max_chars: int = 6000
 ) -> dict[str, Any]:
-    item = _load_item(session, item_id)
+    item = load_item(session, item_id)
     content = session.get(ItemContent, item.id)
     if content is None:
         return {"status": item.content_status, "format": "text", "text": "", "total_chars": 0, "error": "尚未获取正文"}
@@ -222,7 +308,7 @@ def get_content(
 
 @items.get("/{item_id}/related", response_model=ItemRelatedResponse)
 def get_related(item_id: str, session: Session = Depends(get_session), limit: int = 8) -> dict[str, Any]:
-    item = _load_item(session, item_id)
+    item = load_item(session, item_id)
     rows = related_items(session, item, max(1, min(limit, 20)))
     return {
         "related": [
@@ -244,7 +330,7 @@ class ItemPatch(BaseModel):
 
 @items.patch("/{item_id}")
 def patch_item(item_id: str, body: ItemPatch, session: Session = Depends(get_session)) -> dict[str, Any]:
-    item = _load_item(session, item_id)
+    item = load_item(session, item_id)
     if body.status is not None:
         if body.status not in ("inbox", "reading", "read", "ignored"):
             raise ValueError("阅读状态不正确")
@@ -276,10 +362,11 @@ def patch_item(item_id: str, body: ItemPatch, session: Session = Depends(get_ses
 
 @items.post("/{item_id}/analyze")
 def analyze(item_id: str, services=Depends(get_services), session: Session = Depends(get_session)) -> dict[str, Any]:
-    item = _load_item(session, item_id)
+    item = load_item(session, item_id)
+    from app.collect import judge
     from app.services import kb
 
-    kb.judge_items(services, session, [item])
+    judge.judge_items(services, session, [item])
     outcome = analyze_items(services, session, [item], force=True)
     if item.analysis_status != "done":
         from app.base.llm import LLMError
@@ -302,6 +389,7 @@ def analyze_pending(
     That is the set the status dock counts as waiting, so the button that offers this never promises more than
     it does. Items not judged yet are judged first; the ones about neither 搭建 nor 测评 are left alone, and
     what is first-hand yields its points to the cards."""
+    from app.collect import judge
     from app.services import kb
 
     rows = list(
@@ -312,8 +400,8 @@ def analyze_pending(
             .limit(body.limit)
         ).scalars()
     )
-    kb.judge_items(services, session, rows)
-    rows = [item for item in rows if item.focus in kb.FOCUS and item.first_hand]
+    judge.judge_items(services, session, rows)
+    rows = [item for item in rows if item.focus in judge.FOCUS and item.first_hand]
     outcome = analyze_items(services, session, rows)
     taken = kb.extract_items(services, session, [item for item in rows if item.analysis_status == "done"])
     return {
@@ -329,7 +417,7 @@ def fetch_content(
     item_id: str, services=Depends(get_services), session: Session = Depends(get_session)
 ) -> dict[str, Any]:
     """Read the full text of a stored item."""
-    item = _load_item(session, item_id)
+    item = load_item(session, item_id)
     page = services.fetcher.fetch(item.url, max_chars=60000)
     if page.status == "failed":
         raise ValueError(f"无法获取正文：{page.error}")
@@ -381,7 +469,7 @@ class TopicsPatch(BaseModel):
 
 @items.post("/{item_id}/topics")
 def set_topics(item_id: str, body: TopicsPatch, session: Session = Depends(get_session)) -> dict[str, Any]:
-    item = _load_item(session, item_id)
+    item = load_item(session, item_id)
     if body.remove:
         session.execute(
             delete(item_topics).where(item_topics.c.item_id == item.id, item_topics.c.topic_id.in_(body.remove))
@@ -409,8 +497,8 @@ class RelationRequest(BaseModel):
 
 @items.post("/{item_id}/relations", status_code=201)
 def add_relation(item_id: str, body: RelationRequest, session: Session = Depends(get_session)) -> dict[str, Any]:
-    item = _load_item(session, item_id)
-    target = _load_item(session, body.target_id)
+    item = load_item(session, item_id)
+    target = load_item(session, body.target_id)
     if target.id == item.id:
         raise ValueError("不能关联到自身")
     session.merge(ItemRelation(from_item_id=item.id, to_item_id=target.id, kind="user", reason=body.reason, score=1.0))
@@ -420,7 +508,7 @@ def add_relation(item_id: str, body: RelationRequest, session: Session = Depends
 
 @items.delete("/{item_id}/relations/{target_id}", status_code=204)
 def remove_relation(item_id: str, target_id: str, session: Session = Depends(get_session)) -> None:
-    _load_item(session, item_id)
+    load_item(session, item_id)
     session.execute(
         delete(ItemRelation).where(
             ItemRelation.kind == "user",
@@ -557,71 +645,387 @@ def merge_topic(topic_id: str, body: MergeRequest, session: Session = Depends(ge
     merge_topics(session, topic_id, body.into_id)
 
 
-# -- tutor -------------------------------------------------------------------------------
-def _explainer_dict(explainer: Explainer) -> dict[str, Any]:
+radar = APIRouter(prefix="/radar", tags=["radar"])
+
+
+runs = APIRouter(prefix="/runs", tags=["runs"])
+
+
+questions = APIRouter(prefix="/agent-questions", tags=["agent-questions"])
+
+
+_OPEN = ("queued", "running")
+
+
+class PresetRequest(BaseModel):
+    scope: str = "industry"
+    label: str = Field(min_length=1, max_length=60)
+    question: str = Field(min_length=4, max_length=500)
+    queries_hint: list[str] = []
+
+
+def _load_run(session: Session, run_id: str) -> Run:
+    run = session.get(Run, run_id)
+    if run is None:
+        raise LookupError("任务不存在")
+    return run
+
+
+# -- presets -----------------------------------------------------------------------
+@radar.get("/presets", response_model=PresetsResponse)
+def list_presets(session: Session = Depends(get_session)) -> dict[str, Any]:
+    rows = session.execute(select(RadarPreset).order_by(RadarPreset.scope, RadarPreset.sort_order)).scalars()
     return {
-        "id": explainer.id,
-        "item_id": explainer.item_id,
-        "markdown": explainer.markdown,
-        "basis": explainer.basis,
-        "generated_by": explainer.generated_by,
-        "model": explainer.model,
-        "citations": explainer.citations or [],
-        "created_at": iso(explainer.created_at),
+        "presets": [
+            {"id": row.id, "scope": row.scope, "label": row.label, "question": row.question, "origin": row.origin}
+            for row in rows
+        ]
     }
 
 
-def _message_dict(message: TutorMessage) -> dict[str, Any]:
-    return {
-        "id": message.id,
-        "role": message.role,
-        "content": message.content,
-        "citations": message.citations or [],
-        "meta": message.meta or {},
-        "created_at": iso(message.created_at),
-    }
-
-
-@tutor.get("/{item_id}/explainer", response_model=ExplainerResponse)
-def get_explainer(item_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
-    _load_item(session, item_id)
-    explainer = (
-        session.execute(select(Explainer).where(Explainer.item_id == item_id).order_by(Explainer.created_at.desc()))
+@radar.post("/presets", status_code=201)
+def add_preset(body: PresetRequest, session: Session = Depends(get_session)) -> dict[str, Any]:
+    order = (
+        session.execute(
+            select(RadarPreset.sort_order)
+            .where(RadarPreset.scope == body.scope)
+            .order_by(RadarPreset.sort_order.desc())
+        )
         .scalars()
         .first()
+        or 0
     )
-    return {"explainer": _explainer_dict(explainer) if explainer else None}
+    row = RadarPreset(
+        scope=body.scope,
+        label=body.label,
+        question=body.question,
+        queries_hint=body.queries_hint,
+        origin="user",
+        sort_order=order + 1,
+    )
+    session.add(row)
+    session.flush()
+    return {"id": row.id, "scope": row.scope, "label": row.label, "question": row.question, "origin": row.origin}
 
 
-class ExplainRequest(BaseModel):
-    force: bool = False
+@radar.delete("/presets/{preset_id}", status_code=204)
+def delete_preset(preset_id: str, session: Session = Depends(get_session)) -> None:
+    row = session.get(RadarPreset, preset_id)
+    if row is not None:
+        session.delete(row)
 
 
-@tutor.post("/{item_id}/explainer")
-def create_explainer(
-    item_id: str, body: ExplainRequest, services=Depends(get_services), session: Session = Depends(get_session)
+# -- scans --------------------------------------------------------------------------
+# There is no route that starts a scan: the scheduler starts the daily one, 深挖 starts one per tracked
+# question (ADR 0009), and a 课题 has its own dig (api/research_topics_jobs.py). What is left here is the history.
+@radar.get("/runs", response_model=RunsResponse)
+def list_scans(
+    session: Session = Depends(get_session), scope: str | None = None, limit: int = 20, type: str | None = None
 ) -> dict[str, Any]:
-    explainer = tutor_service.explain(services, session, item_id, force=body.force)
-    return {"explainer": _explainer_dict(explainer)}
+    """The issues. With ``type`` another kind of run is listed instead, such as ``synthesis``."""
+    stmt = select(Run).where(Run.type == (type if type in ("radar", "research", "synthesis", "slide") else "radar"))
+    if scope in ("industry", "agent"):
+        stmt = stmt.where(Run.scope == scope)
+    rows = session.execute(stmt.order_by(Run.created_at.desc()).limit(max(1, min(limit, 100)))).scalars()
+    return {"runs": [run_brief(row) for row in rows]}
 
 
-@tutor.get("/{item_id}/tutor/messages", response_model=TutorMessages)
-def tutor_messages(item_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
-    tutor_session = tutor_service.get_or_create_session(session, item_id)
+# -- runs (shared by scans and research) --------------------------------------------
+@runs.get("", response_model=RunsResponse)
+def list_runs(session: Session = Depends(get_session), type: str | None = None, limit: int = 20) -> dict[str, Any]:
+    stmt = select(Run)
+    if type in ("radar", "research", "slide", "synthesis", "import", "review"):
+        stmt = stmt.where(Run.type == type)
+    rows = session.execute(stmt.order_by(Run.created_at.desc()).limit(max(1, min(limit, 100)))).scalars()
+    return {"runs": [run_brief(row) for row in rows]}
+
+
+@runs.post("/{run_id}/retry", status_code=202)
+def retry_failed(
+    run_id: str, services=Depends(get_services), session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    """「重试」: start a failed run's work again as a new run with the same question, depth and links. The daily
+    scan is refused here (ADR 0009); the page says why."""
+    run = session.get(Run, run_id)
+    if run is None:
+        raise LookupError("运行不存在")
+    _guard_capacity(services, session)
+    return {"run": run_brief(retry_run(services, session, run))}
+
+
+@runs.get("/{run_id}", response_model=AnyRunDetail)
+def get_run(run_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
+    events = session.execute(select(RunEvent).where(RunEvent.run_id == run_id).order_by(RunEvent.seq)).scalars()
+    return run_detail(_load_run(session, run_id), list(events))
+
+
+@runs.get("/{run_id}/events", response_model=RunEventsResponse)
+def run_events(run_id: str, session: Session = Depends(get_session), after: int = 0) -> dict[str, Any]:
+    """Polling endpoint: only events newer than ``after``."""
+    run = _load_run(session, run_id)
+    stmt = select(RunEvent).where(RunEvent.run_id == run_id)
+    if after > 0:
+        stmt = stmt.where(RunEvent.seq > after)
+    events = session.execute(stmt.order_by(RunEvent.seq)).scalars()
     return {
-        "session_id": tutor_session.id,
-        "messages": [_message_dict(row) for row in tutor_service.list_messages(session, tutor_session.id)],
+        "id": run.id,
+        "status": run.status,
+        "error": run.error,
+        "events": [
+            {
+                "seq": event.seq,
+                "kind": event.kind,
+                "message": event.message,
+                "data": event.data or {},
+                "created_at": event.created_at.isoformat() + "Z",
+            }
+            for event in events
+        ],
     }
 
 
-class ChatRequest(BaseModel):
-    content: str = Field(min_length=1, max_length=4000)
+@runs.post("/{run_id}/cancel")
+def cancel_run(run_id: str, services=Depends(get_services), session: Session = Depends(get_session)) -> dict[str, Any]:
+    run = _load_run(session, run_id)
+    if run.status not in _OPEN:
+        raise ValueError("任务已经结束")
+    if not services.jobs.cancel(run_id):  # already finished or unknown
+        run.status, run.finished_at = "cancelled", run.finished_at
+    return {"ok": True}
 
 
-@tutor.post("/{item_id}/tutor/messages", status_code=201)
-def tutor_chat(
-    item_id: str, body: ChatRequest, services=Depends(get_services), session: Session = Depends(get_session)
+@runs.delete("/{run_id}", status_code=204)
+def delete_run(run_id: str, session: Session = Depends(get_session)) -> None:
+    run = session.get(Run, run_id)
+    if run is not None and run.status not in _OPEN:
+        session.delete(run)
+
+
+# -- Agent Research Radar -------------------------------------------------------------
+def _load_question(session: Session, question_id: str) -> AgentQuestion:
+    row = session.get(AgentQuestion, question_id)
+    if row is None:
+        raise LookupError("问题不存在")
+    return row
+
+
+@questions.get("", response_model=QuestionsResponse)
+def list_questions(session: Session = Depends(get_session)) -> dict[str, Any]:
+    rows = session.execute(
+        select(AgentQuestion).where(AgentQuestion.status != "archived").order_by(AgentQuestion.created_at)
+    ).scalars()
+    active, proposed = [], []
+    for row in rows:
+        (proposed if row.status == "proposed" else active).append(
+            question_dict(row, session.get(Run, row.last_run_id) if row.last_run_id else None)
+        )
+    return {"active": active, "proposed": proposed}
+
+
+class QuestionRequest(BaseModel):
+    question: str = Field(min_length=4, max_length=500)
+    rationale: str = ""
+    topic_id: str | None = None
+
+
+class QuestionPatch(BaseModel):
+    status: str | None = None
+    question: str | None = None
+    rationale: str | None = None
+    topic_id: str | None = None
+
+
+@questions.post("", status_code=201)
+def add_question(body: QuestionRequest, session: Session = Depends(get_session)) -> dict[str, Any]:
+    row = AgentQuestion(
+        question=body.question.strip(), rationale=body.rationale, topic_id=body.topic_id, origin="user", status="active"
+    )
+    session.add(row)
+    session.flush()
+    log_activity(session, "agent-radar", f"新增跟踪问题：{row.question[:60]}", {"id": row.id})
+    return question_dict(row)
+
+
+@questions.patch("/{question_id}")
+def patch_question(question_id: str, body: QuestionPatch, session: Session = Depends(get_session)) -> dict[str, Any]:
+    row = _load_question(session, question_id)
+    if body.status is not None:
+        if body.status not in ("active", "paused", "archived"):
+            raise ValueError("状态只能是 active、paused 或 archived")
+        row.status = body.status
+    if body.question:
+        row.question = body.question.strip()
+    if body.rationale is not None:
+        row.rationale = body.rationale
+    if "topic_id" in body.model_fields_set:
+        row.topic_id = body.topic_id
+    session.flush()
+    return question_dict(row)
+
+
+@questions.delete("/{question_id}", status_code=204)
+def delete_question(question_id: str, session: Session = Depends(get_session)) -> None:
+    session.delete(_load_question(session, question_id))
+
+
+class DigRequest(BaseModel):
+    time_range: str | None = None
+    depth: str = "standard"
+
+
+@questions.post("/{question_id}/dig", status_code=202)
+def dig(
+    question_id: str, body: DigRequest, services=Depends(get_services), session: Session = Depends(get_session)
 ) -> dict[str, Any]:
-    tutor_session = tutor_service.get_or_create_session(session, item_id)
-    message = tutor_service.chat(services, session, tutor_session, body.content)
-    return {"session_id": tutor_session.id, "message": _message_dict(message)}
+    row = _load_question(session, question_id)
+    if row.status == "proposed":
+        row.status = "active"  # digging into a proposed question is accepting it
+    active = session.execute(select(Run).where(Run.status.in_(_OPEN))).scalars().all()
+    if len(active) >= max(1, services.settings.max_concurrent_jobs):
+        raise ValueError("已有任务在运行，请等待它完成或先取消")
+    # a 课题 made from this question takes the dig as its own
+    topic = (
+        session.execute(select(ResearchTopic.id).where(ResearchTopic.legacy_question_id == row.id)).scalars().first()
+    )
+    run = radar_service.create_scan(
+        session,
+        scope="agent",
+        question=row.question,
+        question_id=row.id,
+        topic_id=topic,
+        time_range=body.time_range,
+        depth=body.depth,
+    )
+    radar_service.start_scan(services, run)
+    return run_brief(run)
+
+
+briefs = APIRouter(prefix="/briefs", tags=["briefs"])
+
+
+@briefs.get("", response_model=BriefsResponse)
+def list_briefs(
+    session: Session = Depends(get_session), scope: str | None = None, limit: int = 30, full: int = 100
+) -> dict[str, Any]:
+    """Finished radar scans, newest first: each with its counts, lines, article and sources, without its event log.
+
+    One request gives the home page and the list of past briefs what they need; ``/runs/{id}`` would cost one
+    request per brief and carry the events along. Only the newest ``full`` carry the whole result; the rest keep
+    the counts and the lines and say ``trimmed``, and are read in full when one is opened."""
+    stmt = select(Run).where(Run.type == "radar", Run.status == "completed")
+    if scope in ("industry", "agent"):
+        stmt = stmt.where(Run.scope == scope)
+    rows = session.execute(stmt.order_by(Run.created_at.desc()).limit(max(1, min(limit, 100)))).scalars()
+    briefs = []
+    for index, row in enumerate(rows):
+        data = run_detail(row, [])
+        del data["events"]
+        if index >= max(0, full):
+            brief = (data["result"] or {}).get("brief") or {}
+            data["result"] = {"brief": {key: brief.get(key) for key in ("counts", "lines", "since")}}
+            data["trimmed"] = True
+        briefs.append(data)
+    return {"briefs": briefs}
+
+
+feeds = APIRouter(prefix="/feeds", tags=["feeds"])
+
+
+# -- feeds ------------------------------------------------------------------------------
+class FeedRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=2000)
+    name: str = Field(default="", max_length=120)
+    topic_id: str | None = None
+
+
+class FeedPatch(BaseModel):
+    enabled: bool | None = None
+    name: str | None = Field(default=None, max_length=120)
+
+
+def _load_feed(session: Session, feed_id: str) -> Feed:
+    feed = session.get(Feed, feed_id)
+    if feed is None:
+        raise LookupError("订阅源不存在")
+    return feed
+
+
+@feeds.get("", response_model=FeedsResponse)
+def list_feeds(request: Request, session: Session = Depends(get_session)) -> dict[str, Any]:
+    return {"feeds": [feed_dict(feed) for feed in session.execute(select(Feed).order_by(Feed.created_at)).scalars()]}
+
+
+@feeds.post("", status_code=201)
+def add_feed(
+    body: FeedRequest, services=Depends(get_services), session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    url = body.url.strip()
+    provider = services.search.providers.get("feeds")
+    try:
+        title, entries = provider.fetch_feed(url)
+    except Exception as exc:
+        raise ValueError(f"无法读取该订阅源：{getattr(exc, 'message', exc)}") from exc
+    if session.execute(select(Feed).where(Feed.url == url)).scalars().first() is not None:
+        raise ValueError("该订阅源已存在")
+    feed = Feed(
+        url=url,
+        name=body.name.strip() or title or host_of(url),
+        enabled=True,
+        topic_id=body.topic_id,
+        origin="user",
+        last_status="ok",
+        last_fetched_at=utcnow(),
+    )
+    session.add(feed)
+    session.flush()
+    log_activity(session, "feeds", f"新增官方博客源：{feed.name}", {"id": feed.id})
+    return {**feed_dict(feed), "entries": len(entries)}
+
+
+@feeds.patch("/{feed_id}")
+def patch_feed(feed_id: str, body: FeedPatch, session: Session = Depends(get_session)) -> dict[str, Any]:
+    feed = _load_feed(session, feed_id)
+    if body.enabled is not None:
+        feed.enabled = body.enabled
+    if body.name is not None and body.name.strip():
+        feed.name = body.name.strip()
+    session.flush()
+    return feed_dict(feed)
+
+
+@feeds.delete("/{feed_id}", status_code=204)
+def delete_feed(feed_id: str, session: Session = Depends(get_session)) -> None:
+    session.delete(_load_feed(session, feed_id))
+
+
+@feeds.post("/check")
+def check_feeds(services=Depends(get_services), session: Session = Depends(get_session)) -> dict[str, Any]:
+    """Fetch every feed once and record whether it is reachable."""
+    provider = services.search.providers.get("feeds")
+    rows = []
+    for feed in session.execute(select(Feed).where(Feed.enabled.is_(True)).order_by(Feed.created_at)).scalars():
+        try:
+            _, entries = provider.fetch_feed(feed.url)
+            feed.last_status, feed.last_error = "ok", ""
+            rows.append({"id": feed.id, "ok": True, "entries": len(entries)})
+        except Exception as exc:
+            message = getattr(exc, "message", str(exc))
+            feed.last_status, feed.last_error = "error", message
+            rows.append({"id": feed.id, "ok": False, "error": message})
+        feed.last_fetched_at = utcnow()
+    session.flush()
+    return {"results": rows}
+
+
+@feeds.post("/poll")
+def poll_followed_feeds(services=Depends(get_services), session: Session = Depends(get_session)) -> dict[str, Any]:
+    """Fetch the followed feeds once and keep what is new. The Hub asks for this when it is opened."""
+    result = poll_feeds(services, session)
+    if result.get("added"):
+        log_activity(session, "feeds", f"拉取订阅：新收录 {result['added']} 条", {"added": result["added"]})
+    return result
+
+
+# Mounted in the order the pages met them before this file existed; ``app.api.build_api_router`` keeps
+# that order among the other domains' routers.
+routers = (radar, runs, questions, items, topics, feeds, briefs)

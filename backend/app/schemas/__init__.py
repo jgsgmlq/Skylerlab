@@ -17,7 +17,8 @@ writes one entry of its own per row):
 - ``base.Run.stats``: the counters a run kept; the keys differ by the kind of run. ``base.RunEvent.data``:
   what an event carried. ``base.RunDetail.result``, ``RadarRunDetail.result``: what the run ended with.
 - ``base.RadarRun.previous``, ``delta`` and ``brief``: what the scan compared its issue with.
-- ``collect.ItemDetail.extra`` (what the source brought that is not a number), ``collect.ItemKnowledge.case``
+- ``app.collect.schemas.ItemDetail.extra`` (what the source brought that is not a number),
+  ``app.collect.schemas.ItemKnowledge.case``
   (a case as the knowledge domain shapes it; the collection must not import knowledge).
 - ``knowledge.Proposal.payload``: the plan, by the kind of proposal.
 - ``research.TopicVersion.disputes`` and ``open``: kept as the model wrote them. ``research.TopicClaim.change``:
