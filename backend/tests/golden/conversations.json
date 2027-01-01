@@ -1,0 +1,26 @@
+{
+ "path": "/conversations",
+ "status": 200,
+ "json": {
+  "conversations": [
+   {
+    "id": "01MB8J9020000000000000008R",
+    "context_type": null,
+    "context_id": null,
+    "context_label": "",
+    "title": "Agent 评测怎么做？",
+    "updated_at": "2027-01-01T12:06:00Z",
+    "n": 2
+   },
+   {
+    "id": "01MB8J9020000000000000008V",
+    "context_type": "topic",
+    "context_id": "01MB8J5AW0000000000000006N",
+    "context_label": "怎么评 Agent 的记忆？",
+    "title": "评测维度怎么定？",
+    "updated_at": "2027-01-01T12:06:00Z",
+    "n": 2
+   }
+  ]
+ }
+}

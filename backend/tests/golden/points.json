@@ -1,0 +1,71 @@
+{
+ "path": "/kb/points",
+ "status": 200,
+ "json": {
+  "points": [
+   {
+    "id": "01MB8JCN80000000000000009T",
+    "facet": "limit",
+    "text": "让评审先各写理由再打分。",
+    "quote": "成对比较",
+    "state": "single",
+    "state_label": "单一来源",
+    "starred": true,
+    "origin": "reader",
+    "created_at": "2027-01-01T12:08:00Z",
+    "item": {
+     "id": "01MB8HY0G0000000000000005W",
+     "title": "A Benchmark for Long-Horizon Agents",
+     "url": "https://arxiv.org/abs/2401.00002",
+     "source_name": "arXiv",
+     "publisher_name": "",
+     "source_type": "paper",
+     "published_at": "2026-12-31T14:00:00Z"
+    },
+    "docs": [],
+    "stale": null,
+    "card": {
+     "id": "01MB8J75F00000000000000075",
+     "name": "Memory bank",
+     "path": [
+      "搭建",
+      "架构",
+      "单智能体"
+     ]
+    }
+   },
+   {
+    "id": "01MB8JCN80000000000000009W",
+    "facet": "steps",
+    "text": "先各写理由再打分，比较才稳。",
+    "quote": "成对比较",
+    "state": "single",
+    "state_label": "单一来源",
+    "starred": false,
+    "origin": "reader",
+    "created_at": "2027-01-01T12:08:00Z",
+    "item": {
+     "id": "01MB8HY0G0000000000000005W",
+     "title": "A Benchmark for Long-Horizon Agents",
+     "url": "https://arxiv.org/abs/2401.00002",
+     "source_name": "arXiv",
+     "publisher_name": "",
+     "source_type": "paper",
+     "published_at": "2026-12-31T14:00:00Z"
+    },
+    "docs": [],
+    "stale": null,
+    "card": {
+     "id": "01MB8JCN80000000000000009V",
+     "name": "先写理由",
+     "path": [
+      "搭建",
+      "架构",
+      "单智能体",
+      "手工分支（改过）"
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,80 @@
+{
+ "path": "/kb/docs",
+ "status": 200,
+ "json": {
+  "docs": [
+   {
+    "id": "01MB8J75F0001G000000000010",
+    "title": "怎么做好评测-示例",
+    "url": "https://zhipu-ai.feishu.cn/wiki/Example",
+    "edition": "第二版",
+    "dated_at": null,
+    "imported_at": "2027-01-01T12:05:00Z",
+    "chars": 498,
+    "counts": {
+     "points": 2,
+     "cards": 1,
+     "stale": 0,
+     "cases": 0,
+     "sections": 6
+    },
+    "sections": [
+     {
+      "id": "01MB8J75F0001G000000000011",
+      "number": "",
+      "title": "开篇",
+      "level": 1
+     },
+     {
+      "id": "01MB8J75F0001G000000000012",
+      "number": "",
+      "title": "第一部分：理解",
+      "level": 1
+     },
+     {
+      "id": "01MB8J75F0001G000000000013",
+      "number": "1",
+      "title": "判分",
+      "level": 2
+     },
+     {
+      "id": "01MB8J75F0001G000000000014",
+      "number": "1.1",
+      "title": "用评审模型",
+      "level": 3
+     },
+     {
+      "id": "01MB8J75F0001G000000000015",
+      "number": "1.2",
+      "title": "Acme 的做法",
+      "level": 3
+     },
+     {
+      "id": "01MB8J75F0001G000000000016",
+      "number": "2",
+      "title": "别的",
+      "level": 2
+     },
+     {
+      "id": "01MB8J75F0001G000000000017",
+      "number": "D",
+      "title": "术语表",
+      "level": 1
+     },
+     {
+      "id": "01MB8J75F0001G000000000018",
+      "number": "D.1",
+      "title": "术语",
+      "level": 2
+     },
+     {
+      "id": "01MB8J75F0001G000000000019",
+      "number": "H",
+      "title": "完整参考文献",
+      "level": 1
+     }
+    ]
+   }
+  ]
+ }
+}

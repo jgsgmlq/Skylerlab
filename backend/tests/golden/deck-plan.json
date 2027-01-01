@@ -1,0 +1,42 @@
+{
+ "path": "/slides/decks/plan/01MB8J3G90000000000000006H",
+ "status": 200,
+ "json": {
+  "report_id": "01MB8J3G90000000000000006H",
+  "title": "多 Agent 协作与记忆机制",
+  "pages": [
+   {
+    "question": "结论：这一节讲了什么",
+    "instruction": "按报告《多 Agent 协作与记忆机制》这一节写的内容讲：记忆放在 agent 之外的一层更稳 [1]。",
+    "chars": 23
+   },
+   {
+    "question": "分层：这一节讲了什么",
+    "instruction": "按报告《多 Agent 协作与记忆机制》这一节写的内容讲：短期记忆放上下文，长期记忆放库 [1]。",
+    "chars": 20
+   },
+   {
+    "question": "压缩：这一节讲了什么",
+    "instruction": "按报告《多 Agent 协作与记忆机制》这一节写的内容讲：写入时先压缩，读的时候按需取 [1]。",
+    "chars": 19
+   },
+   {
+    "question": "证据：这一节讲了什么",
+    "instruction": "按报告《多 Agent 协作与记忆机制》这一节写的内容讲：只有一篇来源 [1]，单一来源。",
+    "chars": 16
+   },
+   {
+    "question": "可信度说明",
+    "instruction": "按报告《多 Agent 协作与记忆机制》这一节写的内容讲：- 本次共引用 1 条资料：0 条已阅读全文，0 条仅基于搜索摘要，1 条来自知识库。",
+    "chars": 43
+   }
+  ],
+  "templates": [
+   {
+    "deck_id": "01MB8JATN00000000000000096",
+    "name": "模板.pptx",
+    "ratio": "4:3"
+   }
+  ]
+ }
+}

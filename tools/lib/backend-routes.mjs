@@ -31,23 +31,47 @@ export function parseRouterPrefixes(source) {
  */
 export function parseRoutes(source, file) {
   const prefixes = parseRouterPrefixes(source);
-  const lines = source.split('\n');
   /** @type {BackendRoute[]} */
   const routes = [];
-  const decorator = /^\s*@\s*([A-Za-z_]\w*)\.(get|post|put|patch|delete)\(\s*(?:\s*["']([^"']*)["'])?/;
-  lines.forEach((text, index) => {
-    const m = decorator.exec(text);
-    if (!m || !METHODS.has(m[2]) || !prefixes.has(m[1])) return;
-    if (m[3] === undefined) return; // the path is built in an expression; not readable without running the code
+  const decorator = /@\s*([A-Za-z_]\w*)\.(get|post|put|patch|delete)\(/g;
+  for (const m of source.matchAll(decorator)) {
+    if (!METHODS.has(m[2]) || !prefixes.has(m[1])) continue;
+    const call = readCall(source, m.index + m[0].length);
+    const first = /^\s*(["'])([^"']*)\1/.exec(call); // the path is written first, when it is a literal
+    if (!first) continue; // the path is built in an expression; not readable without running the code
     const apiPrefix = file === '__init__.py' ? '' : '/api';
     routes.push({
       method: m[2].toUpperCase(),
-      path: (apiPrefix + prefixes.get(m[1]) + m[3]).replace(/\/+$/, '') || '/',
+      path: (apiPrefix + prefixes.get(m[1]) + first[2]).replace(/\/+$/, '') || '/',
       file,
-      line: index + 1,
+      line: source.slice(0, m.index).split('\n').length,
     });
-  });
+  }
   return routes;
+}
+
+/**
+ * The arguments of a call, from just after its opening parenthesis up to the matching closing one. A decorator
+ * with long arguments is wrapped over several lines, and a string in-between may hold parentheses of its own.
+ * @param {string} source
+ * @param {number} from
+ * @returns {string}
+ */
+function readCall(source, from) {
+  let depth = 1;
+  let quote = '';
+  for (let i = from; i < source.length; i++) {
+    const c = source[i];
+    if (quote) {
+      if (c === '\\') i++;
+      else if (c === quote) quote = '';
+      continue;
+    }
+    if (c === '"' || c === "'") quote = c;
+    else if (c === '(') depth++;
+    else if (c === ')' && --depth === 0) return source.slice(from, i);
+  }
+  return source.slice(from);
 }
 
 /**

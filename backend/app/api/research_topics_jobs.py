@@ -13,6 +13,9 @@ from sqlalchemy.orm import Session
 from app.api import get_services, get_session
 from app.models import Run
 from app.models_topics import ResearchTopic
+from app.schemas.research import (
+    TopicEstimate,
+)
 from app.serializers import run_brief
 from app.services import radar as radar_service
 from app.services import research as research_service
@@ -64,7 +67,7 @@ def synthesize(
     return {"run": run_brief(run)}
 
 
-@router.get("/{topic_id}/estimate")
+@router.get("/{topic_id}/estimate", response_model=TopicEstimate)
 def estimate(topic_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     """What a dig, a report and a synthesis are likely to take, each ``{runs, tokens, minutes}`` or null, and how
     much there is to write a 研究现状 from (``evidence``)."""

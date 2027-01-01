@@ -13,13 +13,17 @@ from sqlalchemy.orm import Session
 
 from app.api import get_session
 from app.models import ModelCall
+from app.schemas.base import (
+    BackupsResponse,
+    UsageResponse,
+)
 from app.utils import utcnow
 
 router = APIRouter(tags=["data"])
 routers = [router]
 
 
-@router.get("/usage")
+@router.get("/usage", response_model=UsageResponse)
 def usage(session: Session = Depends(get_session), days: int = 30, tz: int = 0) -> dict[str, Any]:
     """Model calls grouped by day, kind and model: how many, and the tokens they used.
 
@@ -54,12 +58,10 @@ def _one(path: Path) -> dict[str, Any]:
     }
 
 
-@router.get("/backups")
+@router.get("/backups", response_model=BackupsResponse)
 def list_backups(request: Request) -> dict[str, Any]:
     folder = _backups(request)
-    files = (
-        sorted(folder.glob("*.db"), key=lambda path: path.stat().st_mtime, reverse=True) if folder.is_dir() else []
-    )
+    files = sorted(folder.glob("*.db"), key=lambda path: path.stat().st_mtime, reverse=True) if folder.is_dir() else []
     return {"backups": [_one(path) for path in files]}
 
 

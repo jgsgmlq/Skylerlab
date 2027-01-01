@@ -1,0 +1,154 @@
+{
+ "path": "/system/status",
+ "status": 200,
+ "json": {
+  "app": {
+   "name": "My AI Intelligence Hub",
+   "version": "0.1.0",
+   "today": "2027-01-01"
+  },
+  "llm": {
+   "mode": "live",
+   "provider": "scripted",
+   "model": "scripted-model",
+   "base_url": "https://chat.mock/v1"
+  },
+  "demo_mode": false,
+  "search": [
+   {
+    "name": "tavily",
+    "label": "Tavily",
+    "kind": "web",
+    "configured": false,
+    "requires_key": true,
+    "notes": "通用网页搜索，可按域名定向到 Reddit、X、知乎等站点",
+    "health": {
+     "calls": 0,
+     "last_success_at": null,
+     "last_error": null
+    }
+   },
+   {
+    "name": "zhipu_search",
+    "label": "智谱 Web Search",
+    "kind": "web",
+    "configured": false,
+    "requires_key": true,
+    "notes": "GLM 编程套餐自带的联网搜索，中文网页覆盖较好；不能按域名定向，结果不带日期",
+    "health": {
+     "calls": 0,
+     "last_success_at": null,
+     "last_error": null
+    }
+   },
+   {
+    "name": "arxiv",
+    "label": "arXiv",
+    "kind": "papers",
+    "configured": true,
+    "requires_key": false,
+    "notes": "论文预印本，免 Key；检索词需为英文",
+    "health": {
+     "calls": 8,
+     "last_success_at": "2027-01-01T12:06:00Z",
+     "last_error": null
+    }
+   },
+   {
+    "name": "github",
+    "label": "GitHub",
+    "kind": "code",
+    "configured": true,
+    "requires_key": false,
+    "notes": "开源项目检索，免 Key（未配置 Token 时限流较严）；检索词需为英文",
+    "health": {
+     "calls": 2,
+     "last_success_at": "2027-01-01T12:06:00Z",
+     "last_error": null
+    }
+   },
+   {
+    "name": "huggingface",
+    "label": "Hugging Face",
+    "kind": "models",
+    "configured": true,
+    "requires_key": false,
+    "notes": "模型与论文索引，免 Key；检索词需为英文",
+    "health": {
+     "calls": 10,
+     "last_success_at": "2027-01-01T12:06:00Z",
+     "last_error": null
+    }
+   },
+   {
+    "name": "hackernews",
+    "label": "Hacker News",
+    "kind": "community",
+    "configured": true,
+    "requires_key": false,
+    "notes": "技术社区讨论，提供热度信号，免 Key；检索词需为英文",
+    "health": {
+     "calls": 2,
+     "last_success_at": "2027-01-01T12:06:00Z",
+     "last_error": null
+    }
+   },
+   {
+    "name": "feeds",
+    "label": "官方博客 RSS",
+    "kind": "feed",
+    "configured": true,
+    "requires_key": false,
+    "notes": "你在偏好设置中维护的官方博客与发布页，每次扫描都会巡检",
+    "health": {
+     "calls": 4,
+     "last_success_at": "2027-01-01T12:05:00Z",
+     "last_error": null
+    }
+   },
+   {
+    "name": "wechat",
+    "label": "公众号与官网",
+    "kind": "wechat",
+    "configured": false,
+    "requires_key": false,
+    "notes": "按主题找腾讯、美团、阿里等公司官方公众号和自己网站上的文章，公众号逐篇核对发布账号",
+    "health": {
+     "calls": 0,
+     "last_success_at": null,
+     "last_error": null
+    }
+   }
+  ],
+  "groups": {
+   "web": [],
+   "papers": [
+    "arxiv",
+    "huggingface"
+   ],
+   "code": [
+    "github"
+   ],
+   "models": [
+    "huggingface"
+   ],
+   "community": [
+    "hackernews"
+   ],
+   "feeds": [
+    "feeds"
+   ],
+   "wechat": []
+  },
+  "auto_scan": false,
+  "daily_scan_by": "07:00",
+  "active_runs": [],
+  "counts": {
+   "items": 10,
+   "items_7d": 9,
+   "pending_analysis": 0,
+   "opened": 3,
+   "reports": 4
+  }
+ }
+}

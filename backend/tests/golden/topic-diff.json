@@ -1,0 +1,51 @@
+{
+ "path": "/research-topics/01MB8J5AW0000000000000006N/diff?from=1&to=2",
+ "status": 200,
+ "json": {
+  "from": 1,
+  "to": 2,
+  "new": [
+   {
+    "id": "01MB8J5AW00010000000000026",
+    "nature": "fact",
+    "evidence_state": "single",
+    "stale": false,
+    "text": "记忆放在 agent 之外的一层更稳。",
+    "why": "有出处",
+    "disposition": "new",
+    "replaces_id": null,
+    "reason": "",
+    "change": {},
+    "reader_state": "confirmed",
+    "reader_at": "2027-01-01T12:08:00Z",
+    "reader_text": "",
+    "evidence": [
+     {
+      "n": 1,
+      "kind": "item",
+      "item_id": "01MB8HY0G0001000000000000A",
+      "point_id": null,
+      "case_id": null,
+      "doc_id": null,
+      "read_depth": "fulltext",
+      "original": true,
+      "supported": true,
+      "quote": "原文",
+      "ref": {
+       "id": "01MB8HY0G0001000000000000A",
+       "title": "acme/agent-memory",
+       "url": "https://github.com/acme/agent-memory",
+       "source_name": "GitHub",
+       "published_at": "2026-12-30T08:00:00Z",
+       "first_hand": true
+      }
+     }
+    ]
+   }
+  ],
+  "revised": [],
+  "retired": [],
+  "kept": [],
+  "summary": "记忆的做法有了新的一手报道。"
+ }
+}

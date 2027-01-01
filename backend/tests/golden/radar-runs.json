@@ -1,0 +1,97 @@
+{
+ "path": "/radar/runs?scope=industry&limit=100",
+ "status": 200,
+ "json": {
+  "runs": [
+   {
+    "id": "01MB8HY0G00000000000000061",
+    "type": "radar",
+    "scope": "industry",
+    "question": "AI 行业技术雷达",
+    "status": "completed",
+    "depth": "standard",
+    "time_range": "week",
+    "preset_id": null,
+    "question_id": null,
+    "topic_id": null,
+    "trigger": null,
+    "scheduled_for": null,
+    "late_minutes": null,
+    "error": "",
+    "created_at": "2027-01-01T12:00:00Z",
+    "started_at": "2027-01-01T12:00:00Z",
+    "finished_at": "2027-01-01T12:00:00Z",
+    "mode": "demo",
+    "items": 5,
+    "analyzed": 2,
+    "sources": 5,
+    "cited": null,
+    "steps": null,
+    "has_report": false,
+    "report_chars": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "stats": {
+     "searches": 5,
+     "reads": 4,
+     "fulltext_reads": 2,
+     "providers_used": [
+      "arxiv",
+      "feeds",
+      "github",
+      "hackernews",
+      "huggingface"
+     ],
+     "provider_status": {
+      "feeds": {
+       "ok": true,
+       "count": 1
+      },
+      "hackernews": {
+       "ok": true,
+       "count": 0
+      },
+      "arxiv": {
+       "ok": true,
+       "count": 2
+      },
+      "huggingface": {
+       "ok": true,
+       "count": 1
+      },
+      "github": {
+       "ok": true,
+       "count": 1
+      }
+     },
+     "insights": 0,
+     "proposals": 0,
+     "saved": [],
+     "mode": "demo",
+     "items": 5,
+     "analyzed": 2,
+     "analysis_failed": 0
+    },
+    "digest": "（演示模式：简报由程序按规则列出，没有结论。）\n知识树没有变化。背景消息 1 条。",
+    "highlights": 5,
+    "proposals": 0,
+    "previous": null,
+    "delta": {
+     "new": 0,
+     "again": 0,
+     "background": 1
+    },
+    "brief": {
+     "card_new": 0,
+     "case": 0,
+     "card_updated": 0,
+     "stale": 0,
+     "doc": 0,
+     "background": 1
+    },
+    "headline": null
+   }
+  ]
+ }
+}

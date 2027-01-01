@@ -1,0 +1,26 @@
+{
+ "path": "/research-topics/01MB8J5AW0000000000000006N/estimate",
+ "status": 200,
+ "json": {
+  "dig": {
+   "runs": 3,
+   "tokens": 120,
+   "minutes": 0.0
+  },
+  "report": {
+   "runs": 1,
+   "tokens": 120,
+   "minutes": 0.0
+  },
+  "synthesis": {
+   "runs": 2,
+   "tokens": 0,
+   "minutes": 0.0
+  },
+  "evidence": {
+   "sources": 7,
+   "statements": 3,
+   "cases": 0
+  }
+ }
+}

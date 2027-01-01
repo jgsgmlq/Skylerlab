@@ -1,0 +1,28 @@
+{
+ "path": "/items/01MB8HY0G0000000000000005T/explainer",
+ "status": 200,
+ "json": {
+  "explainer": {
+   "id": "01MB8J9020000000000000008M",
+   "item_id": "01MB8HY0G0000000000000005T",
+   "markdown": "# Agent Memory with Episodic Recall\n\n> ⚠️ **演示模式**：未配置模型 API Key，以下内容由程序按规则整理，所以这里只有资料要点和知识库中的关联，没有原理讲解。\n\n## 这份资料是什么\n\n- 来源：arXiv（paper）\n- 链接：https://arxiv.org/abs/2401.00001\n- 发布时间：2026-12-29\n- 依据材料：仅搜索摘要\n\nWe present an episodic memory architecture for LLM agents that stores, compresses and retrieves experience.\n\n## 所属技术方向\n\n基础模型、记忆与上下文工程\n\n## 知识库中的关联条目\n\n- Agent memory that works, again（共同标签：记忆与上下文工程）\n- Agent memory that works – Example Blog（共同标签：记忆与上下文工程）\n- 美团用成对比较评测客服 agent（共同标签：记忆与上下文工程）\n- acme/agent-memory（共同标签：记忆与上下文工程）\n\n\n参考来源：\n- [1] Agent Memory with Episodic Recall — https://arxiv.org/abs/2401.00001",
+   "basis": "snippet",
+   "generated_by": "demo",
+   "model": "",
+   "citations": [
+    {
+     "n": 1,
+     "item_id": "01MB8HY0G0000000000000005T",
+     "title": "Agent Memory with Episodic Recall",
+     "url": "https://arxiv.org/abs/2401.00001",
+     "source_name": "arXiv",
+     "source_type": "paper",
+     "published_at": "2026-12-29T10:00:00Z",
+     "snippet": "We present an episodic memory architecture for LLM agents that stores, compresses and retrieves experience.",
+     "read_depth": "snippet"
+    }
+   ],
+   "created_at": "2027-01-01T12:06:00Z"
+  }
+ }
+}

@@ -32,7 +32,7 @@ from app.services.preferences import save_preferences
 from app.services.scheduler import Scheduler, as_utc
 from app.utils import utcnow
 from tests.conftest import wait_run
-from tests.fixtures import ScriptedLLM, tool_step
+from tests.fixtures import ScriptedLLM, analysis_data, tool_step
 from tests.test_analysis import _analysis_step, _intake_step
 from tests.test_kb import _live
 from tests.test_scheduler import FakeJobs, local
@@ -82,7 +82,7 @@ def _item(
     session.add(item)
     session.flush()
     if summary:
-        item.analysis = ItemAnalysis(item_id=item.id, analyzer="llm", data={"summary": summary})
+        item.analysis = ItemAnalysis(item_id=item.id, analyzer="llm", data=analysis_data(summary=summary))
     if text:
         session.add(ItemContent(item_id=item.id, text=text, char_count=len(text), status="ok"))
     session.flush()
@@ -269,6 +269,7 @@ def _evidence(session, claim: TopicClaim) -> list[TopicClaimEvidence]:
 
 # -- the tests ----------------------------------------------------------------------------------------
 
+
 def wait_syntheses(client, n: int, timeout: float = 5.0) -> list[dict[str, Any]]:
     """The synthesis runs so far, once at least ``n`` exist: a finished dig or report queues its synthesis right
     after its last commit, which can be a moment after the run already reads finished."""
@@ -280,6 +281,7 @@ def wait_syntheses(client, n: int, timeout: float = 5.0) -> list[dict[str, Any]]
         if len(runs) >= n or time.time() > deadline:
             return runs
         time.sleep(0.05)
+
 
 def test_the_evidence_is_the_runs_sources_the_cards_statements_and_their_cases_numbered_once(services, monkeypatch):
     text = "We graded 400 conversations with a model judge. " * 40  # longer than the opening that goes in

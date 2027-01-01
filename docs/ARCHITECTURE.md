@@ -388,6 +388,54 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 
 调度线程在进程里，所以进程必须一直在。服务由用户每天手动启动。启动时当天该跑而还没跑的那一次，会在第二轮检查时补跑，也就是启动后两分钟内。
 
+## 接口的返回形状
+
+页面读的每一个接口都写明自己返回什么。路由上的 `response_model` 指向 `backend/app/schemas/` 里的一个模型，FastAPI 用它检查每一次返回。多了一个字段、少了一个字段、类型变了，`pytest` 当场失败（在测试里是一个 500）。同一份模型进 `/api/openapi.json`，前端将从它生成类型（ADR 0016）。
+
+2027-01-01 起页面读的 48 个接口都有模型：46 个返回 JSON，2 个返回文件（在路由上用 `responses=` 写明类型）。70 个写接口还没有，跟着各域归位的批次补。
+
+### 模型住在哪
+
+`backend/app/schemas/` 按域分文件，每个文件对应几份路由。各域搬家时（B5 到 B8），模型文件跟着它的路由走。
+
+| 文件 | 写着什么 | 对应的路由 |
+|---|---|---|
+| `base.py` | 系统状态、可用模型、用量、备份、任务（`Run`、`RadarRun`、`SlideRun` 和各自的详情）、事件、一条被引用的资料 | `api/system.py`、`api/data.py`、`api/radar.py` |
+| `collect.py` | 条目（列表行、详情、正文、相关条目）、扫描预设、预设问题、线索、订阅源、领域 | `api/items.py`、`api/radar.py`、`api/research.py`、`api/preferences.py` |
+| `knowledge.py` | 知识树的节点、卡片详情、知识点、实践案例、作者、待整理的建议 | `api/kb.py` |
+| `research.py` | 课题（名单、详情）、研究现状的一版、版本差异、用量估计、可关联的卡片 | `api/research_topics.py`、`api/research_topics_jobs.py` |
+| `studio.py` | 成稿、演示和它的页、演示计划、回顾 | `api/kb.py`、`api/slides.py`、`api/reviews.py` |
+| `me.py` | 首页的「今天」、足迹、对话、讲解、偏好设置、简报列表 | `api/dashboard.py`、`api/trails.py`、`api/conversations.py`、`api/items.py`、`api/preferences.py`、`api/briefs.py` |
+
+### 写模型的规则
+
+- 每个模型继承 `app.schemas._base.Shape`，它设了 `extra="forbid"`：模型没有写的键不能出现。
+- 字段顺序照抄返回里的键顺序。页面按字段名读，顺序不影响它们；但改前改后逐字节比对时，顺序不变才算「一字未动」。
+- 时间是 ISO 8601 字符串，UTC。
+- 值由服务决定、会增多的字段（`status`、`type`、`kind`）写 `str`，不列举。加一种运行类型不该是一个 500。
+- 只在一类对象上才有的键，写成另一种形状。扫描比别的运行多七个键（`digest`、`highlights`、`proposals`、`previous`、`delta`、`brief`、`headline`），这是 `RadarRun`；一页幻灯片多 `deck_id` 和 `slide_id`，这是 `SlideRun`；列表和详情接口用 `AnyRun`、`AnyRunDetail` 让三种形状并列。没有用「跳过空值」的选项：处理函数给了 `null` 的键照旧输出，没给的键不补。
+- 形状由服务自己定的字段写 `dict[str, Any]`，清单在 `app/schemas/__init__.py`。
+- 知识树的节点按 `kind` 判别（`Literal["branch", "card"]` 和 `Literal["case"]`）。整棵树有几百个节点，逐个试两种形状要 27 毫秒，按 `kind` 直接选是 2.6 毫秒。加一种节点先在 `TreeNode` 或 `CaseTreeNode` 里写上。
+
+### 加一个读接口
+
+1. 在 `backend/app/schemas/` 对应域的文件里写模型。字段顺序照服务组装的顺序（`app/serializers.py` 或服务里的组装函数）。
+2. 给路由加 `response_model=`。
+3. 在 `backend/tests/contract.py` 的 `READS` 里加一行：名字、路径（`{x}` 是占位符）、查询串。新接口要读的对象，种子库里没有的，补进 `journey()`。
+4. 录 golden：`cd backend && UPDATE_GOLDEN=1 .venv/bin/python -m pytest tests/test_contract.py`，然后不带这个变量再跑一遍，第二遍必须通过。
+5. `tools/contract-check.mjs` 的 `READS` 里加同一行，验收时才录得到它。
+
+### 测试怎么保证一样
+
+- 种子在 `backend/tests/contract.py`。它只通过接口造数据，像一个用户用了一整天：演示模式下的一天，再接上一个脚本模型的一天（判断、分析、抽取、整理，其余的调用失败，于是有失败的任务），最后取消一个运行。两处钉死，两次种子才一模一样：时钟（`app.utils.utcnow` 冻在 2027-01-01 12:00，每一步走一分钟；`backups.py` 和 `api/data.py` 读本地时间给文件起名，也冻住）和编号（`app.utils.new_id` 换成按线程分道的计数器，因为运行的线程、用量记账的线程和请求线程同时在要编号）。
+- golden 在 `backend/tests/golden/`，48 个文件，每个接口一个，在测试目录里。`tests/test_contract.py` 把每个接口的返回和 golden 比：解析后相等，键顺序也相同。它跑两遍种子，第二遍必须和第一遍的 golden 相同。同一文件里的 `REQUIRED` 表写明每个接口至少要有什么（名单至少几项、树至少几张卡），空列表过不了。
+- `tests/test_contract_shape.py` 管其余三样：48 个接口在 `/api/openapi.json` 里都有返回的 schema；id 不存在是 404 加一句 `detail`；服务拒绝的参数是 400、框架读不了的参数是 422（`detail` 是对象列表）；两个文件接口返回文件。
+- 验收用真实数据。隔离实例跑在正式库的一份副本上，`node tools/contract-check.mjs record <地址> <文件.json>` 录下 48 个接口的正文，改前改后各录一次，`diff` 逐字节比。`time <地址>` 量知识树、条目名单和首页的耗时。
+
+### 代价
+
+检查返回要花时间。真实库副本上（729 个节点，434 KB），`/api/kb/tree` 从 14.4 毫秒到 17.3 毫秒（中位数，30 次请求）；条目名单、首页和任务列表的变化在测量误差之内。`/api/openapi.json` 从 100 KB 到 218 KB。
+
 ## 扩展位置
 
 - **新的信息源。** 实现 `SearchProvider`，在 `SearchService.from_settings` 注册。见“信息源”的“接口”一节。

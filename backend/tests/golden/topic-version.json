@@ -1,0 +1,82 @@
+{
+ "path": "/research-topics/01MB8J5AW0000000000000006N/versions/1",
+ "status": 200,
+ "json": {
+  "version": {
+   "id": "01MB8J5AW0001G000000000005",
+   "number": 1,
+   "trigger": "report",
+   "run_id": "01MB8J5AW0001000000000001N",
+   "created_at": "2027-01-01T12:04:00Z",
+   "summary": "记忆的做法有了新的一手报道。",
+   "model": "scripted-model",
+   "total_tokens": 0,
+   "disputes": [],
+   "open": [
+    {
+     "id": "01MB8J5AW0001G000000000003",
+     "text": "多评审的成本",
+     "done": false,
+     "added_by": "model"
+    },
+    {
+     "id": "01MB8J5AW0001G000000000004",
+     "text": "谁复现过",
+     "done": false,
+     "added_by": "model"
+    },
+    {
+     "id": "01MB8J5AW0000000000000006V",
+     "text": "存多久？",
+     "done": true,
+     "added_by": "reader"
+    }
+   ],
+   "counts": {
+    "new": 1,
+    "kept": 0,
+    "revised": 0,
+    "retired": 0
+   },
+   "claims": [
+    {
+     "id": "01MB8J5AW0001G000000000006",
+     "nature": "fact",
+     "evidence_state": "single",
+     "stale": false,
+     "text": "记忆放在 agent 之外的一层更稳。",
+     "why": "有出处",
+     "disposition": "new",
+     "replaces_id": null,
+     "reason": "",
+     "change": {},
+     "reader_state": "",
+     "reader_at": null,
+     "reader_text": "",
+     "evidence": [
+      {
+       "n": 1,
+       "kind": "item",
+       "item_id": "01MB8HY0G0001000000000000A",
+       "point_id": null,
+       "case_id": null,
+       "doc_id": null,
+       "read_depth": "fulltext",
+       "original": true,
+       "supported": true,
+       "quote": "原文",
+       "ref": {
+        "id": "01MB8HY0G0001000000000000A",
+        "title": "acme/agent-memory",
+        "url": "https://github.com/acme/agent-memory",
+        "source_name": "GitHub",
+        "published_at": "2026-12-30T08:00:00Z",
+        "first_hand": true
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

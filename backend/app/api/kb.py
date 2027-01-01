@@ -12,6 +12,15 @@ from sqlalchemy.orm import Session
 from app.api import get_services, get_session
 from app.api.research import _guard_capacity
 from app.models import Item, KbCase, KbDoc, KbProposal
+from app.schemas.knowledge import (
+    AuthorsResponse,
+    CardDetail,
+    CasesResponse,
+    PointsResponse,
+    ProposalsResponse,
+    TreeResponse,
+)
+from app.schemas.studio import DocsResponse
 from app.serializers import run_brief
 from app.services import docs, imports, kb
 from app.utils import iso, utcnow
@@ -79,7 +88,7 @@ def _load_case(session: Session, case_id: str) -> KbCase:
     return case
 
 
-@router.get("/tree")
+@router.get("/tree", response_model=TreeResponse)
 def get_tree(session: Session = Depends(get_session)) -> dict[str, Any]:
     return kb.tree(session)
 
@@ -89,7 +98,7 @@ def add_node(body: NodeRequest, session: Session = Depends(get_session)) -> dict
     return kb.node_dict(kb.add_node(session, **body.model_dump()))
 
 
-@router.get("/nodes/{node_id}")
+@router.get("/nodes/{node_id}", response_model=CardDetail)
 def get_node(node_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     return kb.card_detail(session, kb.load_node(session, node_id))
 
@@ -162,7 +171,7 @@ def add_point(body: PointCreate, session: Session = Depends(get_session)) -> dic
     }
 
 
-@router.get("/points")
+@router.get("/points", response_model=PointsResponse)
 def list_points(origin: str = Query(default="reader"), session: Session = Depends(get_session)) -> dict[str, Any]:
     """The sentences the reader sank (``origin`` reader, the only kind this lists), newest first, for 「我的」."""
     if origin != "reader":
@@ -181,7 +190,7 @@ def list_points(origin: str = Query(default="reader"), session: Session = Depend
     return {"points": rows}
 
 
-@router.get("/cases")
+@router.get("/cases", response_model=CasesResponse)
 def get_cases(
     session: Session = Depends(get_session), limit: int = Query(12, ge=1, le=100), team: str = ""
 ) -> dict[str, Any]:
@@ -200,7 +209,7 @@ def patch_case(case_id: str, body: CasePatch, session: Session = Depends(get_ses
     return kb.case_detail(session, case)
 
 
-@router.get("/docs")
+@router.get("/docs", response_model=DocsResponse)
 def get_docs(session: Session = Depends(get_session)) -> dict[str, Any]:
     return docs.listing(session)
 
@@ -237,13 +246,13 @@ def get_doc_text(doc_id: str, session: Session = Depends(get_session)) -> dict[s
     return docs.text(session, doc)
 
 
-@router.get("/authors")
+@router.get("/authors", response_model=AuthorsResponse)
 def get_authors(session: Session = Depends(get_session), days: int | None = None) -> dict[str, Any]:
     """The 一手作者 registry; with ``days``, each also says how many of its articles are that recent."""
     return {"authors": kb.authors(session, days)}
 
 
-@router.get("/proposals")
+@router.get("/proposals", response_model=ProposalsResponse)
 def list_proposals(
     session: Session = Depends(get_session), status: str | None = None, limit: int = 50
 ) -> dict[str, Any]:

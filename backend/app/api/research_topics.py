@@ -10,6 +10,13 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
+from app.schemas.research import (
+    CardSearchResponse,
+    ResearchTopicsResponse,
+    TopicDetailResponse,
+    TopicDiff,
+    TopicVersionResponse,
+)
 from app.services import research_topics as topics
 from app.services import synthesis
 
@@ -60,7 +67,7 @@ def _body(body: Any, message: str) -> Any:
     return body
 
 
-@router.get("")
+@router.get("", response_model=ResearchTopicsResponse)
 def list_topics(session: Session = Depends(get_session), status: str = "tracking") -> dict[str, Any]:
     return topics.list_topics(session, status)
 
@@ -81,7 +88,7 @@ def create_topic(
     return {"topic": topics.topic_dict(session, topic)}
 
 
-@router.get("/{topic_id}")
+@router.get("/{topic_id}", response_model=TopicDetailResponse)
 def get_topic(topic_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     return topics.detail(session, topics.load_topic(session, topic_id))
 
@@ -98,13 +105,13 @@ def patch_topic(
     return {"topic": topics.topic_dict(session, topic)}
 
 
-@router.get("/{topic_id}/versions/{number}")
+@router.get("/{topic_id}/versions/{number}", response_model=TopicVersionResponse)
 def get_version(topic_id: str, number: int, session: Session = Depends(get_session)) -> dict[str, Any]:
     version = topics.version_by_number(session, topics.load_topic(session, topic_id).id, number)
     return {"version": topics.version_dict(session, version)}
 
 
-@router.get("/{topic_id}/diff")
+@router.get("/{topic_id}/diff", response_model=TopicDiff)
 def get_diff(
     topic_id: str,
     session: Session = Depends(get_session),
@@ -129,7 +136,7 @@ def unlink_card(topic_id: str, node_id: str, session: Session = Depends(get_sess
     return {"cards": topics.unlink_card(session, topics.load_topic(session, topic_id), node_id)}
 
 
-@router.get("/{topic_id}/card-search")
+@router.get("/{topic_id}/card-search", response_model=CardSearchResponse)
 def search_cards(topic_id: str, session: Session = Depends(get_session), q: str = "") -> dict[str, Any]:
     return {"cards": topics.search_cards(session, topics.load_topic(session, topic_id), q)}
 

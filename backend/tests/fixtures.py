@@ -214,6 +214,31 @@ def build() -> dict[str, Any]:
     }
 
 
+def analysis_data(**fields: Any) -> dict[str, Any]:
+    """An analysis as ``services.analysis.normalize_entry`` writes one: every field there, filled plainly. A
+    test says what it is about with keyword arguments. (The item pages answer with the stored record as it is,
+    so one written any other way is not what a page may read.)"""
+    data: dict[str, Any] = {
+        "title_zh": "",
+        "summary": "",
+        "kind": "blog",
+        "source_nature": "community",
+        "key_points": [],
+        "evidence": {"facts": [], "opinions": [], "community": []},
+        "popularity": {"level": 3, "evidence": ""},
+        "technical": {"level": 3, "rationale": ""},
+        "relevance": {"level": 3, "reason": ""},
+        "ai_analysis": "",
+        "flags": [],
+        "follow_ups": [],
+        "topics": [],
+        "relations": [],
+        "confidence": "medium",
+    }
+    data.update(fields)
+    return data
+
+
 class MockWeb:
     """Routes every outbound request to canned data and keeps a log of what was sent."""
 

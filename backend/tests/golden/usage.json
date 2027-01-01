@@ -1,0 +1,37 @@
+{
+ "path": "/usage?days=30&tz=480",
+ "status": 200,
+ "json": {
+  "days": 30,
+  "calls": [
+   {
+    "day": "2027-01-01",
+    "kind": "analysis",
+    "model": "",
+    "count": 22,
+    "tokens": 2000
+   },
+   {
+    "day": "2027-01-01",
+    "kind": "research",
+    "model": "",
+    "count": 7,
+    "tokens": 480
+   },
+   {
+    "day": "2027-01-01",
+    "kind": "radar",
+    "model": "",
+    "count": 6,
+    "tokens": 360
+   },
+   {
+    "day": "2027-01-01",
+    "kind": "synthesis",
+    "model": "",
+    "count": 3,
+    "tokens": 0
+   }
+  ]
+ }
+}

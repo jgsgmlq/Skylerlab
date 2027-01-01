@@ -154,6 +154,8 @@ npm run check          # ESLint、tsc、pyright、node --test、格式检查，�
 
 `npm run check` 里有三条很快的一致性测试：前端写死的接口路径后端都有、后端的路由都在 `/api` 下且不重复、首页和启动脚本依赖的文件都在。每一批改完还要在浏览器里走一遍，用的脚本也在 `tools/` 里：`npm run dev-instance` 起一个隔离实例（库的副本，端口 8031），`npm run sweep` 用真实的鼠标点每个页面上的控件，`npm run shoot` 截图。用法见 [tools/README.md](tools/README.md)。
 
+后端的契约测试（`backend/tests/test_contract.py`）把页面读的 48 个接口在一份固定的种子库上的返回，和 `backend/tests/golden/` 里的记录比。接口的形状有意改变时，用 `UPDATE_GOLDEN=1` 重录，再读一遍 diff。在真实库的副本上改前改后逐字节比，用隔离实例加 `node tools/contract-check.mjs`（`record`、`diff`、`time`）。怎么加一个读接口写在 `docs/ARCHITECTURE.md` 的「接口的返回形状」里。
+
 虚拟环境由 uv 创建时里面没有 pip。这时改用 `uv pip install --python .venv/bin/python -r requirements-dev.txt` 安装测试工具。
 
 ## 目录结构

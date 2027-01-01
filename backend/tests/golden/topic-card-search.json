@@ -1,0 +1,33 @@
+{
+ "path": "/research-topics/01MB8J5AW0000000000000006N/card-search?q=agent",
+ "status": 200,
+ "json": {
+  "cards": [
+   {
+    "id": "01MB8JCN80000000000000009S",
+    "name": "AgentBench",
+    "card_kind_label": "基准卡",
+    "path": [
+     "搭建",
+     "架构",
+     "单智能体",
+     "手工分支（改过）"
+    ],
+    "points": 0,
+    "linked": false
+   },
+   {
+    "id": "01MB8J75F00000000000000087",
+    "name": "agent-memory",
+    "card_kind_label": "工具卡",
+    "path": [
+     "搭建",
+     "上下文与记忆",
+     "技能与经验"
+    ],
+    "points": 1,
+    "linked": false
+   }
+  ]
+ }
+}

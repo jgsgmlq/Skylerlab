@@ -15,6 +15,7 @@
 | `npm run dev-instance:stop` | 停它。只停自己起的那个进程 | 用完 |
 | `npm run sweep -- http://127.0.0.1:8031 /tmp/sweep.jsonl` | 点击巡检：每页上用真实的鼠标点所有看着能点的东西，每一条的反应写进 jsonl。看两处：`ERRORS>` 之后有没有页面报错，`silent: true` 又没有被 `corrected` 覆盖的控件 | 每一批前端改动之后 |
 | `npm run shoot -- http://127.0.0.1:8031 /tmp/shots` | 截图，一页一张，页面清单在 `tools/shoot-pages.json`。改前改后各拍一次，两张并排看 | 每一批前端改动前后 |
+| `node tools/contract-check.mjs record http://127.0.0.1:8031 /tmp/before.json` | 录下页面读的 48 个接口在一套数据上的返回（48 行清单在脚本里）。`diff <改前.json> <改后.json>` 逐字节比，正文不同时再分出「只是键的顺序不同」；`time <地址>` 量大接口的中位耗时。两边要从同一份库副本启动 | 每一批动接口层的改动前后 |
 
 后端的检查照旧：`cd backend && .venv/bin/python -m pytest && .venv/bin/ruff check .`。
 

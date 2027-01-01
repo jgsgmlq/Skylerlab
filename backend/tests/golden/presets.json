@@ -1,0 +1,71 @@
+{
+ "path": "/radar/presets",
+ "status": 200,
+ "json": {
+  "presets": [
+   {
+    "id": "01MB8HY0G0000000000000000X",
+    "scope": "agent",
+    "label": "Agent 架构创新",
+    "question": "最近 AI Agent 有哪些架构创新？",
+    "origin": "seed"
+   },
+   {
+    "id": "01MB8HY0G0000000000000000Y",
+    "scope": "agent",
+    "label": "Agent 论文与项目",
+    "question": "最近有哪些重要的 Agent 论文和开源项目？",
+    "origin": "seed"
+   },
+   {
+    "id": "01MB8HY0G0000000000000000Z",
+    "scope": "agent",
+    "label": "Agent 记忆与上下文",
+    "question": "Agent Memory 和 Context Engineering 有哪些新进展？",
+    "origin": "seed"
+   },
+   {
+    "id": "01MB8J1NP00000000000000069",
+    "scope": "agent",
+    "label": "记忆",
+    "question": "Agent Memory 有哪些新方法？",
+    "origin": "user"
+   },
+   {
+    "id": "01MB8HY0G0000000000000000R",
+    "scope": "industry",
+    "label": "AI 行业热点",
+    "question": "最近一周有哪些值得关注的 AI 新闻？",
+    "origin": "seed"
+   },
+   {
+    "id": "01MB8HY0G0000000000000000S",
+    "scope": "industry",
+    "label": "热门大模型",
+    "question": "最近哪些大模型比较火？",
+    "origin": "seed"
+   },
+   {
+    "id": "01MB8HY0G0000000000000000T",
+    "scope": "industry",
+    "label": "泛 Coding 能力进展",
+    "question": "最近大模型的泛 Coding 能力有什么进展？",
+    "origin": "seed"
+   },
+   {
+    "id": "01MB8HY0G0000000000000000V",
+    "scope": "industry",
+    "label": "AI Coding 产品",
+    "question": "最近有哪些值得关注的 AI Coding 产品？",
+    "origin": "seed"
+   },
+   {
+    "id": "01MB8HY0G0000000000000000W",
+    "scope": "industry",
+    "label": "重要论文与开源项目",
+    "question": "最近有哪些重要的 AI 论文和开源项目？",
+    "origin": "seed"
+   }
+  ]
+ }
+}

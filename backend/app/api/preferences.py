@@ -11,6 +11,12 @@ from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
 from app.models import Feed, Preference, Topic
+from app.schemas.collect import (
+    FeedsResponse,
+)
+from app.schemas.me import (
+    PreferencesResponse,
+)
 from app.serializers import feed_dict
 from app.services import kb, signal
 from app.services import preferences as preferences_service
@@ -52,10 +58,8 @@ def _saved_at(session: Session) -> dict[str, Any]:
     return {"updated_at": iso(row.updated_at) if row is not None and row.updated_at is not None else None}
 
 
-@preferences.get("")
-def get_preferences_endpoint(
-    services=Depends(get_services), session: Session = Depends(get_session)
-) -> dict[str, Any]:
+@preferences.get("", response_model=PreferencesResponse)
+def get_preferences_endpoint(services=Depends(get_services), session: Session = Depends(get_session)) -> dict[str, Any]:
     data = preferences_service.get_preferences(session)
     return {"preferences": data, "meta": _meta(services, session), **_saved_at(session)}
 
@@ -103,7 +107,7 @@ def _load_feed(session: Session, feed_id: str) -> Feed:
     return feed
 
 
-@feeds.get("")
+@feeds.get("", response_model=FeedsResponse)
 def list_feeds(request: Request, session: Session = Depends(get_session)) -> dict[str, Any]:
     return {"feeds": [feed_dict(feed) for feed in session.execute(select(Feed).order_by(Feed.created_at)).scalars()]}
 

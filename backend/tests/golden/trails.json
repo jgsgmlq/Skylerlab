@@ -1,0 +1,68 @@
+{
+ "path": "/trails",
+ "status": 200,
+ "json": {
+  "trails": [
+   {
+    "id": "01MB8J9020000000000000008Z",
+    "name": "记忆这条线",
+    "saved": true,
+    "page": "",
+    "created_at": "2027-01-01T12:06:00Z",
+    "updated_at": "2027-01-01T12:06:00Z",
+    "steps": [
+     {
+      "kind": "item",
+      "label": "acme/agent-memory",
+      "ref": {
+       "id": "01MB8HY0G0001000000000000A"
+      },
+      "via": ""
+     },
+     {
+      "kind": "item",
+      "label": "Introducing Example Model 3",
+      "ref": {
+       "id": "01MB8HY0G00010000000000002"
+      },
+      "via": ""
+     },
+     {
+      "kind": "topic",
+      "label": "怎么评 Agent 的记忆？",
+      "ref": {
+       "id": "01MB8J5AW0000000000000006N"
+      },
+      "via": ""
+     }
+    ]
+   },
+   {
+    "id": "01MB8J90200000000000000093",
+    "name": "",
+    "saved": false,
+    "page": "text",
+    "created_at": "2027-01-01T12:06:00Z",
+    "updated_at": "2027-01-01T12:06:00Z",
+    "steps": [
+     {
+      "kind": "item",
+      "label": "acme/agent-memory",
+      "ref": {
+       "id": "01MB8HY0G0001000000000000A"
+      },
+      "via": ""
+     },
+     {
+      "kind": "item",
+      "label": "Introducing Example Model 3",
+      "ref": {
+       "id": "01MB8HY0G00010000000000002"
+      },
+      "via": ""
+     }
+    ]
+   }
+  ]
+ }
+}

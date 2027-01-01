@@ -1,0 +1,331 @@
+{
+ "path": "/preferences",
+ "status": 200,
+ "json": {
+  "preferences": {
+   "focus_topic_ids": [],
+   "tracked_entities": [
+    "OpenAI",
+    "Anthropic",
+    "Google DeepMind",
+    "智谱 GLM",
+    "DeepSeek",
+    "Qwen 通义千问",
+    "Meta AI",
+    "Mistral",
+    "LangChain / LangGraph",
+    "Cursor",
+    "Claude Code",
+    "OpenAI Codex",
+    "Model Context Protocol"
+   ],
+   "default_time_range": "week",
+   "weights": {
+    "technical": 35.0,
+    "popularity": 15.0,
+    "relevance": 20.0,
+    "recency": 30.0
+   },
+   "half_life_days": 10.0,
+   "exploration_ratio": 0.2,
+   "auto_scan": false,
+   "daily_scan_by": "07:00",
+   "max_items_per_scan": 25,
+   "repo_min_stars": 300,
+   "paper_min_citations": 20,
+   "enabled_providers": [],
+   "seeded_feeds": 21
+  },
+  "meta": {
+   "topics": [
+    {
+     "id": "01MB8HY0G00000000000000001",
+     "name": "AI 行业技术雷达",
+     "name_en": "AI Industry & Technology Radar",
+     "parent_id": null
+    },
+    {
+     "id": "01MB8HY0G00000000000000002",
+     "name": "基础模型",
+     "name_en": "Foundation Models",
+     "parent_id": "01MB8HY0G00000000000000001"
+    },
+    {
+     "id": "01MB8HY0G0000000000000000C",
+     "name": "Agent 架构",
+     "name_en": "Agent Architecture",
+     "parent_id": "01MB8HY0G0000000000000000B"
+    },
+    {
+     "id": "01MB8J1NP00000000000000065",
+     "name": "记忆工程",
+     "name_en": "Memory Engineering",
+     "parent_id": null
+    },
+    {
+     "id": "01MB8J1NP00000000000000066",
+     "name": "长期记忆",
+     "name_en": "Long-term Memory",
+     "parent_id": "01MB8J1NP00000000000000065"
+    },
+    {
+     "id": "01MB8HY0G00000000000000003",
+     "name": "AI Coding",
+     "name_en": "AI Coding",
+     "parent_id": "01MB8HY0G00000000000000001"
+    },
+    {
+     "id": "01MB8HY0G0000000000000000B",
+     "name": "Agent 深度研究",
+     "name_en": "Agent Deep Research",
+     "parent_id": null
+    },
+    {
+     "id": "01MB8HY0G0000000000000000D",
+     "name": "Agent 框架",
+     "name_en": "Agent Frameworks",
+     "parent_id": "01MB8HY0G0000000000000000B"
+    },
+    {
+     "id": "01MB8HY0G00000000000000004",
+     "name": "AI 产品与应用",
+     "name_en": "AI Products & Applications",
+     "parent_id": "01MB8HY0G00000000000000001"
+    },
+    {
+     "id": "01MB8HY0G0000000000000000E",
+     "name": "记忆与上下文工程",
+     "name_en": "Memory & Context Engineering",
+     "parent_id": "01MB8HY0G0000000000000000B"
+    },
+    {
+     "id": "01MB8HY0G00000000000000005",
+     "name": "AI 推理",
+     "name_en": "AI Reasoning",
+     "parent_id": "01MB8HY0G00000000000000001"
+    },
+    {
+     "id": "01MB8HY0G0000000000000000F",
+     "name": "Agentic RAG 与知识型 Agent",
+     "name_en": "Agentic RAG & Knowledge Agents",
+     "parent_id": "01MB8HY0G0000000000000000B"
+    },
+    {
+     "id": "01MB8HY0G00000000000000006",
+     "name": "多模态",
+     "name_en": "Multimodal AI",
+     "parent_id": "01MB8HY0G00000000000000001"
+    },
+    {
+     "id": "01MB8HY0G0000000000000000G",
+     "name": "工具调用与 MCP",
+     "name_en": "Tool Use & MCP",
+     "parent_id": "01MB8HY0G0000000000000000B"
+    },
+    {
+     "id": "01MB8HY0G00000000000000007",
+     "name": "AI 基础设施",
+     "name_en": "AI Infrastructure",
+     "parent_id": "01MB8HY0G00000000000000001"
+    },
+    {
+     "id": "01MB8HY0G0000000000000000H",
+     "name": "Coding Agents",
+     "name_en": "Coding Agents",
+     "parent_id": "01MB8HY0G0000000000000000B"
+    },
+    {
+     "id": "01MB8HY0G00000000000000008",
+     "name": "AI 硬件",
+     "name_en": "AI Hardware",
+     "parent_id": "01MB8HY0G00000000000000001"
+    },
+    {
+     "id": "01MB8HY0G0000000000000000J",
+     "name": "浏览器与 Computer Use Agents",
+     "name_en": "Browser & Computer Use Agents",
+     "parent_id": "01MB8HY0G0000000000000000B"
+    },
+    {
+     "id": "01MB8HY0G00000000000000009",
+     "name": "机器人与具身智能",
+     "name_en": "Robotics & Embodied AI",
+     "parent_id": "01MB8HY0G00000000000000001"
+    },
+    {
+     "id": "01MB8HY0G0000000000000000K",
+     "name": "个人与自主 Agent",
+     "name_en": "Personal & Autonomous Agents",
+     "parent_id": "01MB8HY0G0000000000000000B"
+    },
+    {
+     "id": "01MB8HY0G0000000000000000A",
+     "name": "AI 安全与对齐",
+     "name_en": "AI Safety & Alignment",
+     "parent_id": "01MB8HY0G00000000000000001"
+    },
+    {
+     "id": "01MB8HY0G0000000000000000M",
+     "name": "自进化 Agent",
+     "name_en": "Self-evolving Agents",
+     "parent_id": "01MB8HY0G0000000000000000B"
+    },
+    {
+     "id": "01MB8HY0G0000000000000000N",
+     "name": "Agent 评测与可观测性",
+     "name_en": "Agent Evaluation & Observability",
+     "parent_id": "01MB8HY0G0000000000000000B"
+    },
+    {
+     "id": "01MB8HY0G0000000000000000P",
+     "name": "企业级 Agent 与安全",
+     "name_en": "Enterprise Agents & Security",
+     "parent_id": "01MB8HY0G0000000000000000B"
+    },
+    {
+     "id": "01MB8HY0G0000000000000000Q",
+     "name": "多模态与语音 Agent",
+     "name_en": "Multimodal & Voice Agents",
+     "parent_id": "01MB8HY0G0000000000000000B"
+    }
+   ],
+   "providers": [
+    {
+     "name": "tavily",
+     "label": "Tavily",
+     "kind": "web",
+     "configured": false,
+     "requires_key": true,
+     "notes": "通用网页搜索，可按域名定向到 Reddit、X、知乎等站点",
+     "health": {
+      "calls": 0,
+      "last_success_at": null,
+      "last_error": null
+     }
+    },
+    {
+     "name": "zhipu_search",
+     "label": "智谱 Web Search",
+     "kind": "web",
+     "configured": false,
+     "requires_key": true,
+     "notes": "GLM 编程套餐自带的联网搜索，中文网页覆盖较好；不能按域名定向，结果不带日期",
+     "health": {
+      "calls": 0,
+      "last_success_at": null,
+      "last_error": null
+     }
+    },
+    {
+     "name": "arxiv",
+     "label": "arXiv",
+     "kind": "papers",
+     "configured": true,
+     "requires_key": false,
+     "notes": "论文预印本，免 Key；检索词需为英文",
+     "health": {
+      "calls": 8,
+      "last_success_at": "2027-01-01T12:06:00Z",
+      "last_error": null
+     }
+    },
+    {
+     "name": "github",
+     "label": "GitHub",
+     "kind": "code",
+     "configured": true,
+     "requires_key": false,
+     "notes": "开源项目检索，免 Key（未配置 Token 时限流较严）；检索词需为英文",
+     "health": {
+      "calls": 2,
+      "last_success_at": "2027-01-01T12:06:00Z",
+      "last_error": null
+     }
+    },
+    {
+     "name": "huggingface",
+     "label": "Hugging Face",
+     "kind": "models",
+     "configured": true,
+     "requires_key": false,
+     "notes": "模型与论文索引，免 Key；检索词需为英文",
+     "health": {
+      "calls": 10,
+      "last_success_at": "2027-01-01T12:06:00Z",
+      "last_error": null
+     }
+    },
+    {
+     "name": "hackernews",
+     "label": "Hacker News",
+     "kind": "community",
+     "configured": true,
+     "requires_key": false,
+     "notes": "技术社区讨论，提供热度信号，免 Key；检索词需为英文",
+     "health": {
+      "calls": 2,
+      "last_success_at": "2027-01-01T12:06:00Z",
+      "last_error": null
+     }
+    },
+    {
+     "name": "feeds",
+     "label": "官方博客 RSS",
+     "kind": "feed",
+     "configured": true,
+     "requires_key": false,
+     "notes": "你在偏好设置中维护的官方博客与发布页，每次扫描都会巡检",
+     "health": {
+      "calls": 4,
+      "last_success_at": "2027-01-01T12:05:00Z",
+      "last_error": null
+     }
+    },
+    {
+     "name": "wechat",
+     "label": "公众号与官网",
+     "kind": "wechat",
+     "configured": false,
+     "requires_key": false,
+     "notes": "按主题找腾讯、美团、阿里等公司官方公众号和自己网站上的文章，公众号逐篇核对发布账号",
+     "health": {
+      "calls": 0,
+      "last_success_at": null,
+      "last_error": null
+     }
+    }
+   ],
+   "provider_labels": {
+    "tavily": "Tavily",
+    "zhipu_search": "智谱 Web Search",
+    "arxiv": "arXiv",
+    "github": "GitHub",
+    "huggingface": "Hugging Face",
+    "hackernews": "Hacker News",
+    "feeds": "官方博客 RSS",
+    "wechat": "公众号与官网"
+   },
+   "learned_interest": [
+    {
+     "topic_id": "01MB8HY0G00000000000000004",
+     "topic": "AI 产品与应用",
+     "score": 3.0
+    },
+    {
+     "topic_id": "01MB8HY0G0000000000000000K",
+     "topic": "个人与自主 Agent",
+     "score": 3.0
+    }
+   ],
+   "llm": {
+    "mode": "live",
+    "provider": "scripted",
+    "model": "scripted-model",
+    "base_url": "https://chat.mock/v1"
+   },
+   "demo_mode": false,
+   "scan_lead_minutes": 30
+  },
+  "updated_at": "2027-01-01T12:02:00Z"
+ }
+}

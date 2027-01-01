@@ -1,0 +1,261 @@
+{
+ "path": "/feeds",
+ "status": 200,
+ "json": {
+  "feeds": [
+   {
+    "id": "01MB8HY0G00000000000000017",
+    "url": "https://openai.com/news/rss.xml",
+    "name": "OpenAI News",
+    "publisher": "OpenAI",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G00000000000000018",
+    "url": "https://deepmind.google/blog/rss.xml",
+    "name": "Google DeepMind Blog",
+    "publisher": "Google",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G00000000000000019",
+    "url": "https://research.google/blog/rss/",
+    "name": "Google Research Blog",
+    "publisher": "Google",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001A",
+    "url": "https://huggingface.co/blog/feed.xml",
+    "name": "Hugging Face Blog",
+    "publisher": "Hugging Face",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001B",
+    "url": "https://blogs.nvidia.com/feed/",
+    "name": "NVIDIA Blog",
+    "publisher": "NVIDIA",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001C",
+    "url": "https://simonwillison.net/atom/everything/",
+    "name": "Simon Willison",
+    "publisher": null,
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001D",
+    "url": "https://lilianweng.github.io/index.xml",
+    "name": "Lil' Log (Lilian Weng)",
+    "publisher": null,
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001E",
+    "url": "https://latent.space/feed",
+    "name": "Latent Space",
+    "publisher": null,
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001F",
+    "url": "https://www.qbitai.com/feed",
+    "name": "量子位",
+    "publisher": null,
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001G",
+    "url": "https://engineering.fb.com/feed/",
+    "name": "Meta Engineering",
+    "publisher": "Meta",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001H",
+    "url": "https://www.microsoft.com/en-us/research/feed/",
+    "name": "Microsoft Research",
+    "publisher": "Microsoft",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001J",
+    "url": "https://blogs.bing.com/feed",
+    "name": "Microsoft — Bing Blog",
+    "publisher": "Microsoft",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001K",
+    "url": "https://machinelearning.apple.com/rss.xml",
+    "name": "Apple Machine Learning Research",
+    "publisher": "Apple",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001M",
+    "url": "https://tech.meituan.com/rss.xml",
+    "name": "美团技术团队",
+    "publisher": "美团",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001N",
+    "url": "https://aws.amazon.com/blogs/machine-learning/feed/",
+    "name": "AWS Machine Learning Blog",
+    "publisher": "AWS",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001P",
+    "url": "https://github.blog/feed/",
+    "name": "The GitHub Blog",
+    "publisher": "GitHub",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001Q",
+    "url": "https://devblogs.microsoft.com/foundry/feed/",
+    "name": "Microsoft Foundry Blog",
+    "publisher": "Microsoft",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001R",
+    "url": "https://developers.googleblog.com/feeds/posts/default",
+    "name": "Google Developers Blog",
+    "publisher": "Google",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001S",
+    "url": "https://www.langchain.com/blog/rss.xml",
+    "name": "LangChain Blog",
+    "publisher": "LangChain",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001T",
+    "url": "https://sierra.ai/rss.xml",
+    "name": "Sierra Blog",
+    "publisher": "Sierra",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000001V",
+    "url": "https://qwen.ai/research/rss",
+    "name": "通义 Qwen Research",
+    "publisher": "阿里巴巴",
+    "enabled": false,
+    "origin": "seed",
+    "last_status": "unknown",
+    "last_error": "",
+    "last_fetched_at": null
+   },
+   {
+    "id": "01MB8HY0G0000000000000005S",
+    "url": "https://blog.example.com/feed.xml",
+    "name": "Example AI Blog",
+    "publisher": null,
+    "enabled": true,
+    "origin": "user",
+    "last_status": "ok",
+    "last_error": "",
+    "last_fetched_at": "2027-01-01T12:05:00Z"
+   },
+   {
+    "id": "01MB8J1NP00000000000000067",
+    "url": "https://blog.example.com/feed.xml?x=1",
+    "name": "Second blog",
+    "publisher": null,
+    "enabled": false,
+    "origin": "user",
+    "last_status": "ok",
+    "last_error": "",
+    "last_fetched_at": "2027-01-01T12:02:00Z"
+   }
+  ]
+ }
+}

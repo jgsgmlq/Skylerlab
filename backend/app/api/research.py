@@ -12,6 +12,12 @@ from sqlalchemy.orm import Session
 from app.api import get_services, get_session
 from app.models import Lead, Run
 from app.models_topics import ResearchTopic
+from app.schemas.base import (
+    RunsResponse,
+)
+from app.schemas.collect import (
+    LeadsResponse,
+)
 from app.serializers import lead_dict, run_brief
 from app.services import radar as radar_service
 from app.services import research as research_service
@@ -61,7 +67,7 @@ def start_research(
     return run_brief(run)
 
 
-@research.get("")
+@research.get("", response_model=RunsResponse)
 def list_research(session: Session = Depends(get_session), limit: int = 20) -> dict[str, Any]:
     rows = session.execute(
         select(Run).where(Run.type == "research").order_by(Run.created_at.desc()).limit(max(1, min(limit, 100)))
@@ -70,7 +76,7 @@ def list_research(session: Session = Depends(get_session), limit: int = 20) -> d
 
 
 # -- leads --------------------------------------------------------------------------
-@leads.get("")
+@leads.get("", response_model=LeadsResponse)
 def list_leads(session: Session = Depends(get_session), status: str | None = None) -> dict[str, Any]:
     stmt = select(Lead)
     if status in ("new", "accepted", "dismissed"):
@@ -139,9 +145,13 @@ def track_lead(
     """Turn a direction into a 课题 the reader follows for long (plan 5.4: 跟一跟). ``dig`` starts a dig of it
     at once; the page asks first."""
     lead = _load_lead(session, lead_id)
-    existing = session.execute(
-        select(ResearchTopic).where(ResearchTopic.question == lead.title, ResearchTopic.status != "archived")
-    ).scalars().first()
+    existing = (
+        session.execute(
+            select(ResearchTopic).where(ResearchTopic.question == lead.title, ResearchTopic.status != "archived")
+        )
+        .scalars()
+        .first()
+    )
     if existing is None:
         existing = ResearchTopic(question=lead.title, why=lead.reason, origin="lead", lead_id=lead.id)
         session.add(existing)

@@ -1,0 +1,49 @@
+{
+ "path": "/conversations/current",
+ "status": 200,
+ "json": {
+  "conversation": {
+   "id": "01MB8J9020000000000000008R",
+   "context_type": null,
+   "context_id": null,
+   "context_label": "",
+   "title": "Agent 评测怎么做？",
+   "created_at": "2027-01-01T12:06:00Z",
+   "updated_at": "2027-01-01T12:06:00Z"
+  },
+  "messages": [
+   {
+    "id": "01MB8J9020000000000000008S",
+    "role": "user",
+    "content": "Agent 评测怎么做？",
+    "citations": [],
+    "meta": {},
+    "created_at": "2027-01-01T12:06:00Z"
+   },
+   {
+    "id": "01MB8J9020000000000000008T",
+    "role": "assistant",
+    "content": "> ⚠️ **演示模式**：未配置模型 API Key，以下内容由程序按规则整理，无法基于资料回答问题。下面是知识库中与你的问题相关的条目，供你直接阅读。\n\n相关条目：\n- 美团用成对比较评测客服 agent（tech.meituan.com）\n\n（你的问题：Agent 评测怎么做？）\n\n参考来源：\n- [1] 美团用成对比较评测客服 agent — https://tech.meituan.com/eval",
+    "citations": [
+     {
+      "n": 1,
+      "item_id": "01MB8J75F00000000000000074",
+      "title": "美团用成对比较评测客服 agent",
+      "url": "https://tech.meituan.com/eval",
+      "source_name": "tech.meituan.com",
+      "source_type": "web",
+      "published_at": "2026-12-30T10:00:00Z",
+      "snippet": "# 美团用成对比较评测客服 agent\n\n客服 agent 上线前要判断回答是否可靠。我们让评审比较新旧两版回答，一共比了 400 轮对话，一致率 0.81。一开始只测了一个场景，后来加了工单和退款。\n\n## 做法\n\n让评审先各写理由再打分，成对比较更稳。它用到 LLM-as-judge。",
+      "read_depth": "kb"
+     }
+    ],
+    "meta": {
+     "mode": "demo",
+     "context_type": null,
+     "unknown_citations": []
+    },
+    "created_at": "2027-01-01T12:06:00Z"
+   }
+  ]
+ }
+}

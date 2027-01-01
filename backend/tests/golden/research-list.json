@@ -1,0 +1,319 @@
+{
+ "path": "/research",
+ "status": 200,
+ "json": {
+  "runs": [
+   {
+    "id": "01MB8JGAE0000000000000009Z",
+    "type": "research",
+    "scope": "",
+    "question": "写到一半会被取消的问题",
+    "status": "cancelled",
+    "depth": "quick",
+    "time_range": "week",
+    "preset_id": null,
+    "question_id": null,
+    "topic_id": null,
+    "trigger": null,
+    "scheduled_for": null,
+    "late_minutes": null,
+    "error": "",
+    "created_at": "2027-01-01T12:10:00Z",
+    "started_at": "2027-01-01T12:10:00Z",
+    "finished_at": "2027-01-01T12:10:00Z",
+    "mode": null,
+    "items": null,
+    "analyzed": null,
+    "sources": 0,
+    "cited": null,
+    "steps": null,
+    "has_report": false,
+    "report_chars": 0,
+    "prompt_tokens": 100,
+    "completion_tokens": 20,
+    "total_tokens": 120,
+    "stats": {}
+   },
+   {
+    "id": "01MB8J9020000000000000008J",
+    "type": "research",
+    "scope": "",
+    "question": "这次会失败的问题",
+    "status": "completed",
+    "depth": "quick",
+    "time_range": "week",
+    "preset_id": null,
+    "question_id": null,
+    "topic_id": null,
+    "trigger": null,
+    "scheduled_for": null,
+    "late_minutes": null,
+    "error": "",
+    "created_at": "2027-01-01T12:06:00Z",
+    "started_at": "2027-01-01T12:06:00Z",
+    "finished_at": "2027-01-01T12:06:00Z",
+    "mode": "demo",
+    "items": 5,
+    "analyzed": 0,
+    "sources": 5,
+    "cited": 5,
+    "steps": null,
+    "has_report": true,
+    "report_chars": 1630,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "stats": {
+     "searches": 4,
+     "reads": 4,
+     "fulltext_reads": 1,
+     "providers_used": [
+      "arxiv",
+      "github",
+      "hackernews",
+      "huggingface"
+     ],
+     "provider_status": {
+      "arxiv": {
+       "ok": true,
+       "count": 3
+      },
+      "huggingface": {
+       "ok": true,
+       "count": 1
+      },
+      "github": {
+       "ok": true,
+       "count": 1
+      },
+      "hackernews": {
+       "ok": true,
+       "count": 0
+      }
+     },
+     "insights": 0,
+     "proposals": 0,
+     "saved": [],
+     "mode": "demo",
+     "items": 5,
+     "analyzed": 0,
+     "analysis_failed": 0
+    }
+   },
+   {
+    "id": "01MB8J75F0000000000000008E",
+    "type": "research",
+    "scope": "",
+    "question": "这次会失败的问题",
+    "status": "failed",
+    "depth": "quick",
+    "time_range": "week",
+    "preset_id": null,
+    "question_id": null,
+    "topic_id": null,
+    "trigger": null,
+    "scheduled_for": null,
+    "late_minutes": null,
+    "error": "模型调用失败",
+    "created_at": "2027-01-01T12:05:00Z",
+    "started_at": "2027-01-01T12:05:00Z",
+    "finished_at": "2027-01-01T12:05:00Z",
+    "mode": null,
+    "items": null,
+    "analyzed": null,
+    "sources": 0,
+    "cited": null,
+    "steps": null,
+    "has_report": false,
+    "report_chars": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "stats": {}
+   },
+   {
+    "id": "01MB8J5AW0000000000000006Q",
+    "type": "research",
+    "scope": "",
+    "question": "怎么评 Agent 的记忆？",
+    "status": "completed",
+    "depth": "standard",
+    "time_range": "week",
+    "preset_id": null,
+    "question_id": null,
+    "topic_id": "01MB8J5AW0000000000000006N",
+    "trigger": null,
+    "scheduled_for": null,
+    "late_minutes": null,
+    "error": "",
+    "created_at": "2027-01-01T12:04:00Z",
+    "started_at": "2027-01-01T12:04:00Z",
+    "finished_at": "2027-01-01T12:04:00Z",
+    "mode": "live",
+    "items": 5,
+    "analyzed": 0,
+    "sources": 5,
+    "cited": 1,
+    "steps": 1,
+    "has_report": true,
+    "report_chars": 297,
+    "prompt_tokens": 100,
+    "completion_tokens": 20,
+    "total_tokens": 120,
+    "stats": {
+     "searches": 1,
+     "reads": 0,
+     "fulltext_reads": 0,
+     "providers_used": [
+      "arxiv",
+      "huggingface"
+     ],
+     "provider_status": {
+      "arxiv": {
+       "ok": true,
+       "count": 3
+      },
+      "huggingface": {
+       "ok": true,
+       "count": 1
+      }
+     },
+     "insights": 0,
+     "proposals": 0,
+     "saved": [],
+     "steps": 1,
+     "tool_calls": 1,
+     "usage": {
+      "prompt_tokens": 100,
+      "completion_tokens": 20
+     },
+     "items": 5,
+     "analyzed": 0,
+     "analysis_failed": 0
+    }
+   },
+   {
+    "id": "01MB8J3G90000000000000006H",
+    "type": "research",
+    "scope": "",
+    "question": "多 Agent 协作与记忆机制",
+    "status": "completed",
+    "depth": "quick",
+    "time_range": "week",
+    "preset_id": null,
+    "question_id": null,
+    "topic_id": null,
+    "trigger": null,
+    "scheduled_for": null,
+    "late_minutes": null,
+    "error": "",
+    "created_at": "2027-01-01T12:03:00Z",
+    "started_at": "2027-01-01T12:03:00Z",
+    "finished_at": "2027-01-01T12:03:00Z",
+    "mode": "live",
+    "items": 4,
+    "analyzed": 0,
+    "sources": 4,
+    "cited": 1,
+    "steps": 1,
+    "has_report": true,
+    "report_chars": 284,
+    "prompt_tokens": 100,
+    "completion_tokens": 20,
+    "total_tokens": 120,
+    "stats": {
+     "searches": 1,
+     "reads": 0,
+     "fulltext_reads": 0,
+     "providers_used": [
+      "arxiv",
+      "huggingface"
+     ],
+     "provider_status": {
+      "arxiv": {
+       "ok": true,
+       "count": 3
+      },
+      "huggingface": {
+       "ok": true,
+       "count": 1
+      }
+     },
+     "insights": 0,
+     "proposals": 0,
+     "saved": [],
+     "steps": 1,
+     "tool_calls": 1,
+     "usage": {
+      "prompt_tokens": 100,
+      "completion_tokens": 20
+     },
+     "items": 4,
+     "analyzed": 0,
+     "analysis_failed": 0
+    }
+   },
+   {
+    "id": "01MB8J3G90000000000000006K",
+    "type": "research",
+    "scope": "",
+    "question": "Agent 记忆的遗忘机制",
+    "status": "completed",
+    "depth": "deep",
+    "time_range": "week",
+    "preset_id": null,
+    "question_id": null,
+    "topic_id": null,
+    "trigger": null,
+    "scheduled_for": null,
+    "late_minutes": null,
+    "error": "",
+    "created_at": "2027-01-01T12:03:00Z",
+    "started_at": "2027-01-01T12:03:00Z",
+    "finished_at": "2027-01-01T12:03:00Z",
+    "mode": "live",
+    "items": 4,
+    "analyzed": 0,
+    "sources": 4,
+    "cited": 1,
+    "steps": 1,
+    "has_report": true,
+    "report_chars": 284,
+    "prompt_tokens": 100,
+    "completion_tokens": 20,
+    "total_tokens": 120,
+    "stats": {
+     "searches": 1,
+     "reads": 0,
+     "fulltext_reads": 0,
+     "providers_used": [
+      "arxiv",
+      "huggingface"
+     ],
+     "provider_status": {
+      "arxiv": {
+       "ok": true,
+       "count": 3
+      },
+      "huggingface": {
+       "ok": true,
+       "count": 1
+      }
+     },
+     "insights": 0,
+     "proposals": 0,
+     "saved": [],
+     "steps": 1,
+     "tool_calls": 1,
+     "usage": {
+      "prompt_tokens": 100,
+      "completion_tokens": 20
+     },
+     "items": 4,
+     "analyzed": 0,
+     "analysis_failed": 0
+    }
+   }
+  ]
+ }
+}

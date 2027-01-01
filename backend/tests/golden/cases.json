@@ -1,0 +1,61 @@
+{
+ "path": "/kb/cases?limit=12",
+ "status": 200,
+ "json": {
+  "cases": [
+   {
+    "id": "01MB8J75F00000000000000081",
+    "team": "美团",
+    "title": "美团用成对比较评测客服 agent",
+    "focus": "eval",
+    "status": "active",
+    "starred": true,
+    "review": "",
+    "reviewed_at": null,
+    "published_at": "2026-12-30T10:00:00Z",
+    "created_at": "2027-01-01T12:05:00Z",
+    "item": {
+     "id": "01MB8J75F00000000000000074",
+     "title": "美团用成对比较评测客服 agent",
+     "url": "https://tech.meituan.com/eval",
+     "source_name": "tech.meituan.com",
+     "publisher_name": "美团",
+     "source_type": "web",
+     "published_at": "2026-12-30T10:00:00Z"
+    },
+    "doc": null,
+    "cards": [
+     {
+      "id": "01MB8J75F00000000000000078",
+      "parent_id": "01MB8JCN80000000000000009X",
+      "kind": "card",
+      "card_kind": "method",
+      "card_kind_label": "方法卡",
+      "name": "Pairwise grading",
+      "name_en": "",
+      "focus": "eval",
+      "key": "",
+      "definition": "",
+      "origin": "ai",
+      "starred": false,
+      "fresh": true,
+      "new": false,
+      "lead": "",
+      "source": null,
+      "placed_by": "ai",
+      "opened_at": null,
+      "created_at": "2027-01-01T12:05:00Z",
+      "is_root": false
+     }
+    ]
+   }
+  ],
+  "total": 1,
+  "teams": [
+   [
+    "美团",
+    1
+   ]
+  ]
+ }
+}

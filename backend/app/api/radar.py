@@ -13,6 +13,15 @@ from app.api import get_services, get_session
 from app.api.research import _guard_capacity
 from app.models import AgentQuestion, RadarPreset, Run, RunEvent
 from app.models_topics import ResearchTopic
+from app.schemas.base import (
+    AnyRunDetail,
+    RunEventsResponse,
+    RunsResponse,
+)
+from app.schemas.collect import (
+    PresetsResponse,
+    QuestionsResponse,
+)
 from app.serializers import question_dict, run_brief, run_detail
 from app.services import radar as radar_service
 from app.services.events import log_activity
@@ -40,7 +49,7 @@ def _load_run(session: Session, run_id: str) -> Run:
 
 
 # -- presets -----------------------------------------------------------------------
-@radar.get("/presets")
+@radar.get("/presets", response_model=PresetsResponse)
 def list_presets(session: Session = Depends(get_session)) -> dict[str, Any]:
     rows = session.execute(select(RadarPreset).order_by(RadarPreset.scope, RadarPreset.sort_order)).scalars()
     return {
@@ -86,7 +95,7 @@ def delete_preset(preset_id: str, session: Session = Depends(get_session)) -> No
 # -- scans --------------------------------------------------------------------------
 # There is no route that starts a scan: the scheduler starts the daily one, 深挖 starts one per tracked
 # question (ADR 0009), and a 课题 has its own dig (api/research_topics_jobs.py). What is left here is the history.
-@radar.get("/runs")
+@radar.get("/runs", response_model=RunsResponse)
 def list_scans(
     session: Session = Depends(get_session), scope: str | None = None, limit: int = 20, type: str | None = None
 ) -> dict[str, Any]:
@@ -99,7 +108,7 @@ def list_scans(
 
 
 # -- runs (shared by scans and research) --------------------------------------------
-@runs.get("")
+@runs.get("", response_model=RunsResponse)
 def list_runs(session: Session = Depends(get_session), type: str | None = None, limit: int = 20) -> dict[str, Any]:
     stmt = select(Run)
     if type in ("radar", "research", "slide", "synthesis", "import", "review"):
@@ -121,13 +130,13 @@ def retry_failed(
     return {"run": run_brief(retry_run(services, session, run))}
 
 
-@runs.get("/{run_id}")
+@runs.get("/{run_id}", response_model=AnyRunDetail)
 def get_run(run_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     events = session.execute(select(RunEvent).where(RunEvent.run_id == run_id).order_by(RunEvent.seq)).scalars()
     return run_detail(_load_run(session, run_id), list(events))
 
 
-@runs.get("/{run_id}/events")
+@runs.get("/{run_id}/events", response_model=RunEventsResponse)
 def run_events(run_id: str, session: Session = Depends(get_session), after: int = 0) -> dict[str, Any]:
     """Polling endpoint: only events newer than ``after``."""
     run = _load_run(session, run_id)
@@ -177,7 +186,7 @@ def _load_question(session: Session, question_id: str) -> AgentQuestion:
     return row
 
 
-@questions.get("")
+@questions.get("", response_model=QuestionsResponse)
 def list_questions(session: Session = Depends(get_session)) -> dict[str, Any]:
     rows = session.execute(
         select(AgentQuestion).where(AgentQuestion.status != "archived").order_by(AgentQuestion.created_at)

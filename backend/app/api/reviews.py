@@ -11,6 +11,11 @@ from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
 from app.api.research import _guard_capacity
+from app.schemas.studio import (
+    ReviewMaterial,
+    ReviewsResponse,
+    ReviewsWithLatest,
+)
 from app.serializers import run_brief
 from app.services import reviews
 
@@ -22,7 +27,7 @@ class ReviewRequest(BaseModel):
     days: int = 30
 
 
-@router.get("")
+@router.get("", response_model=ReviewsResponse | ReviewsWithLatest)
 def list_reviews(days: int | None = None, limit: int = 20, session: Session = Depends(get_session)) -> dict[str, Any]:
     """Finished reviews, newest first; with ``days``, the newest of that range as ``latest`` too."""
     listing = reviews.listing(session, limit)
@@ -33,7 +38,7 @@ def list_reviews(days: int | None = None, limit: int = 20, session: Session = De
     return data
 
 
-@router.get("/material")
+@router.get("/material", response_model=ReviewMaterial)
 def material(days: int, session: Session = Depends(get_session)) -> dict[str, Any]:
     """What a review of ``days`` days would be written from: the numbered facts as the model sees them, and how
     many entries it may cite. No model call."""

@@ -1,0 +1,40 @@
+{
+ "path": "/items/01MB8HY0G0000000000000005T/tutor/messages",
+ "status": 200,
+ "json": {
+  "session_id": "01MB8J9020000000000000008N",
+  "messages": [
+   {
+    "id": "01MB8J9020000000000000008P",
+    "role": "user",
+    "content": "它和 MemGPT 有什么区别？",
+    "citations": [],
+    "meta": {},
+    "created_at": "2027-01-01T12:06:00Z"
+   },
+   {
+    "id": "01MB8J9020000000000000008Q",
+    "role": "assistant",
+    "content": "> ⚠️ **演示模式**：未配置模型 API Key，以下内容由程序按规则整理，无法基于资料回答问题。下面是知识库中与你的问题相关的条目，供你直接阅读。\n\n知识库中暂时没有找到相关条目。\n\n（你的问题：它和 MemGPT 有什么区别？）\n\n参考来源：\n- [1] Agent Memory with Episodic Recall — https://arxiv.org/abs/2401.00001",
+    "citations": [
+     {
+      "n": 1,
+      "item_id": "01MB8HY0G0000000000000005T",
+      "title": "Agent Memory with Episodic Recall",
+      "url": "https://arxiv.org/abs/2401.00001",
+      "source_name": "arXiv",
+      "source_type": "paper",
+      "published_at": "2026-12-29T10:00:00Z",
+      "snippet": "We present an episodic memory architecture for LLM agents that stores, compresses and retrieves experience.",
+      "read_depth": "snippet"
+     }
+    ],
+    "meta": {
+     "mode": "demo",
+     "unknown_citations": []
+    },
+    "created_at": "2027-01-01T12:06:00Z"
+   }
+  ]
+ }
+}

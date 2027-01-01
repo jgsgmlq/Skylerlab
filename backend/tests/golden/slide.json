@@ -1,0 +1,79 @@
+{
+ "path": "/slides/01MB8JATN0000000000000009B",
+ "status": 200,
+ "json": {
+  "slide": {
+   "id": "01MB8JATN0000000000000009B",
+   "deck_id": "01MB8JATN00000000000000096",
+   "position": 1,
+   "question": "成对比较怎么用？",
+   "instruction": "只留两条",
+   "status": "completed",
+   "error": "",
+   "spec": {
+    "kind": "bullets",
+    "label": "要点页",
+    "title": "成对比较怎么用？",
+    "takeaway": "演示模式：下面是知识库里相关资料的摘要，没有经过模型分析。",
+    "points": [
+     "提出一种情景记忆架构。 [1]"
+    ],
+    "chart": null,
+    "table": null,
+    "figure": null,
+    "flow": null,
+    "notes": "演示模式下，这一页由程序从知识库摘要里拼出，没有模型参与选择版式和写作。",
+    "citations": [
+     1
+    ],
+    "demo": true
+   },
+   "sources": [
+    {
+     "n": 1,
+     "item_id": "01MB8J75F00000000000000074",
+     "title": "美团用成对比较评测客服 agent",
+     "url": "https://tech.meituan.com/eval",
+     "source_name": "tech.meituan.com",
+     "source_type": "web",
+     "published_at": "2026-12-30T10:00:00Z",
+     "snippet": "# 美团用成对比较评测客服 agent\n\n客服 agent 上线前要判断回答是否可靠。我们让评审比较新旧两版回答，一共比了 400 轮对话，一致率 0.81。一开始只测了一个场景，后来加了工单和退款。\n\n## 做法\n\n让评审先各写理由再打分，成对比较更稳。它用到 LLM-as-judge。",
+     "read_depth": "kb"
+    }
+   ],
+   "run_id": "01MB8JATN0000000000000009E",
+   "mode": "demo",
+   "flags": [],
+   "created_at": "2027-01-01T12:07:00Z",
+   "updated_at": "2027-01-01T12:07:00Z"
+  },
+  "deck": {
+   "id": "01MB8JATN00000000000000096",
+   "title": "评测培训",
+   "ratio": "4:3",
+   "theme": {
+    "text": "000000",
+    "background": "FFFFFF",
+    "accent1": "4F81BD",
+    "accent2": "C0504D",
+    "accent3": "9BBB59",
+    "accent4": "8064A2",
+    "accent5": "4BACC6",
+    "accent6": "F79646"
+   },
+   "fonts": {
+    "title": {
+     "latin": "Calibri",
+     "east_asian": "Microsoft YaHei"
+    },
+    "body": {
+     "latin": "Calibri",
+     "east_asian": "Microsoft YaHei"
+    }
+   },
+   "keep_template_slides": false,
+   "pages": 2,
+   "done": 2
+  }
+ }
+}

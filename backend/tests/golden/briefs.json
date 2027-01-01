@@ -1,0 +1,246 @@
+{
+ "path": "/briefs?scope=industry&limit=100&full=1",
+ "status": 200,
+ "json": {
+  "briefs": [
+   {
+    "id": "01MB8HY0G00000000000000061",
+    "type": "radar",
+    "scope": "industry",
+    "question": "AI 行业技术雷达",
+    "status": "completed",
+    "depth": "standard",
+    "time_range": "week",
+    "preset_id": null,
+    "question_id": null,
+    "topic_id": null,
+    "trigger": null,
+    "scheduled_for": null,
+    "late_minutes": null,
+    "error": "",
+    "created_at": "2027-01-01T12:00:00Z",
+    "started_at": "2027-01-01T12:00:00Z",
+    "finished_at": "2027-01-01T12:00:00Z",
+    "mode": "demo",
+    "items": 5,
+    "analyzed": 2,
+    "sources": 5,
+    "cited": null,
+    "steps": null,
+    "has_report": false,
+    "report_chars": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "stats": {
+     "searches": 5,
+     "reads": 4,
+     "fulltext_reads": 2,
+     "providers_used": [
+      "arxiv",
+      "feeds",
+      "github",
+      "hackernews",
+      "huggingface"
+     ],
+     "provider_status": {
+      "feeds": {
+       "ok": true,
+       "count": 1
+      },
+      "hackernews": {
+       "ok": true,
+       "count": 0
+      },
+      "arxiv": {
+       "ok": true,
+       "count": 2
+      },
+      "huggingface": {
+       "ok": true,
+       "count": 1
+      },
+      "github": {
+       "ok": true,
+       "count": 1
+      }
+     },
+     "insights": 0,
+     "proposals": 0,
+     "saved": [],
+     "mode": "demo",
+     "items": 5,
+     "analyzed": 2,
+     "analysis_failed": 0
+    },
+    "digest": "（演示模式：简报由程序按规则列出，没有结论。）\n知识树没有变化。背景消息 1 条。",
+    "highlights": 5,
+    "proposals": 0,
+    "previous": null,
+    "delta": {
+     "new": 0,
+     "again": 0,
+     "background": 1
+    },
+    "brief": {
+     "card_new": 0,
+     "case": 0,
+     "card_updated": 0,
+     "stale": 0,
+     "doc": 0,
+     "background": 1
+    },
+    "headline": null,
+    "result": {
+     "brief": {
+      "since": "2026-12-31T00:00:00Z",
+      "counts": {
+       "card_new": 0,
+       "case": 0,
+       "card_updated": 0,
+       "stale": 0,
+       "doc": 0,
+       "background": 1
+      },
+      "lines": [],
+      "background": [
+       {
+        "id": "01MB8HY0G00010000000000002",
+        "title": "Introducing Example Model 3",
+        "url": "https://blog.example.com/introducing-example-3",
+        "source_name": "Example AI Blog",
+        "publisher": null,
+        "publisher_name": "",
+        "source_type": "blog",
+        "kind": "blog",
+        "author": "Team",
+        "lang": "en",
+        "published_at": "2026-12-30T08:00:00Z",
+        "event_at": null,
+        "fetched_at": "2027-01-01T12:00:00Z",
+        "created_at": "2027-01-01T12:00:00Z",
+        "mention_count": 1,
+        "is_demo": false,
+        "status": "inbox",
+        "starred": false,
+        "rating": null,
+        "user_note": "",
+        "opened_at": null,
+        "analysis_status": "pending",
+        "analyzer": "",
+        "analyzed_at": null,
+        "content_status": "fulltext",
+        "tech_level": null,
+        "pop_level": null,
+        "relevance_level": null,
+        "attention_score": 0.0,
+        "focus": "background",
+        "first_hand": false,
+        "snippet": "We are releasing Example Model 3 , our most capable model.",
+        "topics": [],
+        "signals": {},
+        "analysis": null
+       }
+      ],
+      "cited": [],
+      "unknown_citations": [],
+      "article": null
+     },
+     "digest": "（演示模式：简报由程序按规则列出，没有结论。）\n知识树没有变化。背景消息 1 条。",
+     "highlights": [
+      {
+       "item_id": "01MB8HY0G0001000000000000A",
+       "why": "演示模式按来源类型选取：新开源项目"
+      },
+      {
+       "item_id": "01MB8HY0G00010000000000002",
+       "why": "演示模式按来源类型选取：官方发布"
+      },
+      {
+       "item_id": "01MB8HY0G0001000000000000D",
+       "why": "演示模式按来源类型选取：新发布或升温的模型"
+      },
+      {
+       "item_id": "01MB8HY0G0000000000000005T",
+       "why": "演示模式按来源类型选取：论文（一手资料）"
+      },
+      {
+       "item_id": "01MB8HY0G0000000000000005W",
+       "why": "演示模式按来源类型选取：论文（一手资料）"
+      }
+     ],
+     "proposals": [],
+     "gaps": "演示模式没有模型分析，无法判断哪些方面未被覆盖。",
+     "sources": [
+      {
+       "n": 1,
+       "item_id": "01MB8HY0G00010000000000002",
+       "title": "Introducing Example Model 3",
+       "url": "https://blog.example.com/introducing-example-3",
+       "source_name": "Example AI Blog",
+       "source_type": "blog",
+       "published_at": "2026-12-30T08:00:00Z",
+       "snippet": "We are releasing Example Model 3 , our most capable model.",
+       "read_depth": "fulltext"
+      },
+      {
+       "n": 2,
+       "item_id": "01MB8HY0G0000000000000005W",
+       "title": "A Benchmark for Long-Horizon Agents",
+       "url": "https://arxiv.org/abs/2401.00002",
+       "source_name": "arXiv",
+       "source_type": "paper",
+       "published_at": "2026-12-31T14:00:00Z",
+       "snippet": "We introduce a benchmark measuring whether agents can finish long tasks.",
+       "read_depth": "snippet"
+      },
+      {
+       "n": 3,
+       "item_id": "01MB8HY0G0000000000000005T",
+       "title": "Agent Memory with Episodic Recall",
+       "url": "https://arxiv.org/abs/2401.00001",
+       "source_name": "arXiv",
+       "source_type": "paper",
+       "published_at": "2026-12-29T10:00:00Z",
+       "snippet": "We present an episodic memory architecture for LLM agents that stores, compresses and retrieves experience.",
+       "read_depth": "snippet"
+      },
+      {
+       "n": 4,
+       "item_id": "01MB8HY0G0001000000000000A",
+       "title": "acme/agent-memory",
+       "url": "https://github.com/acme/agent-memory",
+       "source_name": "GitHub",
+       "source_type": "repo",
+       "published_at": "2026-12-30T08:00:00Z",
+       "snippet": "Memory for agents",
+       "read_depth": "fulltext"
+      },
+      {
+       "n": 5,
+       "item_id": "01MB8HY0G0001000000000000D",
+       "title": "acme/agent-mem",
+       "url": "https://huggingface.co/acme/agent-mem",
+       "source_name": "Hugging Face",
+       "source_type": "model",
+       "published_at": "2026-12-30T08:00:00Z",
+       "snippet": "Hugging Face 模型 · text-generation · ❤ 50 · 下载 1000",
+       "read_depth": "snippet"
+      }
+     ],
+     "mode": "demo",
+     "unknown_citations": [],
+     "cited": [],
+     "previous": null,
+     "delta": {
+      "new": 0,
+      "again": 0,
+      "background": 1
+     }
+    },
+    "report_md": "",
+    "report_path": null
+   }
+  ]
+ }
+}

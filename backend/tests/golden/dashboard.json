@@ -1,0 +1,1874 @@
+{
+ "path": "/dashboard?days=7",
+ "status": 200,
+ "json": {
+  "generated_at": "2027-01-01T12:10:00Z",
+  "range_days": 7,
+  "weights": {
+   "technical": 35.0,
+   "popularity": 15.0,
+   "relevance": 20.0,
+   "recency": 30.0
+  },
+  "has_focus": false,
+  "unopened": false,
+  "unopened_total": 6,
+  "focus": [
+   {
+    "id": "01MB8J75F00000000000000074",
+    "title": "美团用成对比较评测客服 agent",
+    "url": "https://tech.meituan.com/eval",
+    "source_name": "tech.meituan.com",
+    "publisher": "meituan",
+    "publisher_name": "美团",
+    "source_type": "web",
+    "kind": "paper",
+    "author": null,
+    "lang": null,
+    "published_at": "2026-12-30T10:00:00Z",
+    "event_at": null,
+    "fetched_at": "2027-01-01T12:05:00Z",
+    "created_at": "2027-01-01T12:05:00Z",
+    "mention_count": 1,
+    "is_demo": false,
+    "status": "inbox",
+    "starred": false,
+    "rating": null,
+    "user_note": "",
+    "opened_at": null,
+    "analysis_status": "done",
+    "analyzer": "llm:scripted-model",
+    "analyzed_at": "2027-01-01T12:05:00Z",
+    "content_status": "snippet",
+    "tech_level": 5,
+    "pop_level": 2,
+    "relevance_level": 5,
+    "attention_score": 0.9296,
+    "focus": "eval",
+    "first_hand": true,
+    "snippet": "# 美团用成对比较评测客服 agent\n\n客服 agent 上线前要判断回答是否可靠。我们让评审比较新旧两版回答，一共比了 400 轮对话，一致率 0.81。一开始只测了一个场景，后来加了工单和退款。\n\n## 做法\n\n让评审先各写理由再打分，成对比较更稳。它用到 LLM-as-judge。",
+    "topics": [
+     {
+      "id": "01MB8HY0G0000000000000000E",
+      "name": "记忆与上下文工程",
+      "name_en": "Memory & Context Engineering"
+     }
+    ],
+    "signals": {},
+    "analysis": {
+     "title_zh": "智能体记忆",
+     "summary": "提出一种情景记忆架构。",
+     "ai_analysis": "值得深入阅读。",
+     "key_points": [
+      "情景记忆",
+      "压缩后检索"
+     ],
+     "flags": [
+      "snippet_only"
+     ],
+     "confidence": "high",
+     "source_nature": "research",
+     "analyzer": "llm",
+     "model": "scripted-model",
+     "created_at": "2027-01-01T12:05:00Z"
+    },
+    "feed": "focus"
+   },
+   {
+    "id": "01MB8J75F00000000000000073",
+    "title": "Agent memory that works, again",
+    "url": "https://blog.example.com/agent-memory-again",
+    "source_name": "blog.example.com",
+    "publisher": null,
+    "publisher_name": "",
+    "source_type": "web",
+    "kind": "paper",
+    "author": null,
+    "lang": null,
+    "published_at": "2027-01-01T10:00:00Z",
+    "event_at": null,
+    "fetched_at": "2027-01-01T12:05:00Z",
+    "created_at": "2027-01-01T12:05:00Z",
+    "mention_count": 1,
+    "is_demo": false,
+    "status": "inbox",
+    "starred": false,
+    "rating": null,
+    "user_note": "",
+    "opened_at": "2027-01-01T12:05:00Z",
+    "analysis_status": "done",
+    "analyzer": "llm:scripted-model",
+    "analyzed_at": "2027-01-01T12:05:00Z",
+    "content_status": "snippet",
+    "tech_level": 5,
+    "pop_level": 2,
+    "relevance_level": 5,
+    "attention_score": 0.9082,
+    "focus": "build",
+    "first_hand": true,
+    "snippet": "# Agent memory that works, again\n\n一年之后再看：记忆仍按情景存放，但现在在写入时先压缩，读的时候按需取回。",
+    "topics": [
+     {
+      "id": "01MB8HY0G0000000000000000E",
+      "name": "记忆与上下文工程",
+      "name_en": "Memory & Context Engineering"
+     }
+    ],
+    "signals": {},
+    "analysis": {
+     "title_zh": "智能体记忆",
+     "summary": "提出一种情景记忆架构。",
+     "ai_analysis": "值得深入阅读。",
+     "key_points": [
+      "情景记忆",
+      "压缩后检索"
+     ],
+     "flags": [
+      "snippet_only"
+     ],
+     "confidence": "high",
+     "source_nature": "research",
+     "analyzer": "llm",
+     "model": "scripted-model",
+     "created_at": "2027-01-01T12:05:00Z"
+    },
+    "feed": "focus"
+   },
+   {
+    "id": "01MB8J75F00000000000000072",
+    "title": "Agent memory that works – Example Blog",
+    "url": "https://blog.example.com/agent-memory",
+    "source_name": "blog.example.com",
+    "publisher": null,
+    "publisher_name": "",
+    "source_type": "web",
+    "kind": "paper",
+    "author": "Bob Writer",
+    "lang": null,
+    "published_at": "2026-12-31T14:00:00Z",
+    "event_at": null,
+    "fetched_at": "2027-01-01T12:05:00Z",
+    "created_at": "2027-01-01T12:05:00Z",
+    "mention_count": 1,
+    "is_demo": false,
+    "status": "inbox",
+    "starred": false,
+    "rating": null,
+    "user_note": "",
+    "opened_at": null,
+    "analysis_status": "done",
+    "analyzer": "llm:scripted-model",
+    "analyzed_at": "2027-01-01T12:05:00Z",
+    "content_status": "fulltext",
+    "tech_level": 5,
+    "pop_level": 2,
+    "relevance_level": 5,
+    "attention_score": 0.8915,
+    "focus": "build",
+    "first_hand": true,
+    "snippet": "# Agent memory that works\n\nAgents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory tha…",
+    "topics": [
+     {
+      "id": "01MB8HY0G0000000000000000E",
+      "name": "记忆与上下文工程",
+      "name_en": "Memory & Context Engineering"
+     }
+    ],
+    "signals": {},
+    "analysis": {
+     "title_zh": "智能体记忆",
+     "summary": "提出一种情景记忆架构。",
+     "ai_analysis": "值得深入阅读。",
+     "key_points": [
+      "情景记忆",
+      "压缩后检索"
+     ],
+     "flags": [
+      "snippet_only"
+     ],
+     "confidence": "high",
+     "source_nature": "research",
+     "analyzer": "llm",
+     "model": "scripted-model",
+     "created_at": "2027-01-01T12:05:00Z"
+    },
+    "feed": "focus"
+   },
+   {
+    "id": "01MB8HY0G0001000000000000A",
+    "title": "acme/agent-memory",
+    "url": "https://github.com/acme/agent-memory",
+    "source_name": "GitHub",
+    "publisher": null,
+    "publisher_name": "",
+    "source_type": "repo",
+    "kind": "paper",
+    "author": "acme",
+    "lang": "en",
+    "published_at": "2026-12-30T08:00:00Z",
+    "event_at": "2027-01-01T09:00:00Z",
+    "fetched_at": "2027-01-01T12:00:00Z",
+    "created_at": "2027-01-01T12:00:00Z",
+    "mention_count": 1,
+    "is_demo": false,
+    "status": "inbox",
+    "starred": false,
+    "rating": null,
+    "user_note": "",
+    "opened_at": null,
+    "analysis_status": "done",
+    "analyzer": "llm:scripted-model",
+    "analyzed_at": "2027-01-01T12:05:00Z",
+    "content_status": "fulltext",
+    "tech_level": 5,
+    "pop_level": 2,
+    "relevance_level": 5,
+    "attention_score": 0.8681,
+    "focus": "build",
+    "first_hand": true,
+    "snippet": "Memory for agents",
+    "topics": [
+     {
+      "id": "01MB8HY0G0000000000000000E",
+      "name": "记忆与上下文工程",
+      "name_en": "Memory & Context Engineering"
+     },
+     {
+      "id": "01MB8J1NP00000000000000065",
+      "name": "记忆工程",
+      "name_en": "Memory Engineering"
+     }
+    ],
+    "signals": {
+     "stars": 1200,
+     "forks": 30,
+     "open_issues": 4
+    },
+    "analysis": {
+     "title_zh": "智能体记忆",
+     "summary": "提出一种情景记忆架构。",
+     "ai_analysis": "值得深入阅读。",
+     "key_points": [
+      "情景记忆",
+      "压缩后检索"
+     ],
+     "flags": [
+      "snippet_only"
+     ],
+     "confidence": "high",
+     "source_nature": "research",
+     "analyzer": "llm",
+     "model": "scripted-model",
+     "created_at": "2027-01-01T12:00:00Z"
+    },
+    "feed": "focus"
+   },
+   {
+    "id": "01MB8HY0G0000000000000005W",
+    "title": "A Benchmark for Long-Horizon Agents",
+    "url": "https://arxiv.org/abs/2401.00002",
+    "source_name": "arXiv",
+    "publisher": null,
+    "publisher_name": "",
+    "source_type": "paper",
+    "kind": "paper",
+    "author": "E. Author",
+    "lang": "en",
+    "published_at": "2026-12-31T14:00:00Z",
+    "event_at": null,
+    "fetched_at": "2027-01-01T12:00:00Z",
+    "created_at": "2027-01-01T12:00:00Z",
+    "mention_count": 1,
+    "is_demo": true,
+    "status": "inbox",
+    "starred": true,
+    "rating": 1,
+    "user_note": "成对比较的例子。",
+    "opened_at": null,
+    "analysis_status": "done",
+    "analyzer": "demo",
+    "analyzed_at": "2027-01-01T12:00:00Z",
+    "content_status": "snippet",
+    "tech_level": null,
+    "pop_level": null,
+    "relevance_level": null,
+    "attention_score": 0.6915,
+    "focus": "eval",
+    "first_hand": true,
+    "snippet": "We introduce a benchmark measuring whether agents can finish long tasks.",
+    "topics": [
+     {
+      "id": "01MB8HY0G00000000000000004",
+      "name": "AI 产品与应用",
+      "name_en": "AI Products & Applications"
+     },
+     {
+      "id": "01MB8HY0G0000000000000000K",
+      "name": "个人与自主 Agent",
+      "name_en": "Personal & Autonomous Agents"
+     }
+    ],
+    "signals": {},
+    "analysis": {
+     "title_zh": "",
+     "summary": "We introduce a benchmark measuring whether agents can finish long tasks.",
+     "ai_analysis": "演示模式：未配置模型 API Key，未生成 AI 分析。",
+     "key_points": [],
+     "flags": [
+      "snippet_only"
+     ],
+     "confidence": "low",
+     "source_nature": "research",
+     "analyzer": "demo",
+     "model": "",
+     "created_at": "2027-01-01T12:00:00Z"
+    },
+    "feed": "focus"
+   },
+   {
+    "id": "01MB8HZV300000000000000063",
+    "title": "Introducing Example Model 3",
+    "url": "https://blog.example.com/introducing-example-3?ref=mail",
+    "source_name": "blog.example.com",
+    "publisher": null,
+    "publisher_name": "",
+    "source_type": "web",
+    "kind": "other",
+    "author": null,
+    "lang": null,
+    "published_at": null,
+    "event_at": null,
+    "fetched_at": "2027-01-01T12:01:00Z",
+    "created_at": "2027-01-01T12:01:00Z",
+    "mention_count": 1,
+    "is_demo": false,
+    "status": "inbox",
+    "starred": false,
+    "rating": null,
+    "user_note": "",
+    "opened_at": "2027-01-01T12:01:00Z",
+    "analysis_status": "done",
+    "analyzer": "demo",
+    "analyzed_at": "2027-01-01T12:01:00Z",
+    "content_status": "fulltext",
+    "tech_level": null,
+    "pop_level": null,
+    "relevance_level": null,
+    "attention_score": 0.68,
+    "focus": null,
+    "first_hand": false,
+    "snippet": "# Introducing Example Model 3\n\nExample Model 3 is our most capable model yet. Example Model 3 is our most capable model yet. Example Model 3 is our most capable model yet. Example Model 3 is our most capable model yet. Example Model 3 is our most capable model yet. Example Model 3 is our most capable model yet. Example Model 3 is our most capable model yet. Example Model 3 is our most capable model yet. Example Model 3 is our most capable model yet. Example Model 3 is our most capable model yet. Example Model 3 is our most capable model yet. Example Model 3 is our most capable model yet. Exam…",
+    "topics": [
+     {
+      "id": "01MB8HY0G00000000000000004",
+      "name": "AI 产品与应用",
+      "name_en": "AI Products & Applications"
+     }
+    ],
+    "signals": {},
+    "analysis": {
+     "title_zh": "",
+     "summary": "# Introducing Example Model 3 Example Model 3 is our most capable model yet. Example Model 3 is our most capable model yet.",
+     "ai_analysis": "演示模式：未配置模型 API Key，未生成 AI 分析。",
+     "key_points": [],
+     "flags": [],
+     "confidence": "low",
+     "source_nature": "opinion",
+     "analyzer": "demo",
+     "model": "",
+     "created_at": "2027-01-01T12:01:00Z"
+    },
+    "feed": "focus"
+   },
+   {
+    "id": "01MB8HY0G0001000000000000D",
+    "title": "acme/agent-mem",
+    "url": "https://huggingface.co/acme/agent-mem",
+    "source_name": "Hugging Face",
+    "publisher": null,
+    "publisher_name": "",
+    "source_type": "model",
+    "kind": "model",
+    "author": "acme",
+    "lang": "en",
+    "published_at": "2026-12-30T08:00:00Z",
+    "event_at": null,
+    "fetched_at": "2027-01-01T12:00:00Z",
+    "created_at": "2027-01-01T12:00:00Z",
+    "mention_count": 1,
+    "is_demo": false,
+    "status": "inbox",
+    "starred": false,
+    "rating": null,
+    "user_note": "",
+    "opened_at": null,
+    "analysis_status": "done",
+    "analyzer": "demo",
+    "analyzed_at": "2027-01-01T12:00:00Z",
+    "content_status": "none",
+    "tech_level": null,
+    "pop_level": 3,
+    "relevance_level": null,
+    "attention_score": 0.6232,
+    "focus": "background",
+    "first_hand": true,
+    "snippet": "Hugging Face 模型 · text-generation · ❤ 50 · 下载 1000",
+    "topics": [],
+    "signals": {
+     "likes": 50,
+     "downloads": 1000
+    },
+    "analysis": {
+     "title_zh": "",
+     "summary": "Hugging Face 模型 · text-generation · ❤ 50 · 下载 1000",
+     "ai_analysis": "演示模式：未配置模型 API Key，未生成 AI 分析。",
+     "key_points": [],
+     "flags": [
+      "snippet_only"
+     ],
+     "confidence": "low",
+     "source_nature": "engineering",
+     "analyzer": "demo",
+     "model": "",
+     "created_at": "2027-01-01T12:00:00Z"
+    },
+    "feed": "focus"
+   },
+   {
+    "id": "01MB8HY0G00010000000000002",
+    "title": "Introducing Example Model 3",
+    "url": "https://blog.example.com/introducing-example-3",
+    "source_name": "Example AI Blog",
+    "publisher": null,
+    "publisher_name": "",
+    "source_type": "blog",
+    "kind": "blog",
+    "author": "Team",
+    "lang": "en",
+    "published_at": "2026-12-30T08:00:00Z",
+    "event_at": null,
+    "fetched_at": "2027-01-01T12:00:00Z",
+    "created_at": "2027-01-01T12:00:00Z",
+    "mention_count": 1,
+    "is_demo": false,
+    "status": "inbox",
+    "starred": false,
+    "rating": null,
+    "user_note": "",
+    "opened_at": "2027-01-01T12:01:00Z",
+    "analysis_status": "pending",
+    "analyzer": "",
+    "analyzed_at": null,
+    "content_status": "fulltext",
+    "tech_level": null,
+    "pop_level": null,
+    "relevance_level": null,
+    "attention_score": 0.6081,
+    "focus": "background",
+    "first_hand": false,
+    "snippet": "We are releasing Example Model 3 , our most capable model.",
+    "topics": [
+     {
+      "id": "01MB8J1NP00000000000000066",
+      "name": "长期记忆",
+      "name_en": "Long-term Memory"
+     }
+    ],
+    "signals": {},
+    "analysis": null,
+    "feed": "focus"
+   },
+   {
+    "id": "01MB8HY0G0000000000000005T",
+    "title": "Agent Memory with Episodic Recall",
+    "url": "https://arxiv.org/abs/2401.00001",
+    "source_name": "arXiv",
+    "publisher": null,
+    "publisher_name": "",
+    "source_type": "paper",
+    "kind": "paper",
+    "author": "A. Author, B. Author, C. Author 等",
+    "lang": "en",
+    "published_at": "2026-12-29T10:00:00Z",
+    "event_at": null,
+    "fetched_at": "2027-01-01T12:00:00Z",
+    "created_at": "2027-01-01T12:00:00Z",
+    "mention_count": 1,
+    "is_demo": true,
+    "status": "inbox",
+    "starred": false,
+    "rating": null,
+    "user_note": "",
+    "opened_at": null,
+    "analysis_status": "done",
+    "analyzer": "demo",
+    "analyzed_at": "2027-01-01T12:00:00Z",
+    "content_status": "snippet",
+    "tech_level": null,
+    "pop_level": null,
+    "relevance_level": null,
+    "attention_score": 0.5923,
+    "focus": "background",
+    "first_hand": true,
+    "snippet": "We present an episodic memory architecture for LLM agents that stores, compresses and retrieves experience.",
+    "topics": [
+     {
+      "id": "01MB8HY0G00000000000000002",
+      "name": "基础模型",
+      "name_en": "Foundation Models"
+     },
+     {
+      "id": "01MB8HY0G0000000000000000E",
+      "name": "记忆与上下文工程",
+      "name_en": "Memory & Context Engineering"
+     }
+    ],
+    "signals": {},
+    "analysis": {
+     "title_zh": "",
+     "summary": "We present an episodic memory architecture for LLM agents that stores, compresses and retrieves experience.",
+     "ai_analysis": "演示模式：未配置模型 API Key，未生成 AI 分析。",
+     "key_points": [],
+     "flags": [
+      "snippet_only"
+     ],
+     "confidence": "low",
+     "source_nature": "research",
+     "analyzer": "demo",
+     "model": "",
+     "created_at": "2027-01-01T12:00:00Z"
+    },
+    "feed": "focus"
+   }
+  ],
+  "sections": {
+   "models": [
+    {
+     "id": "01MB8HY0G0000000000000005T",
+     "title": "Agent Memory with Episodic Recall",
+     "url": "https://arxiv.org/abs/2401.00001",
+     "source_name": "arXiv",
+     "publisher": null,
+     "publisher_name": "",
+     "source_type": "paper",
+     "kind": "paper",
+     "author": "A. Author, B. Author, C. Author 等",
+     "lang": "en",
+     "published_at": "2026-12-29T10:00:00Z",
+     "event_at": null,
+     "fetched_at": "2027-01-01T12:00:00Z",
+     "created_at": "2027-01-01T12:00:00Z",
+     "mention_count": 1,
+     "is_demo": true,
+     "status": "inbox",
+     "starred": false,
+     "rating": null,
+     "user_note": "",
+     "opened_at": null,
+     "analysis_status": "done",
+     "analyzer": "demo",
+     "analyzed_at": "2027-01-01T12:00:00Z",
+     "content_status": "snippet",
+     "tech_level": null,
+     "pop_level": null,
+     "relevance_level": null,
+     "attention_score": 0.5923,
+     "focus": "background",
+     "first_hand": true,
+     "snippet": "We present an episodic memory architecture for LLM agents that stores, compresses and retrieves experience.",
+     "topics": [
+      {
+       "id": "01MB8HY0G00000000000000002",
+       "name": "基础模型",
+       "name_en": "Foundation Models"
+      },
+      {
+       "id": "01MB8HY0G0000000000000000E",
+       "name": "记忆与上下文工程",
+       "name_en": "Memory & Context Engineering"
+      }
+     ],
+     "signals": {},
+     "analysis": {
+      "title_zh": "",
+      "summary": "We present an episodic memory architecture for LLM agents that stores, compresses and retrieves experience.",
+      "ai_analysis": "演示模式：未配置模型 API Key，未生成 AI 分析。",
+      "key_points": [],
+      "flags": [
+       "snippet_only"
+      ],
+      "confidence": "low",
+      "source_nature": "research",
+      "analyzer": "demo",
+      "model": "",
+      "created_at": "2027-01-01T12:00:00Z"
+     }
+    }
+   ],
+   "coding": [],
+   "agents": [
+    {
+     "id": "01MB8J75F00000000000000074",
+     "title": "美团用成对比较评测客服 agent",
+     "url": "https://tech.meituan.com/eval",
+     "source_name": "tech.meituan.com",
+     "publisher": "meituan",
+     "publisher_name": "美团",
+     "source_type": "web",
+     "kind": "paper",
+     "author": null,
+     "lang": null,
+     "published_at": "2026-12-30T10:00:00Z",
+     "event_at": null,
+     "fetched_at": "2027-01-01T12:05:00Z",
+     "created_at": "2027-01-01T12:05:00Z",
+     "mention_count": 1,
+     "is_demo": false,
+     "status": "inbox",
+     "starred": false,
+     "rating": null,
+     "user_note": "",
+     "opened_at": null,
+     "analysis_status": "done",
+     "analyzer": "llm:scripted-model",
+     "analyzed_at": "2027-01-01T12:05:00Z",
+     "content_status": "snippet",
+     "tech_level": 5,
+     "pop_level": 2,
+     "relevance_level": 5,
+     "attention_score": 0.9296,
+     "focus": "eval",
+     "first_hand": true,
+     "snippet": "# 美团用成对比较评测客服 agent\n\n客服 agent 上线前要判断回答是否可靠。我们让评审比较新旧两版回答，一共比了 400 轮对话，一致率 0.81。一开始只测了一个场景，后来加了工单和退款。\n\n## 做法\n\n让评审先各写理由再打分，成对比较更稳。它用到 LLM-as-judge。",
+     "topics": [
+      {
+       "id": "01MB8HY0G0000000000000000E",
+       "name": "记忆与上下文工程",
+       "name_en": "Memory & Context Engineering"
+      }
+     ],
+     "signals": {},
+     "analysis": {
+      "title_zh": "智能体记忆",
+      "summary": "提出一种情景记忆架构。",
+      "ai_analysis": "值得深入阅读。",
+      "key_points": [
+       "情景记忆",
+       "压缩后检索"
+      ],
+      "flags": [
+       "snippet_only"
+      ],
+      "confidence": "high",
+      "source_nature": "research",
+      "analyzer": "llm",
+      "model": "scripted-model",
+      "created_at": "2027-01-01T12:05:00Z"
+     }
+    },
+    {
+     "id": "01MB8J75F00000000000000073",
+     "title": "Agent memory that works, again",
+     "url": "https://blog.example.com/agent-memory-again",
+     "source_name": "blog.example.com",
+     "publisher": null,
+     "publisher_name": "",
+     "source_type": "web",
+     "kind": "paper",
+     "author": null,
+     "lang": null,
+     "published_at": "2027-01-01T10:00:00Z",
+     "event_at": null,
+     "fetched_at": "2027-01-01T12:05:00Z",
+     "created_at": "2027-01-01T12:05:00Z",
+     "mention_count": 1,
+     "is_demo": false,
+     "status": "inbox",
+     "starred": false,
+     "rating": null,
+     "user_note": "",
+     "opened_at": "2027-01-01T12:05:00Z",
+     "analysis_status": "done",
+     "analyzer": "llm:scripted-model",
+     "analyzed_at": "2027-01-01T12:05:00Z",
+     "content_status": "snippet",
+     "tech_level": 5,
+     "pop_level": 2,
+     "relevance_level": 5,
+     "attention_score": 0.9082,
+     "focus": "build",
+     "first_hand": true,
+     "snippet": "# Agent memory that works, again\n\n一年之后再看：记忆仍按情景存放，但现在在写入时先压缩，读的时候按需取回。",
+     "topics": [
+      {
+       "id": "01MB8HY0G0000000000000000E",
+       "name": "记忆与上下文工程",
+       "name_en": "Memory & Context Engineering"
+      }
+     ],
+     "signals": {},
+     "analysis": {
+      "title_zh": "智能体记忆",
+      "summary": "提出一种情景记忆架构。",
+      "ai_analysis": "值得深入阅读。",
+      "key_points": [
+       "情景记忆",
+       "压缩后检索"
+      ],
+      "flags": [
+       "snippet_only"
+      ],
+      "confidence": "high",
+      "source_nature": "research",
+      "analyzer": "llm",
+      "model": "scripted-model",
+      "created_at": "2027-01-01T12:05:00Z"
+     }
+    },
+    {
+     "id": "01MB8J75F00000000000000072",
+     "title": "Agent memory that works – Example Blog",
+     "url": "https://blog.example.com/agent-memory",
+     "source_name": "blog.example.com",
+     "publisher": null,
+     "publisher_name": "",
+     "source_type": "web",
+     "kind": "paper",
+     "author": "Bob Writer",
+     "lang": null,
+     "published_at": "2026-12-31T14:00:00Z",
+     "event_at": null,
+     "fetched_at": "2027-01-01T12:05:00Z",
+     "created_at": "2027-01-01T12:05:00Z",
+     "mention_count": 1,
+     "is_demo": false,
+     "status": "inbox",
+     "starred": false,
+     "rating": null,
+     "user_note": "",
+     "opened_at": null,
+     "analysis_status": "done",
+     "analyzer": "llm:scripted-model",
+     "analyzed_at": "2027-01-01T12:05:00Z",
+     "content_status": "fulltext",
+     "tech_level": 5,
+     "pop_level": 2,
+     "relevance_level": 5,
+     "attention_score": 0.8915,
+     "focus": "build",
+     "first_hand": true,
+     "snippet": "# Agent memory that works\n\nAgents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory tha…",
+     "topics": [
+      {
+       "id": "01MB8HY0G0000000000000000E",
+       "name": "记忆与上下文工程",
+       "name_en": "Memory & Context Engineering"
+      }
+     ],
+     "signals": {},
+     "analysis": {
+      "title_zh": "智能体记忆",
+      "summary": "提出一种情景记忆架构。",
+      "ai_analysis": "值得深入阅读。",
+      "key_points": [
+       "情景记忆",
+       "压缩后检索"
+      ],
+      "flags": [
+       "snippet_only"
+      ],
+      "confidence": "high",
+      "source_nature": "research",
+      "analyzer": "llm",
+      "model": "scripted-model",
+      "created_at": "2027-01-01T12:05:00Z"
+     }
+    },
+    {
+     "id": "01MB8HY0G0001000000000000A",
+     "title": "acme/agent-memory",
+     "url": "https://github.com/acme/agent-memory",
+     "source_name": "GitHub",
+     "publisher": null,
+     "publisher_name": "",
+     "source_type": "repo",
+     "kind": "paper",
+     "author": "acme",
+     "lang": "en",
+     "published_at": "2026-12-30T08:00:00Z",
+     "event_at": "2027-01-01T09:00:00Z",
+     "fetched_at": "2027-01-01T12:00:00Z",
+     "created_at": "2027-01-01T12:00:00Z",
+     "mention_count": 1,
+     "is_demo": false,
+     "status": "inbox",
+     "starred": false,
+     "rating": null,
+     "user_note": "",
+     "opened_at": null,
+     "analysis_status": "done",
+     "analyzer": "llm:scripted-model",
+     "analyzed_at": "2027-01-01T12:05:00Z",
+     "content_status": "fulltext",
+     "tech_level": 5,
+     "pop_level": 2,
+     "relevance_level": 5,
+     "attention_score": 0.8681,
+     "focus": "build",
+     "first_hand": true,
+     "snippet": "Memory for agents",
+     "topics": [
+      {
+       "id": "01MB8HY0G0000000000000000E",
+       "name": "记忆与上下文工程",
+       "name_en": "Memory & Context Engineering"
+      },
+      {
+       "id": "01MB8J1NP00000000000000065",
+       "name": "记忆工程",
+       "name_en": "Memory Engineering"
+      }
+     ],
+     "signals": {
+      "stars": 1200,
+      "forks": 30,
+      "open_issues": 4
+     },
+     "analysis": {
+      "title_zh": "智能体记忆",
+      "summary": "提出一种情景记忆架构。",
+      "ai_analysis": "值得深入阅读。",
+      "key_points": [
+       "情景记忆",
+       "压缩后检索"
+      ],
+      "flags": [
+       "snippet_only"
+      ],
+      "confidence": "high",
+      "source_nature": "research",
+      "analyzer": "llm",
+      "model": "scripted-model",
+      "created_at": "2027-01-01T12:00:00Z"
+     }
+    },
+    {
+     "id": "01MB8HY0G0000000000000005W",
+     "title": "A Benchmark for Long-Horizon Agents",
+     "url": "https://arxiv.org/abs/2401.00002",
+     "source_name": "arXiv",
+     "publisher": null,
+     "publisher_name": "",
+     "source_type": "paper",
+     "kind": "paper",
+     "author": "E. Author",
+     "lang": "en",
+     "published_at": "2026-12-31T14:00:00Z",
+     "event_at": null,
+     "fetched_at": "2027-01-01T12:00:00Z",
+     "created_at": "2027-01-01T12:00:00Z",
+     "mention_count": 1,
+     "is_demo": true,
+     "status": "inbox",
+     "starred": true,
+     "rating": 1,
+     "user_note": "成对比较的例子。",
+     "opened_at": null,
+     "analysis_status": "done",
+     "analyzer": "demo",
+     "analyzed_at": "2027-01-01T12:00:00Z",
+     "content_status": "snippet",
+     "tech_level": null,
+     "pop_level": null,
+     "relevance_level": null,
+     "attention_score": 0.6915,
+     "focus": "eval",
+     "first_hand": true,
+     "snippet": "We introduce a benchmark measuring whether agents can finish long tasks.",
+     "topics": [
+      {
+       "id": "01MB8HY0G00000000000000004",
+       "name": "AI 产品与应用",
+       "name_en": "AI Products & Applications"
+      },
+      {
+       "id": "01MB8HY0G0000000000000000K",
+       "name": "个人与自主 Agent",
+       "name_en": "Personal & Autonomous Agents"
+      }
+     ],
+     "signals": {},
+     "analysis": {
+      "title_zh": "",
+      "summary": "We introduce a benchmark measuring whether agents can finish long tasks.",
+      "ai_analysis": "演示模式：未配置模型 API Key，未生成 AI 分析。",
+      "key_points": [],
+      "flags": [
+       "snippet_only"
+      ],
+      "confidence": "low",
+      "source_nature": "research",
+      "analyzer": "demo",
+      "model": "",
+      "created_at": "2027-01-01T12:00:00Z"
+     }
+    }
+   ],
+   "papers": [
+    {
+     "id": "01MB8HY0G0000000000000005W",
+     "title": "A Benchmark for Long-Horizon Agents",
+     "url": "https://arxiv.org/abs/2401.00002",
+     "source_name": "arXiv",
+     "publisher": null,
+     "publisher_name": "",
+     "source_type": "paper",
+     "kind": "paper",
+     "author": "E. Author",
+     "lang": "en",
+     "published_at": "2026-12-31T14:00:00Z",
+     "event_at": null,
+     "fetched_at": "2027-01-01T12:00:00Z",
+     "created_at": "2027-01-01T12:00:00Z",
+     "mention_count": 1,
+     "is_demo": true,
+     "status": "inbox",
+     "starred": true,
+     "rating": 1,
+     "user_note": "成对比较的例子。",
+     "opened_at": null,
+     "analysis_status": "done",
+     "analyzer": "demo",
+     "analyzed_at": "2027-01-01T12:00:00Z",
+     "content_status": "snippet",
+     "tech_level": null,
+     "pop_level": null,
+     "relevance_level": null,
+     "attention_score": 0.6915,
+     "focus": "eval",
+     "first_hand": true,
+     "snippet": "We introduce a benchmark measuring whether agents can finish long tasks.",
+     "topics": [
+      {
+       "id": "01MB8HY0G00000000000000004",
+       "name": "AI 产品与应用",
+       "name_en": "AI Products & Applications"
+      },
+      {
+       "id": "01MB8HY0G0000000000000000K",
+       "name": "个人与自主 Agent",
+       "name_en": "Personal & Autonomous Agents"
+      }
+     ],
+     "signals": {},
+     "analysis": {
+      "title_zh": "",
+      "summary": "We introduce a benchmark measuring whether agents can finish long tasks.",
+      "ai_analysis": "演示模式：未配置模型 API Key，未生成 AI 分析。",
+      "key_points": [],
+      "flags": [
+       "snippet_only"
+      ],
+      "confidence": "low",
+      "source_nature": "research",
+      "analyzer": "demo",
+      "model": "",
+      "created_at": "2027-01-01T12:00:00Z"
+     }
+    },
+    {
+     "id": "01MB8HY0G0000000000000005T",
+     "title": "Agent Memory with Episodic Recall",
+     "url": "https://arxiv.org/abs/2401.00001",
+     "source_name": "arXiv",
+     "publisher": null,
+     "publisher_name": "",
+     "source_type": "paper",
+     "kind": "paper",
+     "author": "A. Author, B. Author, C. Author 等",
+     "lang": "en",
+     "published_at": "2026-12-29T10:00:00Z",
+     "event_at": null,
+     "fetched_at": "2027-01-01T12:00:00Z",
+     "created_at": "2027-01-01T12:00:00Z",
+     "mention_count": 1,
+     "is_demo": true,
+     "status": "inbox",
+     "starred": false,
+     "rating": null,
+     "user_note": "",
+     "opened_at": null,
+     "analysis_status": "done",
+     "analyzer": "demo",
+     "analyzed_at": "2027-01-01T12:00:00Z",
+     "content_status": "snippet",
+     "tech_level": null,
+     "pop_level": null,
+     "relevance_level": null,
+     "attention_score": 0.5923,
+     "focus": "background",
+     "first_hand": true,
+     "snippet": "We present an episodic memory architecture for LLM agents that stores, compresses and retrieves experience.",
+     "topics": [
+      {
+       "id": "01MB8HY0G00000000000000002",
+       "name": "基础模型",
+       "name_en": "Foundation Models"
+      },
+      {
+       "id": "01MB8HY0G0000000000000000E",
+       "name": "记忆与上下文工程",
+       "name_en": "Memory & Context Engineering"
+      }
+     ],
+     "signals": {},
+     "analysis": {
+      "title_zh": "",
+      "summary": "We present an episodic memory architecture for LLM agents that stores, compresses and retrieves experience.",
+      "ai_analysis": "演示模式：未配置模型 API Key，未生成 AI 分析。",
+      "key_points": [],
+      "flags": [
+       "snippet_only"
+      ],
+      "confidence": "low",
+      "source_nature": "research",
+      "analyzer": "demo",
+      "model": "",
+      "created_at": "2027-01-01T12:00:00Z"
+     }
+    }
+   ],
+   "repos": [
+    {
+     "id": "01MB8HY0G0001000000000000A",
+     "title": "acme/agent-memory",
+     "url": "https://github.com/acme/agent-memory",
+     "source_name": "GitHub",
+     "publisher": null,
+     "publisher_name": "",
+     "source_type": "repo",
+     "kind": "paper",
+     "author": "acme",
+     "lang": "en",
+     "published_at": "2026-12-30T08:00:00Z",
+     "event_at": "2027-01-01T09:00:00Z",
+     "fetched_at": "2027-01-01T12:00:00Z",
+     "created_at": "2027-01-01T12:00:00Z",
+     "mention_count": 1,
+     "is_demo": false,
+     "status": "inbox",
+     "starred": false,
+     "rating": null,
+     "user_note": "",
+     "opened_at": null,
+     "analysis_status": "done",
+     "analyzer": "llm:scripted-model",
+     "analyzed_at": "2027-01-01T12:05:00Z",
+     "content_status": "fulltext",
+     "tech_level": 5,
+     "pop_level": 2,
+     "relevance_level": 5,
+     "attention_score": 0.8681,
+     "focus": "build",
+     "first_hand": true,
+     "snippet": "Memory for agents",
+     "topics": [
+      {
+       "id": "01MB8HY0G0000000000000000E",
+       "name": "记忆与上下文工程",
+       "name_en": "Memory & Context Engineering"
+      },
+      {
+       "id": "01MB8J1NP00000000000000065",
+       "name": "记忆工程",
+       "name_en": "Memory Engineering"
+      }
+     ],
+     "signals": {
+      "stars": 1200,
+      "forks": 30,
+      "open_issues": 4
+     },
+     "analysis": {
+      "title_zh": "智能体记忆",
+      "summary": "提出一种情景记忆架构。",
+      "ai_analysis": "值得深入阅读。",
+      "key_points": [
+       "情景记忆",
+       "压缩后检索"
+      ],
+      "flags": [
+       "snippet_only"
+      ],
+      "confidence": "high",
+      "source_nature": "research",
+      "analyzer": "llm",
+      "model": "scripted-model",
+      "created_at": "2027-01-01T12:00:00Z"
+     }
+    }
+   ]
+  },
+  "hidden_gems": [
+   {
+    "id": "01MB8J75F00000000000000074",
+    "title": "美团用成对比较评测客服 agent",
+    "url": "https://tech.meituan.com/eval",
+    "source_name": "tech.meituan.com",
+    "publisher": "meituan",
+    "publisher_name": "美团",
+    "source_type": "web",
+    "kind": "paper",
+    "author": null,
+    "lang": null,
+    "published_at": "2026-12-30T10:00:00Z",
+    "event_at": null,
+    "fetched_at": "2027-01-01T12:05:00Z",
+    "created_at": "2027-01-01T12:05:00Z",
+    "mention_count": 1,
+    "is_demo": false,
+    "status": "inbox",
+    "starred": false,
+    "rating": null,
+    "user_note": "",
+    "opened_at": null,
+    "analysis_status": "done",
+    "analyzer": "llm:scripted-model",
+    "analyzed_at": "2027-01-01T12:05:00Z",
+    "content_status": "snippet",
+    "tech_level": 5,
+    "pop_level": 2,
+    "relevance_level": 5,
+    "attention_score": 0.9296,
+    "focus": "eval",
+    "first_hand": true,
+    "snippet": "# 美团用成对比较评测客服 agent\n\n客服 agent 上线前要判断回答是否可靠。我们让评审比较新旧两版回答，一共比了 400 轮对话，一致率 0.81。一开始只测了一个场景，后来加了工单和退款。\n\n## 做法\n\n让评审先各写理由再打分，成对比较更稳。它用到 LLM-as-judge。",
+    "topics": [
+     {
+      "id": "01MB8HY0G0000000000000000E",
+      "name": "记忆与上下文工程",
+      "name_en": "Memory & Context Engineering"
+     }
+    ],
+    "signals": {},
+    "analysis": {
+     "title_zh": "智能体记忆",
+     "summary": "提出一种情景记忆架构。",
+     "ai_analysis": "值得深入阅读。",
+     "key_points": [
+      "情景记忆",
+      "压缩后检索"
+     ],
+     "flags": [
+      "snippet_only"
+     ],
+     "confidence": "high",
+     "source_nature": "research",
+     "analyzer": "llm",
+     "model": "scripted-model",
+     "created_at": "2027-01-01T12:05:00Z"
+    }
+   },
+   {
+    "id": "01MB8J75F00000000000000073",
+    "title": "Agent memory that works, again",
+    "url": "https://blog.example.com/agent-memory-again",
+    "source_name": "blog.example.com",
+    "publisher": null,
+    "publisher_name": "",
+    "source_type": "web",
+    "kind": "paper",
+    "author": null,
+    "lang": null,
+    "published_at": "2027-01-01T10:00:00Z",
+    "event_at": null,
+    "fetched_at": "2027-01-01T12:05:00Z",
+    "created_at": "2027-01-01T12:05:00Z",
+    "mention_count": 1,
+    "is_demo": false,
+    "status": "inbox",
+    "starred": false,
+    "rating": null,
+    "user_note": "",
+    "opened_at": "2027-01-01T12:05:00Z",
+    "analysis_status": "done",
+    "analyzer": "llm:scripted-model",
+    "analyzed_at": "2027-01-01T12:05:00Z",
+    "content_status": "snippet",
+    "tech_level": 5,
+    "pop_level": 2,
+    "relevance_level": 5,
+    "attention_score": 0.9082,
+    "focus": "build",
+    "first_hand": true,
+    "snippet": "# Agent memory that works, again\n\n一年之后再看：记忆仍按情景存放，但现在在写入时先压缩，读的时候按需取回。",
+    "topics": [
+     {
+      "id": "01MB8HY0G0000000000000000E",
+      "name": "记忆与上下文工程",
+      "name_en": "Memory & Context Engineering"
+     }
+    ],
+    "signals": {},
+    "analysis": {
+     "title_zh": "智能体记忆",
+     "summary": "提出一种情景记忆架构。",
+     "ai_analysis": "值得深入阅读。",
+     "key_points": [
+      "情景记忆",
+      "压缩后检索"
+     ],
+     "flags": [
+      "snippet_only"
+     ],
+     "confidence": "high",
+     "source_nature": "research",
+     "analyzer": "llm",
+     "model": "scripted-model",
+     "created_at": "2027-01-01T12:05:00Z"
+    }
+   },
+   {
+    "id": "01MB8J75F00000000000000072",
+    "title": "Agent memory that works – Example Blog",
+    "url": "https://blog.example.com/agent-memory",
+    "source_name": "blog.example.com",
+    "publisher": null,
+    "publisher_name": "",
+    "source_type": "web",
+    "kind": "paper",
+    "author": "Bob Writer",
+    "lang": null,
+    "published_at": "2026-12-31T14:00:00Z",
+    "event_at": null,
+    "fetched_at": "2027-01-01T12:05:00Z",
+    "created_at": "2027-01-01T12:05:00Z",
+    "mention_count": 1,
+    "is_demo": false,
+    "status": "inbox",
+    "starred": false,
+    "rating": null,
+    "user_note": "",
+    "opened_at": null,
+    "analysis_status": "done",
+    "analyzer": "llm:scripted-model",
+    "analyzed_at": "2027-01-01T12:05:00Z",
+    "content_status": "fulltext",
+    "tech_level": 5,
+    "pop_level": 2,
+    "relevance_level": 5,
+    "attention_score": 0.8915,
+    "focus": "build",
+    "first_hand": true,
+    "snippet": "# Agent memory that works\n\nAgents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory that survives across sessions. Agents need memory tha…",
+    "topics": [
+     {
+      "id": "01MB8HY0G0000000000000000E",
+      "name": "记忆与上下文工程",
+      "name_en": "Memory & Context Engineering"
+     }
+    ],
+    "signals": {},
+    "analysis": {
+     "title_zh": "智能体记忆",
+     "summary": "提出一种情景记忆架构。",
+     "ai_analysis": "值得深入阅读。",
+     "key_points": [
+      "情景记忆",
+      "压缩后检索"
+     ],
+     "flags": [
+      "snippet_only"
+     ],
+     "confidence": "high",
+     "source_nature": "research",
+     "analyzer": "llm",
+     "model": "scripted-model",
+     "created_at": "2027-01-01T12:05:00Z"
+    }
+   },
+   {
+    "id": "01MB8HY0G0001000000000000A",
+    "title": "acme/agent-memory",
+    "url": "https://github.com/acme/agent-memory",
+    "source_name": "GitHub",
+    "publisher": null,
+    "publisher_name": "",
+    "source_type": "repo",
+    "kind": "paper",
+    "author": "acme",
+    "lang": "en",
+    "published_at": "2026-12-30T08:00:00Z",
+    "event_at": "2027-01-01T09:00:00Z",
+    "fetched_at": "2027-01-01T12:00:00Z",
+    "created_at": "2027-01-01T12:00:00Z",
+    "mention_count": 1,
+    "is_demo": false,
+    "status": "inbox",
+    "starred": false,
+    "rating": null,
+    "user_note": "",
+    "opened_at": null,
+    "analysis_status": "done",
+    "analyzer": "llm:scripted-model",
+    "analyzed_at": "2027-01-01T12:05:00Z",
+    "content_status": "fulltext",
+    "tech_level": 5,
+    "pop_level": 2,
+    "relevance_level": 5,
+    "attention_score": 0.8681,
+    "focus": "build",
+    "first_hand": true,
+    "snippet": "Memory for agents",
+    "topics": [
+     {
+      "id": "01MB8HY0G0000000000000000E",
+      "name": "记忆与上下文工程",
+      "name_en": "Memory & Context Engineering"
+     },
+     {
+      "id": "01MB8J1NP00000000000000065",
+      "name": "记忆工程",
+      "name_en": "Memory Engineering"
+     }
+    ],
+    "signals": {
+     "stars": 1200,
+     "forks": 30,
+     "open_issues": 4
+    },
+    "analysis": {
+     "title_zh": "智能体记忆",
+     "summary": "提出一种情景记忆架构。",
+     "ai_analysis": "值得深入阅读。",
+     "key_points": [
+      "情景记忆",
+      "压缩后检索"
+     ],
+     "flags": [
+      "snippet_only"
+     ],
+     "confidence": "high",
+     "source_nature": "research",
+     "analyzer": "llm",
+     "model": "scripted-model",
+     "created_at": "2027-01-01T12:00:00Z"
+    }
+   }
+  ],
+  "leads": [],
+  "proposed_questions": [
+   {
+    "id": "01MB8J5AW0001000000000001Y",
+    "question": "记忆的淘汰策略",
+    "rationale": "还没有人比较。",
+    "topic_id": "01MB8HY0G0000000000000000E",
+    "topic_name": "记忆与上下文工程",
+    "origin": "ai",
+    "status": "proposed",
+    "last_run_id": null,
+    "last_checked_at": null,
+    "created_at": "2027-01-01T12:04:00Z",
+    "last_run": null
+   }
+  ],
+  "reports": [
+   {
+    "id": "01MB8J9020000000000000008J",
+    "type": "research",
+    "scope": "",
+    "question": "这次会失败的问题",
+    "status": "completed",
+    "depth": "quick",
+    "time_range": "week",
+    "preset_id": null,
+    "question_id": null,
+    "topic_id": null,
+    "trigger": null,
+    "scheduled_for": null,
+    "late_minutes": null,
+    "error": "",
+    "created_at": "2027-01-01T12:06:00Z",
+    "started_at": "2027-01-01T12:06:00Z",
+    "finished_at": "2027-01-01T12:06:00Z",
+    "mode": "demo",
+    "items": 5,
+    "analyzed": 0,
+    "sources": 5,
+    "cited": 5,
+    "steps": null,
+    "has_report": true,
+    "report_chars": 1630,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "stats": {
+     "searches": 4,
+     "reads": 4,
+     "fulltext_reads": 1,
+     "providers_used": [
+      "arxiv",
+      "github",
+      "hackernews",
+      "huggingface"
+     ],
+     "provider_status": {
+      "arxiv": {
+       "ok": true,
+       "count": 3
+      },
+      "huggingface": {
+       "ok": true,
+       "count": 1
+      },
+      "github": {
+       "ok": true,
+       "count": 1
+      },
+      "hackernews": {
+       "ok": true,
+       "count": 0
+      }
+     },
+     "insights": 0,
+     "proposals": 0,
+     "saved": [],
+     "mode": "demo",
+     "items": 5,
+     "analyzed": 0,
+     "analysis_failed": 0
+    }
+   },
+   {
+    "id": "01MB8J5AW0000000000000006Q",
+    "type": "research",
+    "scope": "",
+    "question": "怎么评 Agent 的记忆？",
+    "status": "completed",
+    "depth": "standard",
+    "time_range": "week",
+    "preset_id": null,
+    "question_id": null,
+    "topic_id": "01MB8J5AW0000000000000006N",
+    "trigger": null,
+    "scheduled_for": null,
+    "late_minutes": null,
+    "error": "",
+    "created_at": "2027-01-01T12:04:00Z",
+    "started_at": "2027-01-01T12:04:00Z",
+    "finished_at": "2027-01-01T12:04:00Z",
+    "mode": "live",
+    "items": 5,
+    "analyzed": 0,
+    "sources": 5,
+    "cited": 1,
+    "steps": 1,
+    "has_report": true,
+    "report_chars": 297,
+    "prompt_tokens": 100,
+    "completion_tokens": 20,
+    "total_tokens": 120,
+    "stats": {
+     "searches": 1,
+     "reads": 0,
+     "fulltext_reads": 0,
+     "providers_used": [
+      "arxiv",
+      "huggingface"
+     ],
+     "provider_status": {
+      "arxiv": {
+       "ok": true,
+       "count": 3
+      },
+      "huggingface": {
+       "ok": true,
+       "count": 1
+      }
+     },
+     "insights": 0,
+     "proposals": 0,
+     "saved": [],
+     "steps": 1,
+     "tool_calls": 1,
+     "usage": {
+      "prompt_tokens": 100,
+      "completion_tokens": 20
+     },
+     "items": 5,
+     "analyzed": 0,
+     "analysis_failed": 0
+    }
+   },
+   {
+    "id": "01MB8J3G90000000000000006H",
+    "type": "research",
+    "scope": "",
+    "question": "多 Agent 协作与记忆机制",
+    "status": "completed",
+    "depth": "quick",
+    "time_range": "week",
+    "preset_id": null,
+    "question_id": null,
+    "topic_id": null,
+    "trigger": null,
+    "scheduled_for": null,
+    "late_minutes": null,
+    "error": "",
+    "created_at": "2027-01-01T12:03:00Z",
+    "started_at": "2027-01-01T12:03:00Z",
+    "finished_at": "2027-01-01T12:03:00Z",
+    "mode": "live",
+    "items": 4,
+    "analyzed": 0,
+    "sources": 4,
+    "cited": 1,
+    "steps": 1,
+    "has_report": true,
+    "report_chars": 284,
+    "prompt_tokens": 100,
+    "completion_tokens": 20,
+    "total_tokens": 120,
+    "stats": {
+     "searches": 1,
+     "reads": 0,
+     "fulltext_reads": 0,
+     "providers_used": [
+      "arxiv",
+      "huggingface"
+     ],
+     "provider_status": {
+      "arxiv": {
+       "ok": true,
+       "count": 3
+      },
+      "huggingface": {
+       "ok": true,
+       "count": 1
+      }
+     },
+     "insights": 0,
+     "proposals": 0,
+     "saved": [],
+     "steps": 1,
+     "tool_calls": 1,
+     "usage": {
+      "prompt_tokens": 100,
+      "completion_tokens": 20
+     },
+     "items": 4,
+     "analyzed": 0,
+     "analysis_failed": 0
+    }
+   },
+   {
+    "id": "01MB8J3G90000000000000006K",
+    "type": "research",
+    "scope": "",
+    "question": "Agent 记忆的遗忘机制",
+    "status": "completed",
+    "depth": "deep",
+    "time_range": "week",
+    "preset_id": null,
+    "question_id": null,
+    "topic_id": null,
+    "trigger": null,
+    "scheduled_for": null,
+    "late_minutes": null,
+    "error": "",
+    "created_at": "2027-01-01T12:03:00Z",
+    "started_at": "2027-01-01T12:03:00Z",
+    "finished_at": "2027-01-01T12:03:00Z",
+    "mode": "live",
+    "items": 4,
+    "analyzed": 0,
+    "sources": 4,
+    "cited": 1,
+    "steps": 1,
+    "has_report": true,
+    "report_chars": 284,
+    "prompt_tokens": 100,
+    "completion_tokens": 20,
+    "total_tokens": 120,
+    "stats": {
+     "searches": 1,
+     "reads": 0,
+     "fulltext_reads": 0,
+     "providers_used": [
+      "arxiv",
+      "huggingface"
+     ],
+     "provider_status": {
+      "arxiv": {
+       "ok": true,
+       "count": 3
+      },
+      "huggingface": {
+       "ok": true,
+       "count": 1
+      }
+     },
+     "insights": 0,
+     "proposals": 0,
+     "saved": [],
+     "steps": 1,
+     "tool_calls": 1,
+     "usage": {
+      "prompt_tokens": 100,
+      "completion_tokens": 20
+     },
+     "items": 4,
+     "analyzed": 0,
+     "analysis_failed": 0
+    }
+   }
+  ],
+  "reading_list": [
+   {
+    "id": "01MB8HY0G0000000000000005W",
+    "title": "A Benchmark for Long-Horizon Agents",
+    "url": "https://arxiv.org/abs/2401.00002",
+    "source_name": "arXiv",
+    "publisher": null,
+    "publisher_name": "",
+    "source_type": "paper",
+    "kind": "paper",
+    "author": "E. Author",
+    "lang": "en",
+    "published_at": "2026-12-31T14:00:00Z",
+    "event_at": null,
+    "fetched_at": "2027-01-01T12:00:00Z",
+    "created_at": "2027-01-01T12:00:00Z",
+    "mention_count": 1,
+    "is_demo": true,
+    "status": "inbox",
+    "starred": true,
+    "rating": 1,
+    "user_note": "成对比较的例子。",
+    "opened_at": null,
+    "analysis_status": "done",
+    "analyzer": "demo",
+    "analyzed_at": "2027-01-01T12:00:00Z",
+    "content_status": "snippet",
+    "tech_level": null,
+    "pop_level": null,
+    "relevance_level": null,
+    "attention_score": 0.6915,
+    "focus": "eval",
+    "first_hand": true,
+    "snippet": "We introduce a benchmark measuring whether agents can finish long tasks.",
+    "topics": [
+     {
+      "id": "01MB8HY0G00000000000000004",
+      "name": "AI 产品与应用",
+      "name_en": "AI Products & Applications"
+     },
+     {
+      "id": "01MB8HY0G0000000000000000K",
+      "name": "个人与自主 Agent",
+      "name_en": "Personal & Autonomous Agents"
+     }
+    ],
+    "signals": {},
+    "analysis": {
+     "title_zh": "",
+     "summary": "We introduce a benchmark measuring whether agents can finish long tasks.",
+     "ai_analysis": "演示模式：未配置模型 API Key，未生成 AI 分析。",
+     "key_points": [],
+     "flags": [
+      "snippet_only"
+     ],
+     "confidence": "low",
+     "source_nature": "research",
+     "analyzer": "demo",
+     "model": "",
+     "created_at": "2027-01-01T12:00:00Z"
+    }
+   }
+  ],
+  "topics": [
+   {
+    "id": "01MB8HY0G00000000000000002",
+    "name": "基础模型",
+    "name_en": "Foundation Models",
+    "parent_id": "01MB8HY0G00000000000000001",
+    "description": "",
+    "aliases": [
+     "LLM",
+     "大模型",
+     "语言模型",
+     "模型发布"
+    ],
+    "origin": "seed",
+    "status": "active",
+    "sort_order": 0,
+    "total": 1,
+    "recent": 1
+   },
+   {
+    "id": "01MB8HY0G00000000000000004",
+    "name": "AI 产品与应用",
+    "name_en": "AI Products & Applications",
+    "parent_id": "01MB8HY0G00000000000000001",
+    "description": "",
+    "aliases": [
+     "AI product",
+     "AI 产品",
+     "AI 应用"
+    ],
+    "origin": "seed",
+    "status": "active",
+    "sort_order": 2,
+    "total": 2,
+    "recent": 2
+   },
+   {
+    "id": "01MB8HY0G0000000000000000E",
+    "name": "记忆与上下文工程",
+    "name_en": "Memory & Context Engineering",
+    "parent_id": "01MB8HY0G0000000000000000B",
+    "description": "",
+    "aliases": [
+     "agent memory",
+     "context engineering",
+     "long-term memory",
+     "记忆"
+    ],
+    "origin": "seed",
+    "status": "active",
+    "sort_order": 2,
+    "total": 5,
+    "recent": 5
+   },
+   {
+    "id": "01MB8HY0G0000000000000000K",
+    "name": "个人与自主 Agent",
+    "name_en": "Personal & Autonomous Agents",
+    "parent_id": "01MB8HY0G0000000000000000B",
+    "description": "",
+    "aliases": [
+     "personal agent",
+     "autonomous agent",
+     "long-horizon"
+    ],
+    "origin": "seed",
+    "status": "active",
+    "sort_order": 7,
+    "total": 1,
+    "recent": 1
+   },
+   {
+    "id": "01MB8J1NP00000000000000066",
+    "name": "长期记忆",
+    "name_en": "Long-term Memory",
+    "parent_id": "01MB8J1NP00000000000000065",
+    "description": "跨会话的记忆。",
+    "aliases": [],
+    "origin": "user",
+    "status": "active",
+    "sort_order": 0,
+    "total": 1,
+    "recent": 1
+   }
+  ],
+  "last_scan": {
+   "id": "01MB8J75F0000000000000008C",
+   "type": "radar",
+   "scope": "agent",
+   "question": "Agent Memory 新方法",
+   "status": "completed",
+   "depth": "standard",
+   "time_range": "week",
+   "preset_id": null,
+   "question_id": null,
+   "topic_id": null,
+   "trigger": null,
+   "scheduled_for": null,
+   "late_minutes": null,
+   "error": "",
+   "created_at": "2027-01-01T12:05:00Z",
+   "started_at": "2027-01-01T12:05:00Z",
+   "finished_at": "2027-01-01T12:05:00Z",
+   "mode": "live",
+   "items": 4,
+   "analyzed": 0,
+   "sources": 4,
+   "cited": null,
+   "steps": 1,
+   "has_report": false,
+   "report_chars": 0,
+   "prompt_tokens": 100,
+   "completion_tokens": 20,
+   "total_tokens": 120,
+   "stats": {
+    "searches": 2,
+    "reads": 0,
+    "fulltext_reads": 0,
+    "providers_used": [
+     "arxiv",
+     "feeds",
+     "huggingface"
+    ],
+    "provider_status": {
+     "feeds": {
+      "ok": true,
+      "count": 1
+     },
+     "arxiv": {
+      "ok": true,
+      "count": 3
+     },
+     "huggingface": {
+      "ok": true,
+      "count": 1
+     }
+    },
+    "insights": 0,
+    "proposals": 0,
+    "saved": [],
+    "steps": 1,
+    "tool_calls": 1,
+    "usage": {
+     "prompt_tokens": 100,
+     "completion_tokens": 20
+    },
+    "items": 4,
+    "analyzed": 0,
+    "analysis_failed": 0,
+    "tidy": {
+     "filed": {
+      "cards": 0,
+      "moved": 0,
+      "unsorted": 0,
+      "grown": [],
+      "kept": 0,
+      "failed": 0,
+      "cases": 0
+     },
+     "signal": {
+      "cards": 0,
+      "cases": 0,
+      "back": 0
+     },
+     "proposals": {
+      "splits": 1,
+      "cleanup": 0,
+      "removals": 0
+     },
+     "leads": 8
+    }
+   },
+   "digest": "新的记忆做法成了一条线 [1]。\n\n### 记忆\n\n- **agent-memory 把记忆放在 agent 之外 [1]。** 它比把记忆塞进提示词变了做法；做 agent 的人会受影响；单一来源。",
+   "highlights": 0,
+   "proposals": 1,
+   "previous": null,
+   "delta": {
+    "new": 1,
+    "again": 0
+   },
+   "brief": null,
+   "headline": null
+  },
+  "since": null
+ }
+}

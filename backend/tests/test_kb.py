@@ -36,7 +36,7 @@ from app.services.preferences import save_preferences
 from app.services.radar import create_scan
 from app.services.scheduler import Scheduler
 from app.utils import utcnow
-from tests.fixtures import ScriptedLLM
+from tests.fixtures import ScriptedLLM, analysis_data
 from tests.test_analysis import _analysis_step
 
 NOTHING = '{"concepts": [], "practice": null}'
@@ -86,7 +86,11 @@ def _article(
     item.analysis = ItemAnalysis(
         item_id=item.id,
         analyzer="llm",
-        data={"summary": "一轮评测的记录。", "key_points": ["成对比较更稳"], "evidence": {"facts": ["一致率 0.81"]}},
+        data=analysis_data(
+            summary="一轮评测的记录。",
+            key_points=["成对比较更稳"],
+            evidence={"facts": ["一致率 0.81"], "opinions": [], "community": []},
+        ),
     )
     item.analysis_status, item.focus, item.first_hand, item.judged_at = "done", focus, first_hand, utcnow()
     item.extra = {**(item.extra or {}), "intake": {"by": "model", "reason": ""}}

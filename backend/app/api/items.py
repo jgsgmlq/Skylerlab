@@ -23,6 +23,18 @@ from app.models import (
     TutorMessage,
     item_topics,
 )
+from app.schemas.collect import (
+    ItemDetail,
+    ItemRelatedResponse,
+    ItemsResponse,
+    ItemText,
+    ItemTextMissing,
+    TopicsResponse,
+)
+from app.schemas.me import (
+    ExplainerResponse,
+    TutorMessages,
+)
 from app.serializers import item_card, item_detail, topic_dict
 from app.services import tutor as tutor_service
 from app.services.analysis import KINDS, analyze_items
@@ -70,7 +82,7 @@ def _rescore(session: Session, item: Item) -> None:
 
 
 # -- listing and reading ---------------------------------------------------------------
-@items.get("")
+@items.get("", response_model=ItemsResponse)
 def list_items(
     session: Session = Depends(get_session),
     q: str = "",
@@ -157,7 +169,7 @@ def _tree_marks(session: Session, item_ids: list[str]) -> dict[str, dict[str, in
     return marks
 
 
-@items.get("/{item_id}")
+@items.get("/{item_id}", response_model=ItemDetail)
 def get_item(item_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     return _detail(session, _load_item(session, item_id))
 
@@ -185,7 +197,7 @@ def _chunk(text: str, offset: int, max_chars: int) -> str:
     return text[offset:end]
 
 
-@items.get("/{item_id}/content")
+@items.get("/{item_id}/content", response_model=ItemText | ItemTextMissing)
 def get_content(
     item_id: str, session: Session = Depends(get_session), offset: int = 0, max_chars: int = 6000
 ) -> dict[str, Any]:
@@ -208,7 +220,7 @@ def get_content(
     }
 
 
-@items.get("/{item_id}/related")
+@items.get("/{item_id}/related", response_model=ItemRelatedResponse)
 def get_related(item_id: str, session: Session = Depends(get_session), limit: int = 8) -> dict[str, Any]:
     item = _load_item(session, item_id)
     rows = related_items(session, item, max(1, min(limit, 20)))
@@ -438,7 +450,7 @@ def _nested(topics: list[Topic], counts: dict[str, dict[str, int]]) -> list[dict
     return roots
 
 
-@topics.get("")
+@topics.get("", response_model=TopicsResponse)
 def list_topics(session: Session = Depends(get_session), days: int = 7) -> dict[str, Any]:
     topics_ = list(session.execute(select(Topic)).scalars())
     counts = topic_counts(session, days)
@@ -570,7 +582,7 @@ def _message_dict(message: TutorMessage) -> dict[str, Any]:
     }
 
 
-@tutor.get("/{item_id}/explainer")
+@tutor.get("/{item_id}/explainer", response_model=ExplainerResponse)
 def get_explainer(item_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     _load_item(session, item_id)
     explainer = (
@@ -593,7 +605,7 @@ def create_explainer(
     return {"explainer": _explainer_dict(explainer)}
 
 
-@tutor.get("/{item_id}/tutor/messages")
+@tutor.get("/{item_id}/tutor/messages", response_model=TutorMessages)
 def tutor_messages(item_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     tutor_session = tutor_service.get_or_create_session(session, item_id)
     return {

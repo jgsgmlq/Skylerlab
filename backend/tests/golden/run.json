@@ -1,0 +1,194 @@
+{
+ "path": "/runs/01MB8J3G90000000000000006H",
+ "status": 200,
+ "json": {
+  "id": "01MB8J3G90000000000000006H",
+  "type": "research",
+  "scope": "",
+  "question": "多 Agent 协作与记忆机制",
+  "status": "completed",
+  "depth": "quick",
+  "time_range": "week",
+  "preset_id": null,
+  "question_id": null,
+  "topic_id": null,
+  "trigger": null,
+  "scheduled_for": null,
+  "late_minutes": null,
+  "error": "",
+  "created_at": "2027-01-01T12:03:00Z",
+  "started_at": "2027-01-01T12:03:00Z",
+  "finished_at": "2027-01-01T12:03:00Z",
+  "mode": "live",
+  "items": 4,
+  "analyzed": 0,
+  "sources": 4,
+  "cited": 1,
+  "steps": 1,
+  "has_report": true,
+  "report_chars": 284,
+  "prompt_tokens": 100,
+  "completion_tokens": 20,
+  "total_tokens": 120,
+  "stats": {
+   "searches": 1,
+   "reads": 0,
+   "fulltext_reads": 0,
+   "providers_used": [
+    "arxiv",
+    "huggingface"
+   ],
+   "provider_status": {
+    "arxiv": {
+     "ok": true,
+     "count": 3
+    },
+    "huggingface": {
+     "ok": true,
+     "count": 1
+    }
+   },
+   "insights": 0,
+   "proposals": 0,
+   "saved": [],
+   "steps": 1,
+   "tool_calls": 1,
+   "usage": {
+    "prompt_tokens": 100,
+    "completion_tokens": 20
+   },
+   "items": 4,
+   "analyzed": 0,
+   "analysis_failed": 0
+  },
+  "result": {
+   "sources": [
+    {
+     "n": 1,
+     "item_id": "01MB8HY0G0001000000000000A",
+     "title": "acme/agent-memory",
+     "url": "https://github.com/acme/agent-memory",
+     "source_name": "GitHub",
+     "source_type": "repo",
+     "published_at": "2026-12-30T08:00:00Z",
+     "snippet": "Memory for agents",
+     "read_depth": "kb"
+    },
+    {
+     "n": 2,
+     "item_id": "01MB8HY0G0000000000000005T",
+     "title": "Agent Memory with Episodic Recall",
+     "url": "https://arxiv.org/abs/2401.00001",
+     "source_name": "arXiv",
+     "source_type": "paper",
+     "published_at": "2026-12-29T10:00:00Z",
+     "snippet": "We present an episodic memory architecture for LLM agents that stores, compresses and retrieves experience.",
+     "read_depth": "kb"
+    },
+    {
+     "n": 3,
+     "item_id": "01MB8HY0G0000000000000005W",
+     "title": "A Benchmark for Long-Horizon Agents",
+     "url": "https://arxiv.org/abs/2401.00002",
+     "source_name": "arXiv",
+     "source_type": "paper",
+     "published_at": "2026-12-31T14:00:00Z",
+     "snippet": "We introduce a benchmark measuring whether agents can finish long tasks.",
+     "read_depth": "snippet"
+    },
+    {
+     "n": 4,
+     "item_id": "01MB8HY0G0000000000000005Y",
+     "title": "Old Paper on Memory",
+     "url": "https://arxiv.org/abs/2301.00003",
+     "source_name": "arXiv",
+     "source_type": "paper",
+     "published_at": "2025-11-27T10:00:00Z",
+     "snippet": "Outdated work.",
+     "read_depth": "snippet"
+    }
+   ],
+   "insights": [],
+   "proposals": [],
+   "validation": {
+    "cited": 1,
+    "fulltext": 0,
+    "snippet_only": 0,
+    "unknown_citations": [],
+    "unregistered_urls": []
+   },
+   "mode": "live"
+  },
+  "report_md": "# 多 Agent 协作与记忆机制\n\n## 结论\n\n记忆放在 agent 之外的一层更稳 [1]。\n\n## 做法\n\n### 分层\n\n短期记忆放上下文，长期记忆放库 [1]。\n\n### 压缩\n\n写入时先压缩，读的时候按需取 [1]。\n\n## 证据\n\n只有一篇来源 [1]，单一来源。\n\n## 参考来源\n\n1. acme/agent-memory — GitHub · 知识库条目 · https://github.com/acme/agent-memory\n\n### 可信度说明\n\n- 本次共引用 1 条资料：0 条已阅读全文，0 条仅基于搜索摘要，1 条来自知识库。\n",
+  "report_path": "<data>/reports/01MB8J3G90000000000000006H.md",
+  "events": [
+   {
+    "seq": 1,
+    "kind": "status",
+    "message": "开始研究：多 Agent 协作与记忆机制",
+    "data": {
+     "mode": "live",
+     "depth": "quick"
+    },
+    "created_at": "2027-01-01T12:03:00Z"
+   },
+   {
+    "seq": 2,
+    "kind": "kb",
+    "message": "知识库中已有 2 条相关资料",
+    "data": {
+     "items": [
+      "01MB8HY0G0001000000000000A",
+      "01MB8HY0G0000000000000005T"
+     ]
+    },
+    "created_at": "2027-01-01T12:03:00Z"
+   },
+   {
+    "seq": 3,
+    "kind": "search",
+    "message": "论文检索「agent memory」",
+    "data": {
+     "kind": "papers",
+     "query": "agent memory",
+     "time_range": null,
+     "providers": {
+      "arxiv": {
+       "ok": true,
+       "count": 3
+      },
+      "huggingface": {
+       "ok": true,
+       "count": 1
+      }
+     },
+     "found": 3,
+     "new": 0,
+     "known": 3
+    },
+    "created_at": "2027-01-01T12:03:00Z"
+   },
+   {
+    "seq": 4,
+    "kind": "status",
+    "message": "判断 4 条属于搭建、测评还是背景",
+    "data": {},
+    "created_at": "2027-01-01T12:03:00Z"
+   },
+   {
+    "seq": 5,
+    "kind": "status",
+    "message": "检查 19 个分类的子类有没有重叠、名字合不合适",
+    "data": {},
+    "created_at": "2027-01-01T12:03:00Z"
+   },
+   {
+    "seq": 6,
+    "kind": "done",
+    "message": "报告完成：引用 1 条资料，正文 284 字",
+    "data": {},
+    "created_at": "2027-01-01T12:03:00Z"
+   }
+  ]
+ }
+}

@@ -15,6 +15,12 @@ from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
 from app.models import Deck, Run, Slide
+from app.schemas.studio import (
+    DeckDetail,
+    DeckPlan,
+    DecksResponse,
+    SlideResponse,
+)
 from app.serializers import deck_brief, deck_dict, run_brief, slide_dict
 from app.services.slides import pipeline as slides_service
 from app.services.slides import plan as slides_plan
@@ -86,7 +92,7 @@ async def upload_deck(
     return deck_dict(deck)
 
 
-@decks.get("/plan/{report_id}")
+@decks.get("/plan/{report_id}", response_model=DeckPlan)
 def deck_plan(report_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     """「做成演示」: the page plan cut from the report, and the templates the decks keep so far."""
     run = session.get(Run, report_id)
@@ -155,13 +161,13 @@ async def deck_from_report(
     return {"deck": deck_dict(deck), "runs": [run_brief(new) for new in runs]}
 
 
-@decks.get("")
+@decks.get("", response_model=DecksResponse)
 def list_decks(session: Session = Depends(get_session)) -> dict[str, Any]:
     rows = session.execute(select(Deck).order_by(Deck.updated_at.desc())).scalars()
     return {"decks": [deck_brief(row) for row in rows]}
 
 
-@decks.get("/{deck_id}")
+@decks.get("/{deck_id}", response_model=DeckDetail)
 def get_deck(deck_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     return deck_dict(_load_deck(session, deck_id))
 
@@ -198,7 +204,18 @@ def add_slide(
     return {"run": run_brief(run), "slide": slide_dict(slide)}
 
 
-@decks.get("/{deck_id}/download")
+@decks.get(
+    "/{deck_id}/download",
+    responses={
+        200: {
+            "content": {
+                'application/vnd.openxmlformats-officedocument.presentationml.presentation': {
+                    "schema": {"type": "string", "format": "binary"}
+                }
+            }
+        }
+    },
+)
 def download_deck(
     deck_id: str, services: Any = Depends(get_services), session: Session = Depends(get_session)
 ) -> FileResponse:
@@ -213,7 +230,10 @@ def download_deck(
     )
 
 
-@decks.get("/{deck_id}/assets/{name}")
+@decks.get(
+    "/{deck_id}/assets/{name}",
+    responses={200: {"content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}}},
+)
 def deck_asset(deck_id: str, name: str, services: Any = Depends(get_services)) -> FileResponse:
     """A figure captured from a source page for a page of the deck."""
     if not _ASSET.match(name):
@@ -225,7 +245,7 @@ def deck_asset(deck_id: str, name: str, services: Any = Depends(get_services)) -
 
 
 # -- pages --------------------------------------------------------------------------
-@slides.get("/{slide_id}")
+@slides.get("/{slide_id}", response_model=SlideResponse)
 def get_slide(slide_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     """One page with what it is drawn with, for the sheet it is read in."""
     slide = _load_slide(session, slide_id)

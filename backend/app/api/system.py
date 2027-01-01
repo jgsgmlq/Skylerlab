@@ -13,6 +13,10 @@ from sqlalchemy.orm import Session
 from app import __version__
 from app.api import get_services, get_session
 from app.models import Item, Run, RunEvent
+from app.schemas.base import (
+    ModelsResponse,
+    SystemStatus,
+)
 from app.seed import load_demo_papers
 from app.serializers import active_run, activity_dict
 from app.services.analysis import analyze_items
@@ -25,7 +29,7 @@ router = APIRouter(prefix="/system", tags=["system"])
 routers = [router]
 
 
-@router.get("/status")
+@router.get("/status", response_model=SystemStatus)
 def status(services=Depends(get_services), session: Session = Depends(get_session)) -> dict[str, Any]:
     prefs = get_preferences(session)
 
@@ -68,7 +72,7 @@ def check(services=Depends(get_services), _session: Session = Depends(get_sessio
         return {"llm": model_task.result(), "search": search_task.result()}
 
 
-@router.get("/models")
+@router.get("/models", response_model=ModelsResponse)
 def models(services=Depends(get_services)) -> dict[str, Any]:
     return {"models": [] if services.is_demo else services.llm.list_models()}
 

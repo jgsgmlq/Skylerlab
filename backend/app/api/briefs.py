@@ -10,13 +10,16 @@ from sqlalchemy.orm import Session
 
 from app.api import get_session
 from app.models import Run
+from app.schemas.me import (
+    BriefsResponse,
+)
 from app.serializers import run_detail
 
 router = APIRouter(prefix="/briefs", tags=["briefs"])
 routers = [router]
 
 
-@router.get("")
+@router.get("", response_model=BriefsResponse)
 def list_briefs(
     session: Session = Depends(get_session), scope: str | None = None, limit: int = 30, full: int = 100
 ) -> dict[str, Any]:

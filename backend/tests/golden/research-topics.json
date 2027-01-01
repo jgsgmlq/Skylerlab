@@ -1,0 +1,56 @@
+{
+ "path": "/research-topics",
+ "status": 200,
+ "json": {
+  "topics": [
+   {
+    "id": "01MB8J5AW0000000000000006N",
+    "question": "怎么评 Agent 的记忆？",
+    "why": "要先定评测维度",
+    "status": "tracking",
+    "origin": "new",
+    "created_at": "2027-01-01T12:04:00Z",
+    "updated_at": "2027-01-01T12:04:00Z",
+    "last_run_at": "2027-01-01T12:04:00Z",
+    "synthesized_at": "2027-01-01T12:04:00Z",
+    "version": {
+     "id": "01MB8J5AW00010000000000025",
+     "number": 2,
+     "trigger": "manual",
+     "created_at": "2027-01-01T12:04:00Z"
+    },
+    "claims": [
+     {
+      "id": "01MB8J5AW00010000000000026",
+      "text": "记忆放在 agent 之外的一层更稳。",
+      "nature": "fact",
+      "evidence_state": "single"
+     }
+    ],
+    "changes": 1,
+    "cards": 1,
+    "runs": 4
+   },
+   {
+    "id": "01MB8J1NP0000000000000006E",
+    "question": "Agent 记忆的遗忘机制",
+    "why": "评测缺失",
+    "status": "tracking",
+    "origin": "lead",
+    "created_at": "2027-01-01T12:02:00Z",
+    "updated_at": "2027-01-01T12:02:00Z",
+    "last_run_at": null,
+    "synthesized_at": null,
+    "version": null,
+    "claims": [],
+    "changes": 0,
+    "cards": 0,
+    "runs": 0
+   }
+  ],
+  "counts": {
+   "tracking": 2,
+   "archived": 1
+  }
+ }
+}

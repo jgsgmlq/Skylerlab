@@ -1,0 +1,218 @@
+{
+ "path": "/kb/authors?days=30",
+ "status": 200,
+ "json": {
+  "authors": [
+   {
+    "key": "openai",
+    "name": "OpenAI",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "anthropic",
+    "name": "Anthropic",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "google",
+    "name": "Google",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "meta",
+    "name": "Meta",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "microsoft",
+    "name": "Microsoft",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "nvidia",
+    "name": "NVIDIA",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "apple",
+    "name": "Apple",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "huggingface",
+    "name": "Hugging Face",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "aws",
+    "name": "AWS",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "github",
+    "name": "GitHub",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "cursor",
+    "name": "Cursor",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "vercel",
+    "name": "Vercel",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "sierra",
+    "name": "Sierra",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "langchain",
+    "name": "LangChain",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "cognition",
+    "name": "Cognition",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "mistral",
+    "name": "Mistral AI",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "cohere",
+    "name": "Cohere",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "crewai",
+    "name": "CrewAI",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "llamaindex",
+    "name": "LlamaIndex",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "tencent",
+    "name": "腾讯",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "meituan",
+    "name": "美团",
+    "articles": 1,
+    "recent": 1
+   },
+   {
+    "key": "kuaishou",
+    "name": "快手",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "zhipu",
+    "name": "智谱",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "deepseek",
+    "name": "DeepSeek",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "moonshot",
+    "name": "月之暗面",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "minimax",
+    "name": "MiniMax",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "stepfun",
+    "name": "阶跃星辰",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "jd",
+    "name": "京东",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "netease",
+    "name": "网易",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "huawei",
+    "name": "华为",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "ant",
+    "name": "蚂蚁集团",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "didi",
+    "name": "滴滴",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "alibaba",
+    "name": "阿里巴巴",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "bytedance",
+    "name": "字节跳动",
+    "articles": 0,
+    "recent": 0
+   },
+   {
+    "key": "baidu",
+    "name": "百度",
+    "articles": 0,
+    "recent": 0
+   }
+  ]
+ }
+}

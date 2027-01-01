@@ -1,0 +1,225 @@
+{
+ "path": "/items/01MB8HY0G0001000000000000A",
+ "status": 200,
+ "json": {
+  "id": "01MB8HY0G0001000000000000A",
+  "title": "acme/agent-memory",
+  "url": "https://github.com/acme/agent-memory",
+  "source_name": "GitHub",
+  "publisher": null,
+  "publisher_name": "",
+  "source_type": "repo",
+  "kind": "paper",
+  "author": "acme",
+  "lang": "en",
+  "published_at": "2026-12-30T08:00:00Z",
+  "event_at": "2027-01-01T09:00:00Z",
+  "fetched_at": "2027-01-01T12:00:00Z",
+  "created_at": "2027-01-01T12:00:00Z",
+  "mention_count": 1,
+  "is_demo": false,
+  "status": "inbox",
+  "starred": false,
+  "rating": null,
+  "user_note": "",
+  "opened_at": null,
+  "analysis_status": "done",
+  "analyzer": "llm:scripted-model",
+  "analyzed_at": "2027-01-01T12:05:00Z",
+  "content_status": "fulltext",
+  "tech_level": 5,
+  "pop_level": 2,
+  "relevance_level": 5,
+  "attention_score": 0.8681,
+  "focus": "build",
+  "first_hand": true,
+  "snippet": "Memory for agents",
+  "topics": [
+   {
+    "id": "01MB8HY0G0000000000000000E",
+    "name": "记忆与上下文工程",
+    "name_en": "Memory & Context Engineering"
+   },
+   {
+    "id": "01MB8J1NP00000000000000065",
+    "name": "记忆工程",
+    "name_en": "Memory Engineering"
+   }
+  ],
+  "signals": {
+   "stars": 1200,
+   "forks": 30,
+   "open_issues": 4
+  },
+  "analysis": {
+   "title_zh": "智能体记忆",
+   "summary": "提出一种情景记忆架构。",
+   "ai_analysis": "值得深入阅读。",
+   "key_points": [
+    "情景记忆",
+    "压缩后检索"
+   ],
+   "flags": [
+    "snippet_only"
+   ],
+   "confidence": "high",
+   "source_nature": "research",
+   "evidence": {
+    "facts": [
+     "论文提出了记忆架构"
+    ],
+    "opinions": [],
+    "community": []
+   },
+   "popularity": {
+    "level": 2,
+    "evidence": "暂无讨论"
+   },
+   "technical": {
+    "level": 5,
+    "rationale": "新方法"
+   },
+   "relevance": {
+    "level": 5,
+    "reason": "核心方向"
+   },
+   "follow_ups": [
+    "如何评测？"
+   ],
+   "kind": "paper",
+   "analyzer": "llm",
+   "model": "scripted-model",
+   "created_at": "2027-01-01T12:00:00Z"
+  },
+  "extra": {
+   "language": "Python",
+   "topics": [
+    "agents",
+    "memory"
+   ],
+   "license": "MIT",
+   "pushed_at": "2027-01-01T09:00:00Z",
+   "intake": {
+    "by": "model",
+    "reason": ""
+   }
+  },
+  "content": {
+   "status": "ok",
+   "method": "github_readme",
+   "format": "markdown",
+   "char_count": 3307,
+   "error": "",
+   "fetched_at": "2027-01-01T12:06:00Z"
+  },
+  "mentions": [
+   {
+    "url": "https://github.com/acme/agent-memory",
+    "provider": "github",
+    "source_name": "GitHub",
+    "found_at": "2027-01-01T12:06:00Z",
+    "query": "AI"
+   },
+   {
+    "url": "https://github.com/acme/agent-memory",
+    "provider": "github",
+    "source_name": "GitHub",
+    "found_at": "2027-01-01T12:00:00Z",
+    "query": "AI"
+   }
+  ],
+  "relations": [
+   {
+    "target_id": "01MB8HY0G00010000000000002",
+    "kind": "user",
+    "reason": "同一个话题"
+   }
+  ],
+  "explainer_id": null,
+  "knowledge": {
+   "cards": [
+    {
+     "id": "01MB8J75F00000000000000086",
+     "parent_id": "01MB8HY0G0000000000000001Z",
+     "kind": "card",
+     "card_kind": "architecture",
+     "card_kind_label": "架构卡",
+     "name": "Memory layer",
+     "name_en": "",
+     "focus": "build",
+     "key": "",
+     "definition": "",
+     "origin": "ai",
+     "starred": false,
+     "fresh": true,
+     "new": false,
+     "lead": "",
+     "source": "repo",
+     "placed_by": "ai",
+     "opened_at": null,
+     "created_at": "2027-01-01T12:05:00Z",
+     "is_root": false,
+     "path": [
+      "搭建",
+      "架构",
+      "单智能体"
+     ],
+     "point_count": 1,
+     "points": [
+      {
+       "id": "01MB8J75F00000000000000088",
+       "facet": "principle",
+       "facet_label": "原理",
+       "text": "把记忆放在 agent 之外的一层。",
+       "state": "single",
+       "state_label": "单一来源",
+       "starred": false,
+       "stale": false
+      }
+     ]
+    },
+    {
+     "id": "01MB8J75F00000000000000087",
+     "parent_id": "01MB8HY0G0000000000000002F",
+     "kind": "card",
+     "card_kind": "tool",
+     "card_kind_label": "工具卡",
+     "name": "agent-memory",
+     "name_en": "",
+     "focus": "build",
+     "key": "",
+     "definition": "",
+     "origin": "ai",
+     "starred": false,
+     "fresh": true,
+     "new": false,
+     "lead": "",
+     "source": "repo",
+     "placed_by": "ai",
+     "opened_at": null,
+     "created_at": "2027-01-01T12:05:00Z",
+     "is_root": false,
+     "path": [
+      "搭建",
+      "上下文与记忆",
+      "技能与经验"
+     ],
+     "point_count": 1,
+     "points": [
+      {
+       "id": "01MB8J75F00000000000000089",
+       "facet": "principle",
+       "facet_label": "原理",
+       "text": "给 agent 一个跨会话的记忆。",
+       "state": "single",
+       "state_label": "单一来源",
+       "starred": false,
+       "stale": false
+      }
+     ]
+    }
+   ],
+   "case": null
+  }
+ }
+}

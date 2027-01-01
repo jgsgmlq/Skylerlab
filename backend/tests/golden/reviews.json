@@ -1,0 +1,26 @@
+{
+ "path": "/reviews",
+ "status": 200,
+ "json": {
+  "reviews": [
+   {
+    "id": "01MB8JATN0000000000000009P",
+    "days": 7,
+    "md": "## 这段时间发生了什么\n\n扫了 4 次，完成 4 次，写成文章 0 篇。\n\n## 你做了什么\n\n星标 1 条，这段时间打开过 3 条，笔记 1 条；沉淀的句子 0 句；足迹 2 条（保存了 1 条）。星标和读过最多的是：[1](#/lib/item/01MB8HY0G0000000000000005W)A Benchmark for Long-Horizon Agents、[2](#/lib/item/01MB8J75F00000000000000074)美团用成对比较评测客服 agent、[3](#/lib/item/01MB8J75F00000000000000073)Agent memory that works, again、[4](#/lib/item/01MB8J75F00000000000000072)Agent memory that works – Example Blog。\n\n报告 4 份，研究现状 3 版，一页演示 4 页，导入成稿 1 篇，演示 2 个，对话 3 场。\n\n## 树上长出了什么，哪里还空\n\n16 张卡、19 条知识点、2 个案例；这段时间新长 16 张卡、19 条知识点；没有知识点的卡 0 张，依据已过时的知识点 1 条，已归档 0 张。新长的卡：[11](#/lib/card/01MB8J75F00000000000000075)Memory bank、[12](#/lib/card/01MB8J75F00000000000000078)Pairwise grading、[13](#/lib/card/01MB8J75F00000000000000079)Grading with reasons、[14](#/lib/card/01MB8J75F0000000000000007A)成对比较。\n\n## 接下来值得做的三件事\n## 引用\n\n- [1](#/lib/item/01MB8HY0G0000000000000005W) A Benchmark for Long-Horizon Agents · 资料 · 12 月 31 日\n- [2](#/lib/item/01MB8J75F00000000000000074) 美团用成对比较评测客服 agent · 资料 · 12 月 30 日\n- [3](#/lib/item/01MB8J75F00000000000000073) Agent memory that works, again · 资料 · 1 月 1 日\n- [4](#/lib/item/01MB8J75F00000000000000072) Agent memory that works – Example Blog · 资料 · 12 月 31 日\n- [11](#/lib/card/01MB8J75F00000000000000075) Memory bank · 卡 · 1 月 1 日\n- [12](#/lib/card/01MB8J75F00000000000000078) Pairwise grading · 卡 · 1 月 1 日\n- [13](#/lib/card/01MB8J75F00000000000000079) Grading with reasons · 卡 · 1 月 1 日\n- [14](#/lib/card/01MB8J75F0000000000000007A) 成对比较 · 卡 · 1 月 1 日",
+    "preview": "扫了 4 次，完成 4 次，写成文章 0 篇。",
+    "cited": 8,
+    "dropped": 0,
+    "entries": 41,
+    "chars": 1466,
+    "mode": "demo",
+    "since": "2026-12-25T12:07:00Z",
+    "until": "2027-01-01T12:07:00Z",
+    "created_at": "2027-01-01T12:07:00Z",
+    "started_at": "2027-01-01T12:07:00Z",
+    "finished_at": "2027-01-01T12:07:00Z",
+    "total_tokens": 0,
+    "secs": 0
+   }
+  ]
+ }
+}

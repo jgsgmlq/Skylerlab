@@ -1,0 +1,78 @@
+{
+ "path": "/runs/01MB8J3G90000000000000006H/events",
+ "status": 200,
+ "json": {
+  "id": "01MB8J3G90000000000000006H",
+  "status": "completed",
+  "error": "",
+  "events": [
+   {
+    "seq": 1,
+    "kind": "status",
+    "message": "开始研究：多 Agent 协作与记忆机制",
+    "data": {
+     "mode": "live",
+     "depth": "quick"
+    },
+    "created_at": "2027-01-01T12:03:00Z"
+   },
+   {
+    "seq": 2,
+    "kind": "kb",
+    "message": "知识库中已有 2 条相关资料",
+    "data": {
+     "items": [
+      "01MB8HY0G0001000000000000A",
+      "01MB8HY0G0000000000000005T"
+     ]
+    },
+    "created_at": "2027-01-01T12:03:00Z"
+   },
+   {
+    "seq": 3,
+    "kind": "search",
+    "message": "论文检索「agent memory」",
+    "data": {
+     "kind": "papers",
+     "query": "agent memory",
+     "time_range": null,
+     "providers": {
+      "arxiv": {
+       "ok": true,
+       "count": 3
+      },
+      "huggingface": {
+       "ok": true,
+       "count": 1
+      }
+     },
+     "found": 3,
+     "new": 0,
+     "known": 3
+    },
+    "created_at": "2027-01-01T12:03:00Z"
+   },
+   {
+    "seq": 4,
+    "kind": "status",
+    "message": "判断 4 条属于搭建、测评还是背景",
+    "data": {},
+    "created_at": "2027-01-01T12:03:00Z"
+   },
+   {
+    "seq": 5,
+    "kind": "status",
+    "message": "检查 19 个分类的子类有没有重叠、名字合不合适",
+    "data": {},
+    "created_at": "2027-01-01T12:03:00Z"
+   },
+   {
+    "seq": 6,
+    "kind": "done",
+    "message": "报告完成：引用 1 条资料，正文 284 字",
+    "data": {},
+    "created_at": "2027-01-01T12:03:00Z"
+   }
+  ]
+ }
+}

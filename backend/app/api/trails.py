@@ -11,6 +11,9 @@ from sqlalchemy.orm import Session
 
 from app.api import get_session
 from app.models import Trail, TrailStop
+from app.schemas.me import (
+    TrailsResponse,
+)
 from app.services import trails
 from app.utils import truncate, utcnow
 
@@ -47,7 +50,7 @@ def _full(session: Session, trail: Trail) -> dict[str, Any]:
     return trails.trail_dict(trail, trails.stops_of(session, trail.id))
 
 
-@router.get("")
+@router.get("", response_model=TrailsResponse)
 def list_trails(session: Session = Depends(get_session), limit: int = 50) -> dict[str, Any]:
     # kept walks first, then the most recent
     rows = session.execute(select(Trail).order_by(Trail.saved.desc(), Trail.updated_at.desc()).limit(limit)).scalars()

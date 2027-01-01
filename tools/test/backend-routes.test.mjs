@@ -24,13 +24,25 @@ def built(): ...
 
 @router.get("/x", dependencies=[Depends(_guard)])
 def with_deps(): ...
+
+@decks.get(
+    "/{deck_id}/download",
+    responses={200: {"content": {"application/x(a;b)": {"schema": {"type": "string"}}}}},
+)
+def download(): ...
 `;
 
 test('a router module yields its routes with the prefix, the method and the line', () => {
   const routes = parseRoutes(SAMPLE, 'kb.py');
   assert.deepEqual(
     routes.map((r) => `${r.method} ${r.path}:${r.line}`),
-    ['GET /api/kb/tree:6', 'POST /api/slides/decks/{deck_id}/slides:9', 'GET /api:12', 'GET /api/kb/x:18']
+    [
+      'GET /api/kb/tree:6',
+      'POST /api/slides/decks/{deck_id}/slides:9',
+      'GET /api:12',
+      'GET /api/kb/x:18',
+      'GET /api/slides/decks/{deck_id}/download:21', // wrapped over several lines
+    ]
   );
 });
 

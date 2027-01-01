@@ -1,0 +1,224 @@
+{
+ "path": "/agent-questions",
+ "status": 200,
+ "json": {
+  "active": [
+   {
+    "id": "01MB8HY0G00000000000000010",
+    "question": "Agent Memory 有哪些新方法？",
+    "rationale": "记忆决定 Agent 能否长期运行；分层记忆、经验复用、记忆压缩等路线会直接影响架构选型。",
+    "topic_id": "01MB8HY0G0000000000000000E",
+    "topic_name": "记忆与上下文工程",
+    "origin": "seed",
+    "status": "active",
+    "last_run_id": null,
+    "last_checked_at": null,
+    "created_at": "2027-01-01T12:00:00Z",
+    "last_run": null
+   },
+   {
+    "id": "01MB8HY0G00000000000000011",
+    "question": "自进化 Agent 的技术路径有哪些？",
+    "rationale": "从固定工作流走向自我改进是 Agent 领域最重要的方向之一，路线之间的取舍尚无定论。",
+    "topic_id": "01MB8HY0G0000000000000000M",
+    "topic_name": "自进化 Agent",
+    "origin": "seed",
+    "status": "active",
+    "last_run_id": null,
+    "last_checked_at": null,
+    "created_at": "2027-01-01T12:00:00Z",
+    "last_run": null
+   },
+   {
+    "id": "01MB8HY0G00000000000000012",
+    "question": "Coding Agent 如何实现长期任务执行？",
+    "rationale": "长程任务中的规划、状态保持与错误恢复，是 Coding Agent 从演示走向生产的关键。",
+    "topic_id": "01MB8HY0G0000000000000000H",
+    "topic_name": "Coding Agents",
+    "origin": "seed",
+    "status": "active",
+    "last_run_id": null,
+    "last_checked_at": null,
+    "created_at": "2027-01-01T12:00:00Z",
+    "last_run": null
+   },
+   {
+    "id": "01MB8HY0G00000000000000013",
+    "question": "多 Agent 协作有什么实际收益？",
+    "rationale": "多 Agent 的收益在真实任务上是否成立仍有争议，值得持续对照单 Agent 基线跟踪。",
+    "topic_id": "01MB8HY0G0000000000000000C",
+    "topic_name": "Agent 架构",
+    "origin": "seed",
+    "status": "active",
+    "last_run_id": null,
+    "last_checked_at": null,
+    "created_at": "2027-01-01T12:00:00Z",
+    "last_run": null
+   },
+   {
+    "id": "01MB8HY0G00000000000000014",
+    "question": "Agent 如何进行有效评测？",
+    "rationale": "评测方法决定了哪些进步是真实的；基准的饱和与污染是需要持续关注的问题。",
+    "topic_id": "01MB8HY0G0000000000000000N",
+    "topic_name": "Agent 评测与可观测性",
+    "origin": "seed",
+    "status": "active",
+    "last_run_id": null,
+    "last_checked_at": null,
+    "created_at": "2027-01-01T12:00:00Z",
+    "last_run": null
+   },
+   {
+    "id": "01MB8HY0G00000000000000015",
+    "question": "Hermes 这类自主 Agent 与企业级受控 Agent 的架构有什么区别？",
+    "rationale": "自主性与可控性的取舍是两类 Agent 架构差异的根源，对选型有直接参考价值。",
+    "topic_id": "01MB8HY0G0000000000000000K",
+    "topic_name": "个人与自主 Agent",
+    "origin": "seed",
+    "status": "active",
+    "last_run_id": null,
+    "last_checked_at": null,
+    "created_at": "2027-01-01T12:00:00Z",
+    "last_run": null
+   },
+   {
+    "id": "01MB8HY0G00000000000000016",
+    "question": "Context Engineering 正在发生什么变化？",
+    "rationale": "上下文管理已从提示技巧演变为系统设计问题，变化很快。",
+    "topic_id": "01MB8HY0G0000000000000000E",
+    "topic_name": "记忆与上下文工程",
+    "origin": "seed",
+    "status": "active",
+    "last_run_id": null,
+    "last_checked_at": null,
+    "created_at": "2027-01-01T12:00:00Z",
+    "last_run": null
+   },
+   {
+    "id": "01MB8J1NP0000000000000006A",
+    "question": "Agent 记忆的遗忘机制",
+    "rationale": "还没有人评测。",
+    "topic_id": null,
+    "topic_name": null,
+    "origin": "user",
+    "status": "active",
+    "last_run_id": "01MB8J5AW0000000000000006W",
+    "last_checked_at": "2027-01-01T12:04:00Z",
+    "created_at": "2027-01-01T12:02:00Z",
+    "last_run": {
+     "id": "01MB8J5AW0000000000000006W",
+     "type": "radar",
+     "scope": "agent",
+     "question": "Agent 记忆的遗忘机制",
+     "status": "completed",
+     "depth": "quick",
+     "time_range": "week",
+     "preset_id": null,
+     "question_id": "01MB8J1NP0000000000000006A",
+     "topic_id": null,
+     "trigger": null,
+     "scheduled_for": null,
+     "late_minutes": null,
+     "error": "",
+     "created_at": "2027-01-01T12:04:00Z",
+     "started_at": "2027-01-01T12:04:00Z",
+     "finished_at": "2027-01-01T12:04:00Z",
+     "mode": "live",
+     "items": 4,
+     "analyzed": 0,
+     "sources": 4,
+     "cited": null,
+     "steps": 1,
+     "has_report": false,
+     "report_chars": 0,
+     "prompt_tokens": 100,
+     "completion_tokens": 20,
+     "total_tokens": 120,
+     "stats": {
+      "searches": 2,
+      "reads": 0,
+      "fulltext_reads": 0,
+      "providers_used": [
+       "arxiv",
+       "feeds",
+       "huggingface"
+      ],
+      "provider_status": {
+       "feeds": {
+        "ok": true,
+        "count": 1
+       },
+       "arxiv": {
+        "ok": true,
+        "count": 3
+       },
+       "huggingface": {
+        "ok": true,
+        "count": 1
+       }
+      },
+      "insights": 0,
+      "proposals": 0,
+      "saved": [],
+      "steps": 1,
+      "tool_calls": 1,
+      "usage": {
+       "prompt_tokens": 100,
+       "completion_tokens": 20
+      },
+      "items": 4,
+      "analyzed": 0,
+      "analysis_failed": 0,
+      "tidy": {
+       "filed": {
+        "cards": 0,
+        "moved": 0,
+        "unsorted": 0,
+        "grown": [],
+        "kept": 0,
+        "failed": 0,
+        "cases": 0
+       },
+       "signal": {
+        "cards": 0,
+        "cases": 0,
+        "back": 0
+       },
+       "proposals": {
+        "splits": 0,
+        "cleanup": 0,
+        "removals": 0
+       },
+       "leads": 0
+      }
+     },
+     "digest": "新的记忆做法成了一条线 [1]。\n\n### 记忆\n\n- **agent-memory 把记忆放在 agent 之外 [1]。** 它比把记忆塞进提示词变了做法；做 agent 的人会受影响；单一来源。",
+     "highlights": 0,
+     "proposals": 1,
+     "previous": null,
+     "delta": {
+      "new": 1,
+      "again": 0
+     },
+     "brief": null,
+     "headline": null
+    }
+   }
+  ],
+  "proposed": [
+   {
+    "id": "01MB8J5AW0001000000000001Y",
+    "question": "记忆的淘汰策略",
+    "rationale": "还没有人比较。",
+    "topic_id": "01MB8HY0G0000000000000000E",
+    "topic_name": "记忆与上下文工程",
+    "origin": "ai",
+    "status": "proposed",
+    "last_run_id": null,
+    "last_checked_at": null,
+    "created_at": "2027-01-01T12:04:00Z",
+    "last_run": null
+   }
+  ]
+ }
+}

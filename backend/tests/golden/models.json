@@ -1,0 +1,10 @@
+{
+ "path": "/system/models",
+ "status": 200,
+ "json": {
+  "models": [
+   "scripted-model",
+   "scripted-model-mini"
+  ]
+ }
+}
