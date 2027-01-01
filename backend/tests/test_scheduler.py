@@ -17,8 +17,12 @@ from app.serializers import active_run, run_brief
 
 
 def local(hour: int, minute: int = 0, days: int = 0) -> datetime:
-    """A local, aware time today (or ``days`` later), as the scheduler's clock returns them."""
-    day = datetime.now().astimezone() + timedelta(days=days)
+    """A local, aware time today (or ``days`` later), as the scheduler's clock returns them.
+
+    Four days before the real one. A run is stamped with the real clock, and the scheduler looks back three days
+    from the day it is on for the runs it tried; anchored to the real date, the runs the test made fell outside
+    that window whenever the real time was before the slot, and a second scan was started on one day."""
+    day = datetime.now().astimezone() - timedelta(days=4) + timedelta(days=days)
     return day.replace(hour=hour, minute=minute, second=0, microsecond=0)
 
 
