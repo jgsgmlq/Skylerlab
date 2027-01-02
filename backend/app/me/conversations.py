@@ -20,8 +20,8 @@ from app.base.llm import LLMError
 from app.base.utils import iso, squash_ws, truncate, utcnow
 from app.collect.library import quick_search
 from app.knowledge import nodes, tree
+from app.me.prompts import LIBRARY_CHAT_SYSTEM
 from app.models import Conversation, ConversationMessage, Item, KbDoc, KbNode, KbPoint, Run
-from app.prompts import LIBRARY_CHAT_SYSTEM
 from app.research import topics
 from app.research.synthesis import NATURE_LABEL, READER_LABEL, STATE_LABEL
 from app.studio import docs

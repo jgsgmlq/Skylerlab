@@ -49,45 +49,37 @@ def install_error_handlers(app: FastAPI) -> None:
 
 def build_api_router() -> Any:
     """Every router under ``/api``, mounted in the order the routes had before the domains got packages of their
-    own, so `/api/openapi.json` lists them as it always did. A domain that has moved brings its routers itself
-    (``app.collect.router``, ``app.knowledge.router``, ``app.research.router``, ``app.studio.router``); the others
-    stay in ``app/api/`` until their batch."""
+    own, so `/api/openapi.json` lists them as it always did. Each domain brings its routers itself
+    (``app.collect.router`` and so on); ``system`` and ``data`` are the base's HTTP layer and stay here."""
     from fastapi import APIRouter
 
-    from app.api import (
-        conversations,
-        dashboard,
-        data,
-        preferences,
-        system,
-        trails,
-        tutor,
-    )
+    from app.api import data, system
     from app.collect import router as collect
     from app.knowledge import router as knowledge
+    from app.me import router as me
     from app.research import router as research
     from app.studio import router as studio
 
     api = APIRouter(prefix="/api")
     for router in (
         *system.routers,
-        *dashboard.routers,
+        me.home,
         collect.radar,
         collect.runs,
         collect.questions,
         *research.routers,
         *studio.routers,
         collect.items,
-        *tutor.routers,
+        me.tutor,
         collect.topics,
         *knowledge.routers,
         studio.docs,
-        *preferences.routers,
+        me.preferences,
         collect.feeds,
         collect.briefs,
         *data.routers,
-        *conversations.routers,
-        *trails.routers,
+        me.conversations,
+        me.trails,
     ):
         api.include_router(router)
     return api

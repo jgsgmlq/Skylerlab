@@ -16,9 +16,9 @@
 ```text
 浏览器 (React)                        FastAPI 进程                          外部服务
 ┌──────────────┐   /api/*    ┌─────────────────────────────────┐
-│ 八个页面      │ ──────────▶ │ api/       HTTP 接口            │──▶ 模型接口（OpenAI 兼容）
-│ 抽屉、设置    │ ◀────────── │ services/  五个域：入库、分析  │──▶ 信息源（arXiv、GitHub…）
-└──────────────┘   JSON      │            扫描、研究、知识库    │──▶ 网页（读全文）
+│ 八个页面      │ ──────────▶ │ api/       装配、系统状态、用量  │──▶ 模型接口（OpenAI 兼容）
+│ 抽屉、设置    │ ◀────────── │ collect/ knowledge/ research/    │──▶ 信息源（arXiv、GitHub…）
+└──────────────┘   JSON      │ studio/ me/        五个域        │──▶ 网页（读全文）
                              │ pipeline/  种子、演示模式、日程  │──▶ 无头 Chrome（截图）
                              │ base/      底座：库、模型调用、  │
                              │            信息源、取网页、任务   │
@@ -31,19 +31,19 @@
 
 ## 代码怎么分层
 
-后端的代码分五层。规则在 [ADR 0014](adr/0014-the-backend-is-split-by-domain.md)，批次和落地记录在《[目标结构](目标结构.md)》。
+后端的代码分五层。规则在 [ADR 0014](adr/0014-the-backend-is-split-by-domain.md)。走到这一步的批次和每一步的落地记录在《[目标结构](目标结构.md)》，这里只写现在的样子。
 
 | 包 | 放什么 |
 |---|---|
 | `app/base/` | 底座：数据库、配置、时钟和编号、迁移、模型调用（`llm/`）、信息源（`search/`）、取网页、任务、事件、记账、备份、桌面通知、偏好设置的存储、登记表，以及 agent 的循环和引用编号 |
 | `app/models/` | 全部表定义，按域分六个文件。`from app.models import X` 的写法不变。 |
-| `app/pipeline/` | 跨域的编排：种子、演示模式、日程、agent 的工具，和一次运行里跨域的那几步。一次扫描和一个研究任务的全程在 `scan.py`、`research.py`，把收进来的东西变成知识的那条链在 `analysis.py`，写简报在 `brief.py`。 |
+| `app/pipeline/` | 跨域的编排：种子、演示模式、日程，和一次运行里跨域的那几步。一次扫描和一个研究任务的全程在 `scan.py`、`research.py`，把收进来的东西变成知识的那条链在 `analysis.py`，写简报在 `brief.py`。 |
 | `app/collect/` | 收集域：信息源、条目、入库判断、分析、排序，和每日扫描的前半段。`router.py` 是它的路由，`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
 | `app/knowledge/` | 知识域，按职责分文件。`nodes.py` 是树的词汇和位置，其余的都可以用它；`extract.py` 抽取，`filing.py` 归类和导语，`cases.py` 哪些案例算实践案例，`stale.py` 过时和信号，`tidy.py` 整理，`tree.py` 读模型，`reader.py` 读者的编辑。`signal.py` 是信号门，`taxonomy.py` 是树上面两层的设计，`docs.py` 是成稿读进树。`router.py` 是它的路由，`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
 | `app/research/` | 课题域，按职责分文件。`report.py` 和 `leads.py` 是研究任务自己的事（起任务、成稿报告；线索），`topics.py` 是课题和读者在它上面的笔记，`synthesis.py` 写研究现状的一版，`migrate_topics.py` 只作历史，`tools.py` 是 agent 的工具（扫描、讲解和对话也用，经登记表拿）。`router.py` 是它的路由，`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
 | `app/studio/` | 成果域。`slides/` 在上传的模板上做一套演示，一页一个任务；`reviews.py` 把一段时间的记录写成回顾，是一个任务；`imports.py` 起导入成稿的任务，读进树的那一半在 `knowledge/docs.py`；`docs.py` 是成稿在页面上的列和读。`router.py` 是它的路由，成稿的四个地址仍在 `/kb/docs` 下；`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
-| `app/services/` 等 | 「我的」一个域自己的代码，还在 `services/` 下，B8b 搬进 `app/me/`。 |
-| `app/api/`、`app/schemas/`、`app/serializers.py`、`app/prompts.py` | HTTP 层和提示词：路由、请求和响应的模型、文本。 |
+| `app/me/` | 「我的」域。`conversations.py` 是资料库、卡片、课题、报告、成稿上的对话，`tutor.py` 是一篇资料的讲解和讲解下面的对话，`trails.py` 是足迹，`dashboard.py` 是首页的「今天」。看过、星标、笔记是条目上的三列，跟着条目在收集域。`router.py` 是它的路由，偏好设置的三个接口也在那里（存储在底座）；`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
+| `app/api/`、`app/schemas/`、`app/serializers.py`、`app/prompts.py` | HTTP 层里不属于任何一个域的部分：装配（`api/__init__.py` 的 `get_session`、`build_api_router`），底座的两个路由文件（`api/system.py` 状态和任务，`api/data.py` 用量和备份），底座的响应模型（`schemas/base.py`）。`serializers.py` 是早先的组装函数，按 ADR 0016 逐步由各域的 `schemas.py` 取代。`app/prompts.py` 只放着写提示词的规则，提示词本身在各域的 `prompts.py`。 |
 
 依赖只能往低处走。一个域可以用比它低的域、表和底座，不用编排层。编排层可以用域。底座可以用表。表不用别的。HTTP 层和入口（`main.py`、`container.py`、`registration.py`、几个命令）可以用任何一层。
 
@@ -62,7 +62,9 @@
 
 两样被几个域共用的小东西住在低处，谁都能用：`HALF_YEAR`（知识树保留的半年）在 `collect/judge.py`；`thinking_option`（让 GLM 先想再说、或者不想的开关）在 `base/llm/`。
 
-`backend/tests/test_architecture.py` 解析 `app/` 下全部 import，按方向判对错。B5b 之后没有一条逆向的 import，开工时那张 31 条的例外清单已经清空、删掉；再出现一条就是失败。一个模块没有归到任何一层时测试报错。同一个测试还守提交点：路由里不 `commit`，`app/api/` 和各域的 `router.py` 下的每一处都要在清单里。
+`backend/tests/test_architecture.py` 解析 `app/` 下全部 import，按方向判对错。没有一条逆向的 import，也没有例外清单；再出现一条就是失败。一个模块没有归到任何一层时测试报错。同一个测试还守提交点：路由里不 `commit`，`app/api/` 和各域的 `router.py` 下的每一处都要在清单里。
+
+路由是 HTTP 层，哪一层都可以调。有四处路由调了别的域的服务，因为响应里要那个数：条目页的「分析」和「待分析」（`collect/router.py`，分析完接着调 `knowledge.extract`），偏好保存后的 `settled`（`me/router.py`，调 `signal.rejudge` 和 `stale.settle_signal`），系统状态里的待分析数（`api/system.py`，用 `signal.allowed()`）。
 
 ## 一次扫描的流程
 
@@ -402,7 +404,7 @@ Reddit、X 和知乎没有可用的公开接口。它们只能通过网页搜索
 
 ### 启动时做什么
 
-`Database.ensure_schema()`（`app/db.py`）只认两种情况：
+`Database.ensure_schema()`（`app/base/db.py`）只认两种情况：
 
 - 空库：`create_all` 建出全部的表，再写下版本记号。测试和第一次安装走这条路。
 - 库的版本记号等于最新一版：什么都不做。
@@ -439,7 +441,7 @@ Reddit、X 和知乎没有可用的公开接口。它们只能通过网页搜索
 
 ### 迁移自己查自己
 
-`app/migrations.py` 把一次迁移放进一个事务。它用的连接单独配过：SQLite 的默认驱动不把建表、删表放进事务，那样迁移做到一半失败就留下一半。事务提交之前它查三样，任何一样不过就整体回滚，库回到原样：
+`app/base/migrations.py` 把一次迁移放进一个事务。它用的连接单独配过：SQLite 的默认驱动不把建表、删表放进事务，那样迁移做到一半失败就留下一半。事务提交之前它查三样，任何一样不过就整体回滚，库回到原样：
 
 - 结构：库和模型一处处对得上（`differences()` 返回空）。
 - 行：没有一张表的行数变少，没有表消失。有意删行的迁移传 `allow_row_loss=True`。
@@ -468,7 +470,7 @@ cd backend
 
 ## 配置和密钥
 
-`app/config.py` 里的 `Settings` 按这个顺序取值：默认值，`.env` 文件，环境变量。留空的变量按没有填写处理。
+`app/base/config.py` 里的 `Settings` 按这个顺序取值：默认值，`.env` 文件，环境变量。留空的变量按没有填写处理。
 
 模型供应商的名字和接口地址写在 `PRESETS` 里，业务代码不出现供应商名字。模型调用只有 `app/base/llm/openai_compat.py` 一处。它处理限流重试、JSON 模式回退，并把常见的 HTTP 错误翻译成可读的提示。
 
@@ -497,22 +499,22 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 
 ## 接口的返回形状
 
-页面读的每一个接口都写明自己返回什么。路由上的 `response_model` 指向 `backend/app/schemas/` 里的一个模型，FastAPI 用它检查每一次返回。多了一个字段、少了一个字段、类型变了，`pytest` 当场失败（在测试里是一个 500）。同一份模型进 `/api/openapi.json`，前端将从它生成类型（ADR 0016）。
+页面读的每一个接口都写明自己返回什么。路由上的 `response_model` 指向该域 `schemas.py` 里的一个模型（底座的在 `app/schemas/base.py`），FastAPI 用它检查每一次返回。多了一个字段、少了一个字段、类型变了，`pytest` 当场失败（在测试里是一个 500）。同一份模型进 `/api/openapi.json`，前端将从它生成类型（ADR 0016）。
 
-2027-01-01 起页面读的 48 个接口都有模型：46 个返回 JSON，2 个返回文件（在路由上用 `responses=` 写明类型）。70 个写接口还没有，跟着各域归位的批次补。
+2027-01-01 起页面读的 48 个接口都有模型：46 个返回 JSON，2 个返回文件（在路由上用 `responses=` 写明类型）。写操作 79 个，其中 66 个还没有响应模型，回答按 FastAPI 的默认对象形状检查。数法：`/api/openapi.json` 里写操作的 2xx 回应，schema 是默认对象（`additionalProperties: true`）的那些。
 
 ### 模型住在哪
 
-`backend/app/schemas/` 按域分文件，每个文件对应几份路由。各域搬家时（B5 到 B8），模型文件跟着它的路由走。
+每个域的响应模型在它自己包里的 `schemas.py`，跟着它的路由。底座的在 `app/schemas/base.py`，`_base.py` 是所有模型共用的基类。
 
 | 文件 | 写着什么 | 对应的路由 |
 |---|---|---|
-| `base.py` | 系统状态、可用模型、用量、备份、任务（`Run`、`RadarRun`、`SlideRun` 和各自的详情）、事件、一条被引用的资料 | `api/system.py`、`api/data.py`、`collect/router.py` |
-| `app/collect/schemas.py` | 条目（列表行、详情、正文、相关条目）、扫描预设、预设问题、线索、订阅源、领域 | `collect/router.py`、`research/router.py`、`api/preferences.py` |
+| `app/schemas/base.py` | 系统状态、可用模型、用量、备份、任务（`Run`、`RadarRun`、`SlideRun` 和各自的详情）、事件、一条被引用的资料 | `api/system.py`、`api/data.py`、`collect/router.py` |
+| `app/collect/schemas.py` | 条目（列表行、详情、正文、相关条目）、扫描预设、预设问题、线索、订阅源、领域 | `collect/router.py`、`research/router.py` |
 | `app/knowledge/schemas.py` | 知识树的节点、卡片详情、知识点、实践案例、作者、待整理的建议 | `knowledge/router.py` |
 | `app/research/schemas.py` | 课题（名单、详情）、研究现状的一版、版本差异、用量估计、可关联的卡片 | `research/router.py` |
 | `app/studio/schemas.py` | 成稿、演示和它的页、演示计划、回顾 | `studio/router.py` |
-| `me.py` | 首页的「今天」、足迹、对话、讲解、偏好设置、简报列表 | `api/dashboard.py`、`api/trails.py`、`api/conversations.py`、`api/tutor.py`、`api/preferences.py`、`collect/router.py` |
+| `app/me/schemas.py` | 首页的「今天」、足迹、对话、讲解、偏好设置、简报列表 | `me/router.py`；简报列表在 `collect/router.py` |
 
 ### 写模型的规则
 
@@ -526,7 +528,7 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 
 ### 加一个读接口
 
-1. 在 `backend/app/schemas/` 对应域的文件里写模型。字段顺序照服务组装的顺序（`app/serializers.py` 或服务里的组装函数）。
+1. 在该域的 `schemas.py` 里写模型（底座的在 `app/schemas/base.py`）。字段顺序照服务组装的顺序（`app/serializers.py` 或服务里的组装函数）。
 2. 给路由加 `response_model=`。
 3. 在 `backend/tests/contract.py` 的 `READS` 里加一行：名字、路径（`{x}` 是占位符）、查询串。新接口要读的对象，种子库里没有的，补进 `journey()`。
 4. 录 golden：`cd backend && UPDATE_GOLDEN=1 .venv/bin/python -m pytest tests/test_contract.py`，然后不带这个变量再跑一遍，第二遍必须通过。
@@ -534,7 +536,7 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 
 ### 测试怎么保证一样
 
-- 种子在 `backend/tests/contract.py`。它只通过接口造数据，像一个用户用了一整天：演示模式下的一天，再接上一个脚本模型的一天（判断、分析、抽取、整理，其余的调用失败，于是有失败的任务），最后取消一个运行。两处钉死，两次种子才一模一样：时钟（`app.base.utils.utcnow` 冻在 2027-01-01 12:00，每一步走一分钟；`backups.py` 和 `api/data.py` 读本地时间给文件起名，也冻住）和编号（`app.base.utils.new_id` 换成按线程分道的计数器，因为运行的线程、用量记账的线程和请求线程同时在要编号）。
+- 种子在 `backend/tests/contract.py`。它只通过接口造数据，像一个用户用了一整天：演示模式下的一天，再接上一个脚本模型的一天（判断、分析、抽取、整理，其余的调用失败，于是有失败的任务），最后取消一个运行。两处钉死，两次种子才一模一样：时钟（`app.base.utils.utcnow` 冻在 2027-01-01 12:00，每一步走一分钟；`app/base/backups.py` 和 `app/api/data.py` 读本地时间给文件起名，也冻住）和编号（`app.base.utils.new_id` 换成按线程分道的计数器，因为运行的线程、用量记账的线程和请求线程同时在要编号）。
 - golden 在 `backend/tests/golden/`，48 个文件，每个接口一个，在测试目录里。`tests/test_contract.py` 把每个接口的返回和 golden 比：解析后相等，键顺序也相同。它跑两遍种子，第二遍必须和第一遍的 golden 相同。同一文件里的 `REQUIRED` 表写明每个接口至少要有什么（名单至少几项、树至少几张卡），空列表过不了。
 - `tests/test_contract_shape.py` 管其余三样：48 个接口在 `/api/openapi.json` 里都有返回的 schema；id 不存在是 404 加一句 `detail`；服务拒绝的参数是 400、框架读不了的参数是 422（`detail` 是对象列表）；两个文件接口返回文件。
 - 验收用真实数据。隔离实例跑在正式库的一份副本上，`node tools/contract-check.mjs record <地址> <文件.json>` 录下 48 个接口的正文，改前改后各录一次，`diff` 逐字节比。`time <地址>` 量知识树、条目名单和首页的耗时。
@@ -546,11 +548,11 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 ## 扩展位置
 
 - **新的信息源。** 实现 `SearchProvider`，在 `SearchService.from_settings` 注册。见“信息源”的“接口”一节。
-- **新的模型供应商。** 在 `PRESETS` 里加一项。接口需要兼容 OpenAI 的聊天格式并支持工具调用。
+- **新的模型供应商。** 在 `app/base/config.py` 的 `PRESETS` 里加一项。接口需要兼容 OpenAI 的聊天格式并支持工具调用。
 - **新的工具。** 在 `app/research/tools.py` 的 `tools_for` 里加一个处理器和一份参数说明。
-- **向量检索。** 目前知识库的搜索基于关键词和标题相似度。要加入向量检索，在 `knowledge.py` 的 `quick_search` 和 `related_items` 里增加一路召回，再把结果合并。幻灯片在 `slides/pipeline.py` 的 `_knowledge` 里另有一路逐词召回，也要接上。条目正文已经保存在 `item_contents` 里。
-- **新的页面版式。** 在 `slides/spec.py` 的 `KINDS` 里加一种，在 `slides/render.py` 的 `PageWriter` 里加画法，在前端的 `components/SlideView.tsx` 里加预览。
-- **另一种数据库。** 数据访问集中在 `app/db.py` 的 `Database` 和 SQLAlchemy 模型里。换数据库时需要处理 JSON 类型的列和 SQLite 的并发设置。
+- **向量检索。** 目前知识库的搜索基于关键词和标题相似度。要加入向量检索，在 `app/collect/library.py` 的 `quick_search` 和 `related_items` 里增加一路召回，再把结果合并。幻灯片在 `app/studio/slides/pipeline.py` 的 `_knowledge` 里另有一路逐词召回，也要接上。条目正文已经保存在 `item_contents` 里。
+- **新的页面版式。** 在 `app/studio/slides/spec.py` 的 `KINDS` 里加一种，在 `app/studio/slides/render.py` 的 `PageWriter` 里加画法，在前端的 `components/SlideView.tsx` 里加预览。
+- **另一种数据库。** 数据访问集中在 `app/base/db.py` 的 `Database` 和 SQLAlchemy 模型里。换数据库时需要处理 JSON 类型的列和 SQLite 的并发设置。
 - **独立的进程或容器。** 后端是一个标准的 ASGI 应用，可以用 uvicorn 或 gunicorn 启动，也可以放进容器。`start.sh` 只是其中一种启动方式。
 
 ## 已知限制

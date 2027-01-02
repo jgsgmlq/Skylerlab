@@ -17,9 +17,9 @@ from app.api import build_api_router, install_error_handlers
 from app.base.config import Settings, load_settings
 from app.base.jobs import close_interrupted_runs
 from app.container import Services
+from app.me.trails import prune as prune_trails
 from app.pipeline.scheduler import Scheduler
 from app.pipeline.seed import seed
-from app.services.trails import prune as prune_trails
 
 logger = logging.getLogger(__name__)
 

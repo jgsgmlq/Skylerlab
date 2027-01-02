@@ -93,6 +93,9 @@ from app.collect.schemas import (
 )
 from app.knowledge import signal
 from app.knowledge.tree import item_knowledge
+from app.me.schemas import (
+    BriefsResponse,
+)
 from app.models import (
     AgentQuestion,
     Explainer,
@@ -118,9 +121,6 @@ from app.schemas.base import (
     AnyRunDetail,
     RunEventsResponse,
     RunsResponse,
-)
-from app.schemas.me import (
-    BriefsResponse,
 )
 from app.serializers import (
     feed_dict,

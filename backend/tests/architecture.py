@@ -29,18 +29,7 @@ TOP = {
 }
 
 # The HTTP layer, the response shapes and the texts: nobody's, not judged.
-NOBODY = TOP | {"app.serializers", "app.prompts", "app.services"}  # services/ itself has no code
-
-# Files that are still in the old places (services/ or the top level), by the domain they belong to. They shrink
-# as batches B5 to B8 move them into their packages: a domain that has moved is a package of its own name,
-# ``app.collect`` and so on. The ``router.py`` of a domain is its HTTP layer: it composes an answer from whatever
-# the page asks for, so like ``app/api/`` it is on no side. A module on no side is an error here, not a silent pass.
-OLD_DOMAINS = {
-    "app.services.conversations": "me",
-    "app.services.tutor": "me",
-    "app.services.trails": "me",
-    "app.services.dashboard": "me",
-}
+NOBODY = TOP | {"app.serializers", "app.prompts"}
 
 
 ROUTER = re.compile(r"[a-z]+/router\.py")  # the HTTP layer of a domain package, e.g. collect/router.py
@@ -70,9 +59,6 @@ def layer(module: str) -> str:
         return "models"
     if module == "app.pipeline" or module.startswith("app.pipeline."):
         return "pipeline"
-    for name, domain in OLD_DOMAINS.items():
-        if module == name or module.startswith(name + "."):
-            return domain
     raise LookupError(f"{module} is on no side: name it in tests/architecture.py")
 
 

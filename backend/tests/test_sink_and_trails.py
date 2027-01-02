@@ -9,9 +9,9 @@ from sqlalchemy import select
 
 from app.base.utils import utcnow
 from app.knowledge import nodes, tree
+from app.me import trails
 from app.models import KbNode, KbPoint, Trail, TrailStop
 from app.pipeline.seed import seed
-from app.services import trails
 from tests.test_kb import _judging
 
 
