@@ -5,7 +5,12 @@
   const BASE = '/api';
   const WAIT = 5000;
   class ApiError extends Error {
-    constructor(status, message, path) { super(message); this.name = 'ApiError'; this.status = status; this.path = path; }
+    constructor(status, message, path) {
+      super(message);
+      this.name = 'ApiError';
+      this.status = status;
+      this.path = path;
+    }
   }
   const detailOf = (data, status) => {
     const d = data && typeof data === 'object' ? data.detail : '';
@@ -14,29 +19,51 @@
   };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // 同时在路上的请求最多几个：启动一次要问二十几个接口，服务端那边连库的名额有限（池子 5 加 10），一齐问会把它占满、后面的等半分钟
-  const LIMIT = 6; let live = 0; const queue = [];
+  const LIMIT = 6;
+  let live = 0;
+  const queue = [];
   const slot = () => (live < LIMIT ? (live++, Promise.resolve()) : new Promise((r) => queue.push(r)));
-  const release = () => { const n = queue.shift(); if (n) n(); else live--; };
+  const release = () => {
+    const n = queue.shift();
+    if (n) n();
+    else live--;
+  };
   async function request(method, path, body, attempt) {
     await slot();
     let res;
     try {
-      res = await fetch(BASE + path, { method, headers: body === undefined ? {} : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      res = await fetch(BASE + path, {
+        method,
+        headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
     } catch (e) {
       release();
-      if (attempt < 1) { await wait(WAIT); return request(method, path, body, attempt + 1); }
+      if (attempt < 1) {
+        await wait(WAIT);
+        return request(method, path, body, attempt + 1);
+      }
       throw new ApiError(0, `连不上接口（${e && e.message ? e.message : e}）`, path);
     }
     let data = null;
-    try { data = await res.json(); } catch (e) { data = null; }
+    try {
+      data = await res.json();
+    } catch (e) {
+      data = null;
+    }
     release();
     if (!res.ok) throw new ApiError(res.status, detailOf(data, res.status), path);
     return data;
   }
   const qs = (params) => {
     const u = new URLSearchParams();
-    Object.keys(params || {}).forEach((k) => { const v = params[k]; if (v === undefined || v === null || v === '') return; (Array.isArray(v) ? v : [v]).forEach((x) => u.append(k, x)); });
-    const s = u.toString(); return s ? '?' + s : '';
+    Object.keys(params || {}).forEach((k) => {
+      const v = params[k];
+      if (v === undefined || v === null || v === '') return;
+      (Array.isArray(v) ? v : [v]).forEach((x) => u.append(k, x));
+    });
+    const s = u.toString();
+    return s ? '?' + s : '';
   };
   const get = (path, params) => request('GET', path + qs(params), undefined, 0);
   const send = (method, path, body) => request(method, path, body, 0);

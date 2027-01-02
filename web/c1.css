@@ -1,60 +1,233 @@
 /* 第二批加的样式。c1：通用能力（对话、任务、偏好设置、搜索）；c2：探索、课题、主路径；c3：成果、资料库、首页 */
 
 /* 任务：进行中的那一条进度。真的运行没有总步数，不画百分比，画一条慢慢走的墨线 */
-.rprog.ind i { width: 36%; animation: c-run 1.6s var(--ease) infinite; }
-@keyframes c-run { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
-.cpanel .run.other .rq { font-size: 21px; margin: 8px 0 8px; }
-.cpanel .run.done .rtx { font-size: 15.5px; }
-.cpanel .cerr { margin-top: 12px; }
-.cpanel .cbody .todo { color: var(--ink-3); }
-.cpanel .cbody .tacts .todo { text-decoration-thickness: 1px; }
+.rprog.ind i {
+  width: 36%;
+  animation: c-run 1.6s var(--ease) infinite;
+}
+@keyframes c-run {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+.cpanel .run.other .rq {
+  font-size: 21px;
+  margin: 8px 0 8px;
+}
+.cpanel .run.done .rtx {
+  font-size: 15.5px;
+}
+.cpanel .cerr {
+  margin-top: 12px;
+}
+.cpanel .cbody .todo {
+  color: var(--ink-3);
+}
+.cpanel .cbody .tacts .todo {
+  text-decoration-thickness: 1px;
+}
 
 /* 对话：等模型的那一行、回答下面的来源、讲解的「写一份」 */
-.cm.ai.thinking .ct .boot { padding: 4px 0 2px; }
-.csources { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-3); margin-top: 4px; }
-.csources > span:first-child::before { content: "[ "; } .csources > span:first-child::after { content: " ]"; }
-.csources a { color: var(--ink-2); text-decoration: none; } .csources a:hover { color: var(--accent); }
-.cform input:disabled { opacity: .6; }
-.cform .btn:disabled { opacity: .45; cursor: default; }
-.cm.ai .ct a.cite { text-decoration: none; }
+.cm.ai.thinking .ct .boot {
+  padding: 4px 0 2px;
+}
+.csources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-top: 4px;
+}
+.csources > span:first-child::before {
+  content: '[ ';
+}
+.csources > span:first-child::after {
+  content: ' ]';
+}
+.csources a {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.csources a:hover {
+  color: var(--accent);
+}
+.cform input:disabled {
+  opacity: 0.6;
+}
+.cform .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cm.ai .ct a.cite {
+  text-decoration: none;
+}
 
 /* 偏好设置：页眉里的没存上、宽一点的加表单（地址加名字）、领域那行的改名和合并表单 */
-#settings .lib-meta .err { color: var(--ink); }
-#settings .addf.wide { max-width: 720px; }
-#settings .addf.wide input[name=url] { flex: 3 1 0; }
-#settings .addf input.lib-q.small, #settings .addf select.lib-q.small { font-size: 14.5px; }
-#settings .addf.select select { flex: 0 1 300px; max-width: 300px; font-family: var(--ui); font-size: 15px; color: var(--ink); background: transparent; border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; padding: 8px 2px; cursor: pointer; appearance: none; -webkit-appearance: none; }
-#settings .addf.rename { max-width: 420px; margin-top: 8px; }
-#settings .field .addf, #settings .feed .addf { grid-column: 1 / -1; }
-#settings .field .addf, #settings .feed .addf { margin-top: 10px; }
-#settings .rl.prov .rq { font-weight: 400; font-size: 14.5px; }
-#settings .rl.prov .rt { font-family: var(--mono); font-size: 12px; }
-#settings .prow .pv .opts button:disabled, #settings .sw:disabled, #settings .chips .chip:disabled { opacity: .5; cursor: default; }
-#settings .lib-acts .todo-line { margin: 0; }
+#settings .lib-meta .err {
+  color: var(--ink);
+}
+#settings .addf.wide {
+  max-width: 720px;
+}
+#settings .addf.wide input[name='url'] {
+  flex: 3 1 0;
+}
+#settings .addf input.lib-q.small,
+#settings .addf select.lib-q.small {
+  font-size: 14.5px;
+}
+#settings .addf.select select {
+  flex: 0 1 300px;
+  max-width: 300px;
+  font-family: var(--ui);
+  font-size: 15px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid var(--ink);
+  border-radius: 0;
+  padding: 8px 2px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+#settings .addf.rename {
+  max-width: 420px;
+  margin-top: 8px;
+}
+#settings .field .addf,
+#settings .feed .addf {
+  grid-column: 1 / -1;
+}
+#settings .field .addf,
+#settings .feed .addf {
+  margin-top: 10px;
+}
+#settings .rl.prov .rq {
+  font-weight: 400;
+  font-size: 14.5px;
+}
+#settings .rl.prov .rt {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+#settings .prow .pv .opts button:disabled,
+#settings .sw:disabled,
+#settings .chips .chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#settings .lib-acts .todo-line {
+  margin: 0;
+}
 
 /* 底片里的小标题（改成新地址、删除订阅源）：地址可能很长，用小一号的展示字 */
-.sheet h2.fx-h { font-family: var(--mono); font-size: 15px; line-height: 1.6; word-break: break-all; margin-bottom: 14px; }
-.sheet ol.rlog.fx-steps li { color: var(--paper); }
-.sheet ol.rlog.fx-steps li.done { opacity: .75; }
-.sheet ol.rlog.fx-steps li.error { color: var(--paper); font-weight: 500; }
-.sheet .boot.err.c-err { color: var(--paper); }
-.chat-text p.mono.m.chead-line { margin: 10px 0 6px; padding-top: 6px; border-top: 1px solid var(--line-2); color: var(--ink-2); }
-.chat-text p.mono.m.chead-line:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
-.chat-text code { font-family: var(--mono); font-size: .88em; padding: 0 4px; background: color-mix(in srgb, var(--ink) 7%, transparent); border-radius: 3px; }
+.sheet h2.fx-h {
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.6;
+  word-break: break-all;
+  margin-bottom: 14px;
+}
+.sheet ol.rlog.fx-steps li {
+  color: var(--paper);
+}
+.sheet ol.rlog.fx-steps li.done {
+  opacity: 0.75;
+}
+.sheet ol.rlog.fx-steps li.error {
+  color: var(--paper);
+  font-weight: 500;
+}
+.sheet .boot.err.c-err {
+  color: var(--paper);
+}
+.chat-text p.mono.m.chead-line {
+  margin: 10px 0 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-2);
+  color: var(--ink-2);
+}
+.chat-text p.mono.m.chead-line:first-child {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 0;
+}
+.chat-text code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  padding: 0 4px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  border-radius: 3px;
+}
 /* 关注的公司和项目：整块胶囊不是按钮，只有右面的 × 是（取消关注）。鼠标放上去只在 × 上变成手型 */
-#settings .chips.edit span.chip { cursor: default; }
+#settings .chips.edit span.chip {
+  cursor: default;
+}
 /* 对话栏不带资料时：上下文一行写着「问整个资料库」；「带上一篇资料再问」点开后的搜索框，标题比原来的选择器小 */
-.chat .ctx .ttl.sub { color: var(--ink-3); }
-#chat #chat-pick { border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 2px; }
-#chat #chat-pick .source-label { font-size: 16px; margin: 14px 0 8px; line-height: 1.4; }
+.chat .ctx .ttl.sub {
+  color: var(--ink-3);
+}
+#chat #chat-pick {
+  border-top: 1px dashed var(--line);
+  margin-top: 12px;
+  padding-top: 2px;
+}
+#chat #chat-pick .source-label {
+  font-size: 16px;
+  margin: 14px 0 8px;
+  line-height: 1.4;
+}
 /* 条目页右栏的领域：胶囊上的 × 去掉一个，下面的下拉里挑一个加上，都立刻存 */
-.lib-aside .chips.x { margin-top: 4px; }
-.lib-aside .chips.x .chip { cursor: default; padding: 3px 10px 3px 12px; font-size: 13px; color: var(--ink-2); }
-.lib-aside .chips.x .chip button { opacity: .5; font-size: 14px; line-height: 1; padding: 0 0 0 7px; }
-.lib-aside .chips.x .chip button:hover { opacity: 1; color: var(--ink); }
-.lib-aside .tp.none { color: var(--ink-3); border-style: dashed; }
-.lib-aside .field-add { margin-top: 10px; }
-.lib-aside .field-add select { font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 3px 0; cursor: pointer; max-width: 100%; }
-.lib-aside .field-add select:hover:not(:disabled) { color: var(--ink); border-color: var(--ink); }
-.lib-aside .field-add select:disabled { cursor: default; }
-.lib-aside .field-err { margin-top: 8px; }
+.lib-aside .chips.x {
+  margin-top: 4px;
+}
+.lib-aside .chips.x .chip {
+  cursor: default;
+  padding: 3px 10px 3px 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.lib-aside .chips.x .chip button {
+  opacity: 0.5;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 0 0 7px;
+}
+.lib-aside .chips.x .chip button:hover {
+  opacity: 1;
+  color: var(--ink);
+}
+.lib-aside .tp.none {
+  color: var(--ink-3);
+  border-style: dashed;
+}
+.lib-aside .field-add {
+  margin-top: 10px;
+}
+.lib-aside .field-add select {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink-3);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 3px 0;
+  cursor: pointer;
+  max-width: 100%;
+}
+.lib-aside .field-add select:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.lib-aside .field-add select:disabled {
+  cursor: default;
+}
+.lib-aside .field-err {
+  margin-top: 8px;
+}

@@ -1,5 +1,3 @@
-# Prettier 现在只管 tools/ 和根目录的配置。web/ 的格式化是前端第一批（F0），到时删掉第一行。
-web/
 frontend/
 wander/
 docs/

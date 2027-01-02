@@ -1,14 +1,37 @@
 /* 第二批加的样式。c1：通用能力（对话、任务、偏好设置、搜索）；c2：探索、课题、主路径；c3：成果、资料库、首页 */
 /* 第二批接真时加的几处。都跟着旁边的样子走：不新起一种字、一种颜色 */
 /* 课题页标题下面那一行「这是手写的示例」用的是 .topic .rule（一条细线，字挂在下面，和页尾的图例一个样子）：不要上边距，贴着标题；下边距用 .rule 自己的 30，字才不和「为什么跟」挨着 */
-.topic h2.q + .rule { margin-top: 0; }
+.topic h2.q + .rule {
+  margin-top: 0;
+}
 /* 动词行下面的「还没做」：动词行的下边距是 30，这里收成和别的 todo-line 一样的 14；下面照旧留 28 给版本条 */
-.topic .verbs + .todo-line { margin: -16px 0 28px; }
+.topic .verbs + .todo-line {
+  margin: -16px 0 28px;
+}
 /* 漫步条、成稿的行里（一行 flex）的「还没做」：不要上边距，和旁边的按钮对齐 */
-.trail-acts .todo-line, .tacts .todo-line { margin: 0; align-self: center; }
+.trail-acts .todo-line,
+.tacts .todo-line {
+  margin: 0;
+  align-self: center;
+}
 /* 知识点的星：和旁边的小字一样大，没标的是淡的空星，标了的实心。点一下标上或取消 */
-.pt .m .pstar { font: inherit; line-height: inherit; color: var(--ink-3); background: none; border: 0; padding: 0; cursor: pointer; }
-.pt .m .pstar:hover { color: var(--accent); }
-.pt .m .pstar.on { color: var(--ink); }
+.pt .m .pstar {
+  font: inherit;
+  line-height: inherit;
+  color: var(--ink-3);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.pt .m .pstar:hover {
+  color: var(--accent);
+}
+.pt .m .pstar.on {
+  color: var(--ink);
+}
 /* 第三批：报告页上「存为课题」的表单（成果 › 报告，没有课题的报告）。跟课题列表的新建表单一个样子，在标题下面、正文上面 */
-.lib .body .fnew { margin-top: 4px; margin-bottom: 26px; }
+.lib .body .fnew {
+  margin-top: 4px;
+  margin-bottom: 26px;
+}
