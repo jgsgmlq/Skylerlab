@@ -27,7 +27,7 @@
                                     data/hub.db (SQLite)
 ```
 
-后端同时托管打包后的前端，所以日常使用只需要一个端口。开发时前端开发服务器把 `/api` 请求转发给后端。
+后端同时提供前端：`web/` 里的文件不打包，从磁盘读（`settings.frontend_dist`），所以日常使用只需要一个端口。`/api/` 开头的地址全部留给接口，静态文件不放在这个前缀下。
 
 ## 代码怎么分层
 
@@ -499,7 +499,7 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 
 ## 接口的返回形状
 
-页面读的每一个接口都写明自己返回什么。路由上的 `response_model` 指向该域 `schemas.py` 里的一个模型（底座的在 `app/schemas/base.py`），FastAPI 用它检查每一次返回。多了一个字段、少了一个字段、类型变了，`pytest` 当场失败（在测试里是一个 500）。同一份模型进 `/api/openapi.json`，前端将从它生成类型（ADR 0016）。
+页面读的每一个接口都写明自己返回什么。路由上的 `response_model` 指向该域 `schemas.py` 里的一个模型（底座的在 `app/schemas/base.py`），FastAPI 用它检查每一次返回。多了一个字段、少了一个字段、类型变了，`pytest` 当场失败（在测试里是一个 500）。同一份模型进 `/api/openapi.json`。`npm run types` 从它生成前端的类型（`web/endpoints/types.d.ts`）和启动校验用的键表（`web/endpoints/shape.js`），`npm run check` 核对这两个文件是最新的（ADR 0016）。
 
 2027-01-01 起页面读的 48 个接口都有模型：46 个返回 JSON，2 个返回文件（在路由上用 `responses=` 写明类型）。写操作 79 个，其中 66 个还没有响应模型，回答按 FastAPI 的默认对象形状检查。数法：`/api/openapi.json` 里写操作的 2xx 回应，schema 是默认对象（`additionalProperties: true`）的那些。
 

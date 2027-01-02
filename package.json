@@ -7,11 +7,13 @@
     "node": ">=22"
   },
   "scripts": {
-    "check": "npm run lint && npm run typecheck && npm run typecheck:py && npm run test && npm run format:check",
+    "check": "npm run lint && npm run typecheck && npm run types:check && npm run typecheck:py && npm run test && npm run format:check",
     "lint": "eslint web tools eslint.config.js --quiet --max-warnings 19",
     "format": "prettier --write \"tools/**/*.{mjs,js,json}\" \"web/**/*.{js,css,html}\" eslint.config.js package.json",
     "format:check": "prettier --check \"tools/**/*.{mjs,js,json}\" \"web/**/*.{js,css,html}\" eslint.config.js package.json",
     "typecheck": "tsc -p tools/tsconfig.json && node tools/check-baseline.mjs tsc-web -- npx tsc -p tsconfig.web.json",
+    "types": "node tools/types.mjs",
+    "types:check": "node tools/types.mjs --check",
     "typecheck:py": "node tools/check-baseline.mjs pyright -- npx pyright backend/app",
     "test": "node --test tools/test/",
     "dev-instance": "bash tools/dev-instance.sh start",

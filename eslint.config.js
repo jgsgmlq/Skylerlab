@@ -45,6 +45,26 @@ export default [
       'no-useless-escape': 'warn',
     },
   },
+  // F1 起新写的模块：接口客户端（core/）和各域的接口模块（endpoints/）。按模块解析，页面的全局只读
+  {
+    files: ['web/core/**/*.js', 'web/endpoints/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'module',
+      globals: { ...globals.browser, ...webGlobals },
+    },
+    rules: {
+      ...js.configs.recommended.rules,
+      'no-redeclare': 'error',
+      'no-irregular-whitespace': [
+        'error',
+        { skipStrings: true, skipTemplates: true, skipRegExps: true, skipComments: true },
+      ],
+      'no-empty': ['error', { allowEmptyCatch: true }],
+      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
+      'no-useless-escape': 'warn',
+    },
+  },
   {
     files: ['tools/**/*.mjs', 'eslint.config.js'],
     languageOptions: {

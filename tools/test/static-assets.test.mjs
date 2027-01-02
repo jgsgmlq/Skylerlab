@@ -1,10 +1,35 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { ROOT } from '../lib/paths.mjs';
-import { checkWebAssets, parseAssetNames } from '../lib/static-assets.mjs';
+import { checkWebAssets, parseAssetNames, parseModuleRefs } from '../lib/static-assets.mjs';
+
+test('a module names the files it imports, static and dynamic; a type import is not a file', () => {
+  const source = [
+    "import { get } from '../core/api.js';",
+    "import './shape.js';",
+    "const { assemble } = await import('./endpoints/assemble.js');",
+    'import {',
+    '  a,',
+    '  b,',
+    "} from './x.js';",
+    "const s = 'not an import';",
+    "/** @template {import('../endpoints/types').GetPath} P */",
+  ].join('\n');
+  assert.deepEqual(parseModuleRefs(source), ['../core/api.js', './shape.js', './endpoints/assemble.js', './x.js']);
+});
+
+test('a module that boot.js imports, or that one of those imports, and that is not on disk is reported', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'assets-'));
+  writeFileSync(join(dir, 'index.html'), '<script src="press.js"></script>');
+  writeFileSync(join(dir, 'boot.js'), "await import('./core/api.js');");
+  writeFileSync(join(dir, 'press.js'), '');
+  mkdirSync(join(dir, 'core'));
+  writeFileSync(join(dir, 'core', 'api.js'), "import { x } from '../endpoints/gone.js';\nexport const y = 1;");
+  assert.deepEqual(checkWebAssets(dir).missing, ['endpoints/gone.js']);
+});
 
 test('index.html and boot.js name the files they depend on', () => {
   const html =

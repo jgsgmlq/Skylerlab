@@ -6655,6 +6655,18 @@ a.tq:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* 启动时校验出来的那一行（boot.js）：接口的回答少了必有的字段，钉在页面底部，页面照常用 */
+.boot.api-notice {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: 10px 24px;
+  color: var(--ink);
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
 .saved.err {
   color: var(--ink);
 }

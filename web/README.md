@@ -20,12 +20,31 @@ npm run dev-instance:stop
 
 1. `index.html` 用 `<script src>` 读两个脚本：`press.js` 和 `boot.js`。读的时候页面上先有一行「正在读今天的库…」。
 2. `press.js` 是首页的刊头开场。同一个标签页第一次打开首页时封面停下来等人，拖动、点击、Enter、空格进入，Esc 或「跳过」直接进首页。内页直达、`?intro=0`、`?still=1` 和系统的「减弱动态效果」都跳过它；`?intro=1` 每次都放。
-3. `boot.js` 读 `api.js`，并行请求二十几个接口，拼成 `window.HUB_DATA`、`HUB_COMMON`、`HUB_DOCS`。字段和原型的三份写死的数据一样，所以页面代码读法不变。
-4. `boot.js` 按顺序注入 `app.js, entrance.js, library.js, explore.js, topics.js, studio.js, paths.js, common.js, atmosphere.js`，然后拿掉那一行。接口连不上就换一行说明和「再试一次」。
-5. 卡片、条目、成稿正文、任务事件、报告全文在打开时才读（`window.HUB_LAZY` 的 `load*`），读过一次记在同一个全局里。
-6. 第一次进 `#/exp/wander` 时才读 `wander.js`。知识地形画在同源的 iframe 里（`srcdoc`），卡片和来源仍用主站的阅读层。样式在 `wander.css`。
+3. `boot.js` 用 `import()` 读四个模块：`core/api.js`（请求）、`endpoints/assemble.js`、`endpoints/shape-check.js`、`endpoints/shape.js`。然后按一张表（`STARTUP`）并行请求 27 个接口。
+4. 每一份回答到齐后，`boot.js` 拿 `endpoints/shape.js` 里这个地址必有的键对一遍。缺了键，就在页面底部写一行「接口和前端不是同一版：…」，页面照常启动。
+5. `endpoints/assemble.js` 用各域的改写函数把 27 份回答拼成 `window.HUB_DATA`、`HUB_COMMON`、`HUB_DOCS`。字段和原型的三份写死的数据一样，所以页面代码读法不变。
+6. `boot.js` 按顺序注入 `app.js, entrance.js, library.js, explore.js, topics.js, studio.js, paths.js, common.js, atmosphere.js`，然后拿掉那一行。接口连不上就换一行说明和「再试一次」。
+7. 卡片、条目、成稿正文、任务事件、报告全文在打开时才读（`window.HUB_LAZY` 的 `load*`，在 `endpoints/assemble.js`），读过一次记在同一个全局里。
+8. 第一次进 `#/exp/wander` 时才读 `wander.js`。知识地形画在同源的 iframe 里（`srcdoc`），卡片和来源仍用主站的阅读层。样式在 `wander.css`。
 
-所有的请求都在 `api.js`：`get(路径, 参数)` 和 `send(方法, 路径, 正文)`。同时在路上最多 6 个，因为服务端连库的名额有限。
+所有的请求都在 `core/api.js`：`get(路径, 参数)` 和 `send(方法, 路径, 正文)`。同时在路上最多 6 个，因为服务端连库的名额有限。页面的脚本还是 IIFE，照旧读 `window.HUB_API`，模块把它挂上去。
+
+## 接口的模块和类型
+
+和接口有关的代码分在两个文件夹里，都是 ES 模块：
+
+| 文件 | 放什么 |
+|---|---|
+| `core/api.js` | `get`、`send`、`ApiError`。`get` 的类型在 `endpoints/types.d.ts`：每个读接口一条调用签名，地址、查询参数、回答 |
+| `core/format.js` | `local`（ISO 时间转本地日期）和 `strip`（去掉标记）两个小函数 |
+| `endpoints/collect.js`、`knowledge.js`、`research.js`、`studio.js`、`me.js`、`runs.js` | 每个域把接口的回答改写成页面形状的函数 |
+| `endpoints/assemble.js` | 启动时读到的 27 份回答拼成 `HUB_DATA`、`HUB_COMMON`、`HUB_DOCS`，和按需再读的 `HUB_LAZY` |
+| `endpoints/shape-check.js` | 启动校验的纯函数：一份回答缺了哪些必有的键 |
+| `endpoints/types.d.ts`、`endpoints/shape.js` | 生成的，不要手改。`npm run types` 从后端的 `/api/openapi.json` 写出这两个文件，`npm run check` 核对它们是最新的 |
+
+文件夹不叫 `api/`，因为后端把 `/api/` 开头的地址都留给接口，以它开头的静态文件一律 404。
+
+改一个读接口：先改后端，跑 `npm run types`，再改 `endpoints/` 里对应的改写函数。地址写成 `` get(`/items/${id}`) ``，不写 `'/items/' + id`，后者对不上类型，回答按 `any` 算。启动时要多读一份，在 `boot.js` 的 `STARTUP` 表里加一行，`shape.js` 有这个地址的键时它也被校验。
 
 整库的列表向接口要，不在浏览器里筛：资料库 › 资料（`/api/items`，每页 100 条，筛选一一对应接口的参数）、探索 › 值得看、按领域、搜索面板里的资料。
 

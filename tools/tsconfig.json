@@ -1,5 +1,6 @@
 {
-  // tools/ 里的开发脚本用严格档检查。web/ 现在用宽松档，见根目录的 tsconfig.web.json；生成的类型到了（F1）再收紧。
+  // tools/ 里的开发脚本用严格档检查。web/ 用宽松档，见根目录的 tsconfig.web.json：F1 起 core/ 和 endpoints/ 里的新代码按生成的类型检查，
+  // 页面脚本还是 IIFE，F2 改成模块之后再收紧。
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
