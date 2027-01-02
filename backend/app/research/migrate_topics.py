@@ -1,8 +1,8 @@
 """One-time migration of the old model into 课题 (plan 12.2, the row 迁移), run by hand from ``backend``:
 
-    .venv/bin/python -m app.services.migrate_topics                    say what would be done, writing nothing
-    .venv/bin/python -m app.services.migrate_topics --apply             do it, after a backup next to the database
-    .venv/bin/python -m app.services.migrate_topics --db /tmp/copy.db   the same on a copy of the database
+    .venv/bin/python -m app.research.migrate_topics                    say what would be done, writing nothing
+    .venv/bin/python -m app.research.migrate_topics --apply             do it, after a backup next to the database
+    .venv/bin/python -m app.research.migrate_topics --db /tmp/copy.db   the same on a copy of the database
 
 What it does, once: every tracked question (``agent_questions``, status ``active``) becomes a topic and a paused
 one an archived topic; every question proposed for tracking (``proposed``) becomes a lead, unless a lead says the

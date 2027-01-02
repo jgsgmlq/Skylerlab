@@ -1,6 +1,6 @@
 """The agent runtime: a tool-calling loop with citations whose sources are registered, and the context the tools
-get. The tools themselves are not here: they read the library and the tree, so ``app/pipeline/tools.py``
-defines them and ``build_tools`` hands them out through the ``AGENT_TOOLS`` registry (ADR 0014).
+get. The tools themselves are not here: they read the library and the tree, so the research domain defines them
+(``app/research/tools.py``) and ``build_tools`` hands them out through the ``AGENT_TOOLS`` registry (ADR 0014).
 
 The loop only decides *when to stop* (final answer, step budget, time budget, cancellation).
 Which tools are called, in what order and how often is left to the model. Every document the
@@ -256,8 +256,8 @@ class ToolContext:
 
 def build_tools(ctx: ToolContext, names: Iterable[str] | None = None) -> list[ToolSpec]:
     """The tools the agent is given for this context, all of them or the ones named. A search tool without a
-    usable source is left out. The tools are not the base's: the pipeline registers the set under
-    ``AGENT_TOOLS`` (``app/pipeline/tools.py``), because they read the library and the tree."""
+    usable source is left out. The tools are not the base's: the registration puts the research domain's set
+    under ``AGENT_TOOLS`` (``app/research/tools.py``), because they read the library and the tree."""
     return AGENT_TOOLS.require("default")(ctx, names)
 
 

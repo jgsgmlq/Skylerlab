@@ -10,7 +10,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
-from app.api.research import _guard_capacity
 from app.base.utils import iso, utcnow
 from app.knowledge import nodes, reader, tidy, tree
 from app.knowledge.schemas import (
@@ -22,6 +21,7 @@ from app.knowledge.schemas import (
     TreeResponse,
 )
 from app.models import Item, KbCase, KbDoc, KbProposal
+from app.research.router import _guard_capacity
 from app.schemas.studio import DocsResponse
 from app.serializers import run_brief
 from app.services import docs, imports

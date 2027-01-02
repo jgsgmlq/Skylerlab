@@ -29,7 +29,7 @@ from app.models import RadarPreset, Run
 from app.pipeline import brief
 from app.pipeline.brief import preview as brief_preview
 from app.pipeline.scan import start_scan
-from app.services import synthesis
+from app.research import synthesis
 
 logger = logging.getLogger(__name__)
 

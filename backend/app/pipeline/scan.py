@@ -20,7 +20,7 @@ from app.collect import radar
 from app.collect.library import match_topic
 from app.models import AgentQuestion, Item, Run, RunEvent, Topic
 from app.pipeline import analysis, brief
-from app.services import research, synthesis
+from app.research import leads, synthesis
 
 logger = logging.getLogger(__name__)
 
@@ -122,7 +122,7 @@ def _apply_proposals(session: Session, run: Run, proposals: list[dict[str, Any]]
                 record["created"], record["id"] = False, existing.id
         elif kind in ("extension", "lead"):
             # a lead is the research domain's to write (ADR 0014): the scan asks, it does not add the row itself
-            row, created = research.add_lead(session, title, reason, run.id)
+            row, created = leads.add_lead(session, title, reason, run.id)
             if created:
                 record["id"] = row.id
             else:

@@ -1,7 +1,8 @@
 """The tools the agent is given: web and source searches, reading a page, the knowledge base, saving a find, and
-the three proposals. They read the library (收集) and the tree (知识), so they sit above the domains in the
-pipeline and are registered under ``AGENT_TOOLS`` by ``app/registration.py``; ``base.agent.build_tools`` hands
-them out. Each tool is a function of the context that closes over it, bound here to a description and a schema."""
+the three proposals. They read the library (收集) and the tree (知识) and write the research domain's own
+proposals, so they are the research domain's. The scan's agent, the tutor and the chat use them too, so nobody
+imports this file: ``app/registration.py`` registers it under ``AGENT_TOOLS`` and ``base.agent.build_tools``
+hands it out. Each tool is a function of the context that closes over it, bound here to a description and a schema."""
 
 from __future__ import annotations
 

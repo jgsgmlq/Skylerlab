@@ -1,6 +1,6 @@
 """课题: a question the reader follows for long. What the pages read of one, and what the reader does to one.
 
-The 研究现状 itself is written by the machine in versions (``services/synthesis.py``); nothing here writes a
+The 研究现状 itself is written by the machine in versions (``synthesis.py``); nothing here writes a
 version. This reads a topic with its current version, its claims and what each claim rests on, and does what the
 reader asks for directly: start a topic (typed, from a lead or from a finished report), change or archive it,
 link a card, write a note, add an unresolved question, and say of a claim that it is confirmed, still so,

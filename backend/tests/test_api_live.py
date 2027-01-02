@@ -10,7 +10,7 @@ from app.base.llm.base import LLMError, LLMResponse
 from app.collect.prompts import COLLECT_SYSTEM, RADAR_SYSTEM
 from app.pipeline.prompts import ARTICLE_SYSTEM
 from app.pipeline.seed import seed
-from app.prompts import RESEARCH_SYSTEM
+from app.research.prompts import RESEARCH_SYSTEM
 from tests.conftest import start_scan, wait_run
 from tests.fixtures import ScriptedLLM, tool_results, tool_step
 from tests.test_kb import _article, _judging

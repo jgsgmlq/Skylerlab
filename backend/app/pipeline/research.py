@@ -1,7 +1,8 @@
 """A research run from beginning to end: the run's status, the agent's search with the tools (or the demo's fixed
 one), the report written by the research domain, and the analysis chain on what the run collected
-(``pipeline/analysis``). The research domain keeps its own steps (``services/research``: creating the run, the
-final report, its proposals); the order is nobody's domain, so it lives here, as ``pipeline/scan`` does for a scan
+(``pipeline/analysis``). The research domain keeps its own steps (``research/report``: creating the run and the
+final report; ``research/leads``: the leads it proposes); the order is nobody's domain, so it lives here, as
+``pipeline/scan`` does for a scan
 (ADR 0014; `docs/目标结构.md` §3). The routes and the registration for a retry start a run here."""
 
 from __future__ import annotations
@@ -28,8 +29,8 @@ from app.collect.library import quick_search
 from app.collect.prompts import describe_sources
 from app.models import ResearchTopic, Run, RunEvent
 from app.pipeline.analysis import analyze_collected
-from app.prompts import RESEARCH_SYSTEM
-from app.services import research, synthesis
+from app.research import leads, report, synthesis
+from app.research.prompts import RESEARCH_SYSTEM
 
 logger = logging.getLogger(__name__)
 
@@ -72,21 +73,21 @@ def execute_research(services: Any, run_id: str, cancel: Any) -> None:
             emit("kb", f"知识库中已有 {len(known)} 条相关资料", {"items": [item.id for item in known]})
 
         if services.is_demo:
-            report = _demo_research(services, session, run, tools, registry, emit, cancel)
+            draft = _demo_research(services, session, run, tools, registry, emit, cancel)
             stats: dict[str, Any] = {"mode": "demo"}
         else:
-            report, stats = _agent_research(services, session, run, tools, emit, cancel, kb_lines)
-        if not squash_ws(report):
+            draft, stats = _agent_research(services, session, run, tools, emit, cancel, kb_lines)
+        if not squash_ws(draft):
             raise LLMError("模型没有返回报告内容")
 
-        final, validation = research.finalize_report(report, registry)
+        final, validation = report.finalize_report(draft, registry)
         if validation["unknown_citations"]:
             emit(
                 "warn", f"报告中有 {len(validation['unknown_citations'])} 处引用编号对不上检索记录，已标注为「未核实」"
             )
-        path = research.write_report(services.settings.reports_dir, run, final)
+        path = report.write_report(services.settings.reports_dir, run, final)
 
-        research.apply_proposals(session, run, ctx.proposals)
+        leads.add_proposals(session, run, ctx.proposals)
         refs = registry.to_list()
         outcome = analyze_collected(
             services,
@@ -153,7 +154,7 @@ def _mark(services: Any, session: Session, run_id: str, status: str, message: st
 def _agent_research(
     services: Any, session: Session, run: Run, tools: dict[str, Any], emit: Any, cancel: Any, kb_lines: list[str]
 ) -> tuple[str, dict[str, Any]]:
-    depth = research.DEPTH[run.depth]
+    depth = report.DEPTH[run.depth]
     prefs = get_preferences(session)
     usable = services.search.usable_groups(prefs.get("enabled_providers") or None)
     labels = {name: provider.label for name, provider in services.search.providers.items()}
@@ -224,6 +225,6 @@ def retry_research(services: Any, session: Session, old: Run) -> Run:
     hints = (old.params or {}).get("hints") or ""
     if old.topic_id and session.get(ResearchTopic, old.topic_id) is None:
         raise LookupError("课题不存在")
-    new = research.create_research(session, question=old.question, depth=old.depth, hints=hints, topic_id=old.topic_id)
+    new = report.create_research(session, question=old.question, depth=old.depth, hints=hints, topic_id=old.topic_id)
     start_research(services, new)
     return new

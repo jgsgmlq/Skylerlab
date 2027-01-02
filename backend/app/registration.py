@@ -24,9 +24,9 @@ def register_all() -> None:
     from app.collect import publishers, radar, ranking, weixin
     from app.models import Run
     from app.pipeline import research as research_run
-    from app.pipeline import scan, tools
-    from app.services import synthesis
-    from app.services.research_topics import load_topic
+    from app.pipeline import scan
+    from app.research import synthesis, tools
+    from app.research.topics import load_topic
     from app.services.reviews import retry_review
     from app.services.slides import pipeline as slides
 

@@ -19,7 +19,8 @@ from app.base.registry import (
 )
 from app.collect.publishers import PUBLISHERS
 from app.container import Services
-from app.pipeline import demo, tools
+from app.pipeline import demo
+from app.research import tools
 
 WECHAT = "mp.weixin.qq.com"
 

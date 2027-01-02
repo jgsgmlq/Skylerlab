@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
-from app.api.research import _guard_capacity
+from app.research.router import _guard_capacity
 from app.schemas.studio import (
     ReviewMaterial,
     ReviewsResponse,

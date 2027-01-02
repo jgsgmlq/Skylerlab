@@ -40,7 +40,8 @@
 | `app/pipeline/` | 跨域的编排：种子、演示模式、日程、agent 的工具，和一次运行里跨域的那几步。一次扫描和一个研究任务的全程在 `scan.py`、`research.py`，把收进来的东西变成知识的那条链在 `analysis.py`，写简报在 `brief.py`。 |
 | `app/collect/` | 收集域：信息源、条目、入库判断、分析、排序，和每日扫描的前半段。`router.py` 是它的路由，`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
 | `app/knowledge/` | 知识域，按职责分文件。`nodes.py` 是树的词汇和位置，其余的都可以用它；`extract.py` 抽取，`filing.py` 归类和导语，`cases.py` 哪些案例算实践案例，`stale.py` 过时和信号，`tidy.py` 整理，`tree.py` 读模型，`reader.py` 读者的编辑。`signal.py` 是信号门，`taxonomy.py` 是树上面两层的设计，`docs.py` 是成稿读进树。`router.py` 是它的路由，`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
-| `app/services/` 等 | 研究、成果、我的三个域自己的代码，和成稿在页面上读的那一半 `docs.py`（成果域的）。它们大多还在 `services/` 下，B7、B8 逐批搬进各自的包。 |
+| `app/research/` | 课题域，按职责分文件。`report.py` 和 `leads.py` 是研究任务自己的事（起任务、成稿报告；线索），`topics.py` 是课题和读者在它上面的笔记，`synthesis.py` 写研究现状的一版，`migrate_topics.py` 只作历史，`tools.py` 是 agent 的工具（扫描、讲解和对话也用，经登记表拿）。`router.py` 是它的路由，`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
+| `app/services/` 等 | 成果、我的两个域自己的代码，和成稿在页面上读的那一半 `docs.py`（成果域的）。它们大多还在 `services/` 下，B8 搬进各自的包。 |
 | `app/api/`、`app/schemas/`、`app/serializers.py`、`app/prompts.py` | HTTP 层和提示词：路由、请求和响应的模型、文本。 |
 
 依赖只能往低处走。一个域可以用比它低的域、表和底座，不用编排层。编排层可以用域。底座可以用表。表不用别的。HTTP 层和入口（`main.py`、`container.py`、`registration.py`、几个命令）可以用任何一层。
@@ -52,7 +53,7 @@
 | 登记表 | 底座里谁读 | 谁登记 |
 |---|---|---|
 | `RUN_KINDS` | `base/jobs.py` 的 `retry()`，按任务类型找回重试的办法 | `radar`、`research`、`synthesis`、`reviews`、`slides` 各自的重试函数。接着课题重扫的那一个跨域，写在 `registration.py` 里。 |
-| `AGENT_TOOLS` | `base/agent.py` 的 `build_tools()` | `pipeline/tools.py` 的 `tools_for`，登在 `default` 下。 |
+| `AGENT_TOOLS` | `base/agent.py` 的 `build_tools()` | `research/tools.py` 的 `tools_for`，登在 `default` 下。 |
 | `SITES` | `base/fetch.py` 读公众号页面的账号和日期；`base/search/rss.py` 按域名认作者；`base/search/wechat.py` 读公众号上要巡检的作者名单 | `collect/publishers.py` 把每个作者的域名连它的 key 登进去；公众号站点登在 `mp.weixin.qq.com` 下，带着 `collect/weixin.py` 里读页面的办法。 |
 | `AFTER_PREFERENCES_CHANGE` | `base/preferences.py`，偏好设置保存之后 | `ranking`，按新的权重和半衰期重算分数。 |
 
@@ -506,9 +507,9 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 | 文件 | 写着什么 | 对应的路由 |
 |---|---|---|
 | `base.py` | 系统状态、可用模型、用量、备份、任务（`Run`、`RadarRun`、`SlideRun` 和各自的详情）、事件、一条被引用的资料 | `api/system.py`、`api/data.py`、`collect/router.py` |
-| `app/collect/schemas.py` | 条目（列表行、详情、正文、相关条目）、扫描预设、预设问题、线索、订阅源、领域 | `collect/router.py`、`api/research.py`、`api/preferences.py` |
+| `app/collect/schemas.py` | 条目（列表行、详情、正文、相关条目）、扫描预设、预设问题、线索、订阅源、领域 | `collect/router.py`、`research/router.py`、`api/preferences.py` |
 | `app/knowledge/schemas.py` | 知识树的节点、卡片详情、知识点、实践案例、作者、待整理的建议 | `knowledge/router.py` |
-| `research.py` | 课题（名单、详情）、研究现状的一版、版本差异、用量估计、可关联的卡片 | `api/research_topics.py`、`api/research_topics_jobs.py` |
+| `app/research/schemas.py` | 课题（名单、详情）、研究现状的一版、版本差异、用量估计、可关联的卡片 | `research/router.py` |
 | `studio.py` | 成稿、演示和它的页、演示计划、回顾 | `knowledge/router.py`、`api/slides.py`、`api/reviews.py` |
 | `me.py` | 首页的「今天」、足迹、对话、讲解、偏好设置、简报列表 | `api/dashboard.py`、`api/trails.py`、`api/conversations.py`、`api/tutor.py`、`api/preferences.py`、`collect/router.py` |
 
@@ -545,7 +546,7 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 
 - **新的信息源。** 实现 `SearchProvider`，在 `SearchService.from_settings` 注册。见“信息源”的“接口”一节。
 - **新的模型供应商。** 在 `PRESETS` 里加一项。接口需要兼容 OpenAI 的聊天格式并支持工具调用。
-- **新的工具。** 在 `app/pipeline/tools.py` 的 `tools_for` 里加一个处理器和一份参数说明。
+- **新的工具。** 在 `app/research/tools.py` 的 `tools_for` 里加一个处理器和一份参数说明。
 - **向量检索。** 目前知识库的搜索基于关键词和标题相似度。要加入向量检索，在 `knowledge.py` 的 `quick_search` 和 `related_items` 里增加一路召回，再把结果合并。幻灯片在 `slides/pipeline.py` 的 `_knowledge` 里另有一路逐词召回，也要接上。条目正文已经保存在 `item_contents` 里。
 - **新的页面版式。** 在 `slides/spec.py` 的 `KINDS` 里加一种，在 `slides/render.py` 的 `PageWriter` 里加画法，在前端的 `components/SlideView.tsx` 里加预览。
 - **另一种数据库。** 数据访问集中在 `app/db.py` 的 `Database` 和 SQLAlchemy 模型里。换数据库时需要处理 JSON 类型的列和 SQLite 的并发设置。

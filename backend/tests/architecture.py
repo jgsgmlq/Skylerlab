@@ -36,10 +36,6 @@ NOBODY = TOP | {"app.serializers", "app.prompts", "app.services"}  # services/ i
 # ``app.collect`` and so on. The ``router.py`` of a domain is its HTTP layer: it composes an answer from whatever
 # the page asks for, so like ``app/api/`` it is on no side. A module on no side is an error here, not a silent pass.
 OLD_DOMAINS = {
-    "app.services.research": "research",
-    "app.services.research_topics": "research",
-    "app.services.synthesis": "research",
-    "app.services.migrate_topics": "research",
     "app.services.reviews": "studio",
     "app.services.imports": "studio",
     "app.services.docs": "studio",  # the pages of a 成稿; the reading is knowledge/docs.py
@@ -102,7 +98,7 @@ def imports_of(path: Path) -> list[tuple[str, int]]:
         if isinstance(node, ast.Import):
             names = [alias.name for alias in node.names]
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-            # `from app.pipeline import tools` is an import of the module tools; anything else is of app.pipeline
+            # `from app.research import tools` is an import of the module tools; anything else is of app.research
             names = [
                 f"{node.module}.{alias.name}" if _resolve(f"{node.module}.{alias.name}") else node.module
                 for alias in node.names

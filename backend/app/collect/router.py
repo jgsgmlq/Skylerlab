@@ -37,9 +37,6 @@ from app.api import (
     get_services,
     get_session,
 )
-from app.api.research import (
-    _guard_capacity,
-)
 from app.base.events import (
     log_activity,
 )
@@ -114,6 +111,9 @@ from app.models import (
     item_topics,
 )
 from app.pipeline.scan import start_scan
+from app.research.router import (
+    _guard_capacity,
+)
 from app.schemas.base import (
     AnyRunDetail,
     RunEventsResponse,
@@ -717,7 +717,7 @@ def delete_preset(preset_id: str, session: Session = Depends(get_session)) -> No
 
 # -- scans --------------------------------------------------------------------------
 # There is no route that starts a scan: the scheduler starts the daily one, 深挖 starts one per tracked
-# question (ADR 0009), and a 课题 has its own dig (api/research_topics_jobs.py). What is left here is the history.
+# question (ADR 0009), and a 课题 has its own dig (research/router.py). What is left here is the history.
 @radar.get("/runs", response_model=RunsResponse)
 def list_scans(
     session: Session = Depends(get_session), scope: str | None = None, limit: int = 20, type: str | None = None

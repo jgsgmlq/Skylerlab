@@ -33,7 +33,7 @@ from app.models import (
     TopicVersion,
     topic_cards,
 )
-from app.services import migrate_topics, synthesis
+from app.research import migrate_topics, synthesis
 
 BASE = "/api/research-topics"
 BRIEF_KEYS = [

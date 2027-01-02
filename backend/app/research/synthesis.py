@@ -38,8 +38,8 @@ from app.models import (
     kb_case_cards,
     topic_cards,
 )
-from app.prompts import TOPIC_SYNTHESIS_SYSTEM
-from app.services.research_topics import load_topic
+from app.research.prompts import TOPIC_SYNTHESIS_SYSTEM
+from app.research.topics import load_topic
 
 logger = logging.getLogger(__name__)
 

@@ -1,7 +1,7 @@
 """Copies of the database, made with SQLite's own backup API: consistent while other connections keep reading and
 writing, and whole even when the making is cut off.
 
-``api/data.py`` makes one when the reader clicks; ``services/migrate_topics.py`` makes one before it changes the
+``api/data.py`` makes one when the reader clicks; ``app/research/migrate_topics.py`` makes one before it changes the
 old rows. Both are named the same way, and a file that is there is never overwritten."""
 
 from __future__ import annotations

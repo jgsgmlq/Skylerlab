@@ -35,8 +35,8 @@ from app.models import (
     topic_cards,
 )
 from app.pipeline.scheduler import Scheduler, as_utc
-from app.prompts import RESEARCH_SYSTEM, TOPIC_SYNTHESIS_SYSTEM
-from app.services import synthesis
+from app.research import synthesis
+from app.research.prompts import RESEARCH_SYSTEM, TOPIC_SYNTHESIS_SYSTEM
 from tests.conftest import wait_run
 from tests.fixtures import ScriptedLLM, analysis_data, tool_step
 from tests.test_analysis import _analysis_step, _intake_step

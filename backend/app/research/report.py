@@ -1,8 +1,9 @@
 """Deep Research: a question in, a cited report out.
 
 The run itself, from its status to the analysis chain on what it collected, is ``pipeline/research``: it crosses
-domains (ADR 0014). This module is the research domain's own part: creating the run, the final report with every
-citation checked against what was really retrieved and written to disk, the proposals and the leads.
+domains (ADR 0014). This module is the research domain's own part: creating the run, and the final report with
+every citation checked against what was really retrieved and written to disk. The leads a run proposes are
+``leads``.
 """
 
 from __future__ import annotations
@@ -11,7 +12,6 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.base.agent import (
@@ -23,7 +23,7 @@ from app.base.agent import (
 )
 from app.base.events import log_activity
 from app.base.utils import squash_ws, utcnow
-from app.models import Lead, Run
+from app.models import Run
 
 logger = logging.getLogger(__name__)
 
@@ -101,39 +101,3 @@ def write_report(reports_dir: Path, run: Run, final: str) -> Path:
     header = f"<!-- 研究问题：{run.question} | 生成时间：{utcnow():%Y-%m-%d %H:%M} UTC | 运行 ID：{run.id} -->\n\n"
     path.write_text(header + final, encoding="utf-8")
     return path
-
-
-def apply_proposals(session: Session, run: Run, proposals: list[dict[str, str]]) -> None:
-    for proposal in proposals:
-        if proposal.get("type") != "extension":
-            continue
-        title = proposal.get("title", "")
-        existing = session.execute(select(Lead).where(Lead.title == title, Lead.status == "new")).scalars().first()
-        if existing is None and title:
-            session.add(
-                Lead(
-                    title=title[:500],
-                    reason=proposal.get("reason", "")[:1000],
-                    origin="ai",
-                    status="new",
-                    source_run_id=run.id,
-                )
-            )
-    session.flush()
-
-
-def add_lead(session: Session, title: str, reason: str, source_run_id: str) -> tuple[Lead, bool]:
-    """A lead the machine proposes during a run: a new row, unless a lead with the same title (capitalisation
-    aside) is still new. Returns the row and whether it was written now. Leads are the research domain's to write
-    (ADR 0014): the pipeline that runs a scan asks here instead of adding the row itself."""
-    existing = (
-        session.execute(select(Lead).where(func.lower(Lead.title) == title.lower(), Lead.status == "new"))
-        .scalars()
-        .first()
-    )
-    if existing is not None:
-        return existing, False
-    row = Lead(title=title, reason=reason, origin="ai", status="new", source_run_id=source_run_id)
-    session.add(row)
-    session.flush()
-    return row, True
