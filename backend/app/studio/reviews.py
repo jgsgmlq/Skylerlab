@@ -33,7 +33,7 @@ from app.models import (
     RunEvent,
     Trail,
 )
-from app.prompts import REVIEW_SYSTEM
+from app.studio.prompts import REVIEW_SYSTEM
 
 logger = logging.getLogger(__name__)
 

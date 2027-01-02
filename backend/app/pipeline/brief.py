@@ -29,7 +29,7 @@ from app.knowledge.nodes import CARD_KINDS, node_path
 from app.models import Item, KbCase, KbDoc, KbDocPlace, KbNode, KbPoint, Run
 from app.pipeline.prompts import ARTICLE_SYSTEM, BRIEF_SYSTEM, TITLE_SYSTEM
 from app.serializers import item_card
-from app.services import docs
+from app.studio import docs
 
 logger = logging.getLogger(__name__)
 

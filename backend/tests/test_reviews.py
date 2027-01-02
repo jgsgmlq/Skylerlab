@@ -11,7 +11,7 @@ import pytest
 from app.base.llm.base import LLMResponse
 from app.base.utils import utcnow
 from app.models import Item, KbDoc, KbNode, KbPoint, Lead, ResearchTopic, Run
-from app.services import reviews
+from app.studio import reviews
 from tests.conftest import wait_run
 from tests.fixtures import ScriptedLLM
 

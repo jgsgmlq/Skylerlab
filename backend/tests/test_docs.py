@@ -16,7 +16,7 @@ from app.knowledge.docs import groups, import_text, parse
 from app.models import KbCase, KbDoc, KbDocPlace, KbDocRef, KbDocSection, KbPoint, Run
 from app.pipeline import brief
 from app.pipeline.seed import seed
-from app.services import docs
+from app.studio import docs
 from tests.fixtures import ScriptedLLM
 from tests.test_kb import _article, _concept, _live, _statements
 

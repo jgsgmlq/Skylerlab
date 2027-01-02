@@ -24,7 +24,7 @@ from app.models import Conversation, ConversationMessage, Item, KbDoc, KbNode, K
 from app.prompts import LIBRARY_CHAT_SYSTEM
 from app.research import topics
 from app.research.synthesis import NATURE_LABEL, READER_LABEL, STATE_LABEL
-from app.services import docs
+from app.studio import docs
 
 logger = logging.getLogger(__name__)
 

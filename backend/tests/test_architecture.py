@@ -10,7 +10,7 @@ COMMITS_IN_ROUTERS: set[tuple[str, str]] = {
     # get_session commits once at the end of a request (the rule's first case); delete_deck's files go only once
     # the row is gone for good.
     ("app.api.__init__", "get_session"),
-    ("app.api.slides", "delete_deck"),
+    ("app.studio.router", "delete_deck"),
 }
 
 

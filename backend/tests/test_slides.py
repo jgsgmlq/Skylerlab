@@ -24,7 +24,7 @@ from app.collect import ingest
 from app.container import Services
 from app.main import create_app
 from app.models import ItemContent, ModelCall, Run, Slide
-from app.services.slides import capture, render, spec, template
+from app.studio.slides import capture, render, spec, template
 from tests.conftest import use_test_feeds, wait_run
 from tests.fixtures import ScriptedLLM
 

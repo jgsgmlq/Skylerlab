@@ -88,7 +88,7 @@ def test_a_document_is_imported_as_a_run_the_panel_follows(make_client):
 
 
 def test_a_failed_page_of_a_deck_is_made_again_in_its_place(make_client, tmp_path):
-    from app.services.slides import pipeline
+    from app.studio.slides import pipeline
     from tests.test_slides import sample_template, upload
 
     with make_client(None) as (client, _services):  # the demo model makes the page again

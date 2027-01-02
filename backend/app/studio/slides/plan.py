@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.base.events import log_activity
 from app.base.utils import squash_ws, truncate
 from app.models import Deck, Run
-from app.services.slides import pipeline as slides_service
+from app.studio.slides import pipeline as slides_service
 
 MAX_PAGES = 20
 SKIP = ("参考来源", "引用", "reference", "references", "方法论", "方法说明", "附录", "说明")

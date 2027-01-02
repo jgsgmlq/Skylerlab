@@ -1,4 +1,5 @@
-"""Slides: the decks built on an uploaded template, their pages, and the file a deck is exported as."""
+"""The studio domain over HTTP: the decks built on an uploaded template and their pages, the reviews, and the 成稿
+the reader lists, reads and imports on the page. The 成稿 keep the address they always had, under ``/kb/docs``."""
 
 from __future__ import annotations
 
@@ -15,20 +16,33 @@ from sqlalchemy.orm import Session
 
 from app.api import get_services, get_session
 from app.base.utils import squash_ws
-from app.models import Deck, Run, Slide
-from app.schemas.studio import (
+from app.models import Deck, KbDoc, Run, Slide
+from app.research.router import _guard_capacity
+from app.serializers import deck_brief, deck_dict, run_brief, slide_dict
+from app.studio import docs as docs_service
+from app.studio import imports
+from app.studio import reviews as review_service
+from app.studio.schemas import (
     DeckDetail,
     DeckPlan,
     DecksResponse,
+    DocsResponse,
+    ReviewMaterial,
+    ReviewsResponse,
+    ReviewsWithLatest,
     SlideResponse,
 )
-from app.serializers import deck_brief, deck_dict, run_brief, slide_dict
-from app.services.slides import pipeline as slides_service
-from app.services.slides import plan as slides_plan
+from app.studio.slides import pipeline as slides_service
+from app.studio.slides import plan as slides_plan
 
+reviews = APIRouter(prefix="/reviews", tags=["reviews"])
 decks = APIRouter(prefix="/slides/decks", tags=["slides"])
 slides = APIRouter(prefix="/slides", tags=["slides"])
-routers = [decks, slides]
+docs = APIRouter(prefix="/kb/docs", tags=["kb"])
+# ``routers`` is mounted where api/reviews.py and api/slides.py stood; ``docs`` after the knowledge routers, where
+# its four routes stood before they moved here (build_api_router() in app/api/__init__.py).
+routers = (reviews, decks, slides)
+
 _OPEN = ("queued", "running")
 _ASSET = re.compile(r"^[A-Za-z0-9_-]+\.png$")
 _UNSAFE_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')
@@ -52,12 +66,6 @@ class ReviseRequest(BaseModel):
 
 class SlidePatch(BaseModel):
     position: int = Field(ge=1)
-
-
-def _guard_capacity(services: Any, session: Session) -> None:
-    active = session.execute(select(Run).where(Run.status.in_(_OPEN))).scalars().all()
-    if len(active) >= max(1, services.settings.max_concurrent_jobs):
-        raise ValueError("已有任务在运行，请等待它完成或先取消")
 
 
 def _load_deck(session: Session, deck_id: str) -> Deck:
@@ -311,3 +319,82 @@ def delete_slide(slide_id: str, session: Session = Depends(get_session)) -> None
     remaining = sorted((row for row in deck.slides if row.id != slide_id), key=lambda row: row.position)
     for index, row in enumerate(remaining, start=1):
         row.position = index
+
+
+# -- reviews -------------------------------------------------------------------------
+class ReviewRequest(BaseModel):
+    days: int = 30
+
+
+@reviews.get("", response_model=ReviewsResponse | ReviewsWithLatest)
+def list_reviews(days: int | None = None, limit: int = 20, session: Session = Depends(get_session)) -> dict[str, Any]:
+    """Finished reviews, newest first; with ``days``, the newest of that range as ``latest`` too."""
+    listing = review_service.listing(session, limit)
+    data: dict[str, Any] = {"reviews": listing}
+    if days is not None:
+        latest = review_service.latest(session, days)
+        data["latest"] = review_service.review_dict(latest) if latest is not None else None
+    return data
+
+
+@reviews.get("/material", response_model=ReviewMaterial)
+def material(days: int, session: Session = Depends(get_session)) -> dict[str, Any]:
+    """What a review of ``days`` days would be written from: the numbered facts as the model sees them, and how
+    many entries it may cite. No model call."""
+    data = review_service.collect(session, days=days)
+    return {
+        "days": days,
+        "since": data["since"],
+        "until": data["until"],
+        "lines": [{"label": label, "text": sentence} for label, sentence in data["lines"]],
+        "entries": len(data["entries"]),
+        "notes": len(data["notes"]),
+        "chars": len(review_service.user_prompt(data)),
+    }
+
+
+@reviews.post("", status_code=202)
+def start_review(
+    body: ReviewRequest, services: Any = Depends(get_services), session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    _guard_capacity(services, session)
+    run = review_service.enqueue(services, session, days=body.days)
+    return {"run": run_brief(run)}
+
+
+# -- the 成稿 on the page --------------------------------------------------------------
+@docs.get("", response_model=DocsResponse)
+def get_docs(session: Session = Depends(get_session)) -> dict[str, Any]:
+    return docs_service.listing(session)
+
+
+@docs.get("/{doc_id}")
+def get_doc(doc_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
+    doc = session.get(KbDoc, doc_id)
+    if doc is None:
+        raise LookupError("成稿不存在")
+    return docs_service.detail(session, doc)
+
+
+class DocImport(BaseModel):
+    markdown: str = Field(min_length=imports.MIN_CHARS, max_length=400_000)
+    url: str = Field(default="", max_length=500)  # an address imported before is read again in place
+    edition: str = Field(default="", max_length=60)
+
+
+@docs.post("", status_code=202)
+def import_doc(
+    body: DocImport, services=Depends(get_services), session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    """「导入成稿」: the text is put in the database and read with the model as a run the task panel follows."""
+    _guard_capacity(services, session)
+    run = imports.enqueue(services, session, markdown=body.markdown, url=body.url, edition=body.edition)
+    return {"run": run_brief(run)}
+
+
+@docs.get("/{doc_id}/text")
+def get_doc_text(doc_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
+    doc = session.get(KbDoc, doc_id)
+    if doc is None:
+        raise LookupError("成稿不存在")
+    return docs_service.text(session, doc)

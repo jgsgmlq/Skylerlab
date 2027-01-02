@@ -27,9 +27,9 @@ from app.base.utils import host_of, iso, split_sentences, squash_ws, truncate, u
 from app.collect.ingest import ingest_hits, store_content
 from app.collect.library import ItemFilter, query_items
 from app.models import Deck, Item, ItemContent, Run, RunEvent, Slide
-from app.prompts import SLIDE_PLAN_SYSTEM, SLIDE_SYSTEM
-from app.services.slides import capture, render, template
-from app.services.slides import spec as content
+from app.studio.prompts import SLIDE_PLAN_SYSTEM, SLIDE_SYSTEM
+from app.studio.slides import capture, render, template
+from app.studio.slides import spec as content
 
 logger = logging.getLogger(__name__)
 

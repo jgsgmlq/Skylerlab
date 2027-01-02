@@ -41,7 +41,8 @@
 | `app/collect/` | 收集域：信息源、条目、入库判断、分析、排序，和每日扫描的前半段。`router.py` 是它的路由，`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
 | `app/knowledge/` | 知识域，按职责分文件。`nodes.py` 是树的词汇和位置，其余的都可以用它；`extract.py` 抽取，`filing.py` 归类和导语，`cases.py` 哪些案例算实践案例，`stale.py` 过时和信号，`tidy.py` 整理，`tree.py` 读模型，`reader.py` 读者的编辑。`signal.py` 是信号门，`taxonomy.py` 是树上面两层的设计，`docs.py` 是成稿读进树。`router.py` 是它的路由，`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
 | `app/research/` | 课题域，按职责分文件。`report.py` 和 `leads.py` 是研究任务自己的事（起任务、成稿报告；线索），`topics.py` 是课题和读者在它上面的笔记，`synthesis.py` 写研究现状的一版，`migrate_topics.py` 只作历史，`tools.py` 是 agent 的工具（扫描、讲解和对话也用，经登记表拿）。`router.py` 是它的路由，`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
-| `app/services/` 等 | 成果、我的两个域自己的代码，和成稿在页面上读的那一半 `docs.py`（成果域的）。它们大多还在 `services/` 下，B8 搬进各自的包。 |
+| `app/studio/` | 成果域。`slides/` 在上传的模板上做一套演示，一页一个任务；`reviews.py` 把一段时间的记录写成回顾，是一个任务；`imports.py` 起导入成稿的任务，读进树的那一半在 `knowledge/docs.py`；`docs.py` 是成稿在页面上的列和读。`router.py` 是它的路由，成稿的四个地址仍在 `/kb/docs` 下；`prompts.py` 它的提示词，`schemas.py` 它的响应模型。 |
+| `app/services/` 等 | 「我的」一个域自己的代码，还在 `services/` 下，B8b 搬进 `app/me/`。 |
 | `app/api/`、`app/schemas/`、`app/serializers.py`、`app/prompts.py` | HTTP 层和提示词：路由、请求和响应的模型、文本。 |
 
 依赖只能往低处走。一个域可以用比它低的域、表和底座，不用编排层。编排层可以用域。底座可以用表。表不用别的。HTTP 层和入口（`main.py`、`container.py`、`registration.py`、几个命令）可以用任何一层。
@@ -103,7 +104,7 @@
 
 ## 一次做一页幻灯片
 
-幻灯片的代码在 `app/services/slides/`。一套幻灯片是 `decks` 表的一行，对应一份上传的模板。每一页是 `slides` 表的一行，由一个 `runs` 里类型为 `slide` 的任务生成。重做一页是为同一行再跑一次任务，页面的位置不变。
+幻灯片的代码在 `app/studio/slides/`。一套幻灯片是 `decks` 表的一行，对应一份上传的模板。每一页是 `slides` 表的一行，由一个 `runs` 里类型为 `slide` 的任务生成。重做一页是为同一行再跑一次任务，页面的位置不变。
 
 1. **读模板。** 上传时 `template.read_upload` 用 python-pptx 打开文件，记下页面尺寸、每个版式的名称和类型、主题的文字色、背景色和六个强调色，以及标题和正文的字体。原文件存为 `data/decks/<编号>/template.pptx`，导出时以它为底。只接受 `.pptx`。
 2. **定检索词。** 模型把问题改写成中文和英文检索词，各不超过两条。
@@ -319,7 +320,7 @@ Reddit、X 和知乎没有可用的公开接口。它们只能通过网页搜索
 
 抽取之后是过时检查，代码在 `kb.mark_stale`。对刚给出知识点的每篇文章，它把文章贡献的知识点和文章所挂的卡上更早的文章留下的知识点一起交给模型（`STALE_SYSTEM`），问新文章是否和其中某些不一致或取代了它们。有依据的才标：不同的结论、更新的数字或成绩、做法被换掉。补充和换个说法不算。标记记在 `kb_points` 的 `stale_by`、`stale_quote`、`stale_why` 和 `stale_at` 上，知识点的内容不改。一张卡上只有一篇文章时没有可比的，不问。读者在卡片上点「这不过时」，标记清掉，`stale_kept` 记下，机器不再标这一条。理由和数字见 [0008](adr/0008-a-statement-is-marked-when-a-newer-article-replaces-it.md)。
 
-读者自己写完的长文是成稿，读进树的代码在 `app/knowledge/docs.py`，页面上列的和读的在 `app/services/docs.py`，理由见 [0010](adr/0010-a-finished-text-is-read-into-the-tree.md)。成稿从飞书取成 Markdown，由 `parse` 切成节，再读出文末的参考文献。参考文献、术语表、模板和修改说明不读，它们下面的小节跟着不读；图片和代码块不读。要读的节按整节拼成每次请求，上限 `CHUNK_CHARS`（12,000 字），三次请求并行。每次请求交给模型 `DOC_SYSTEM`：全部分类和案例分类、已有卡片的名字、这几节的正文。模型返回论断和案例。每条论断是一句陈述，带它所在的节、从那一节原样摘出的一句话（不超过 30 个字，`QUOTE_CHARS`）和它引用的参考文献编号。找不到原句的论断不要。
+读者自己写完的长文是成稿，读进树的代码在 `app/knowledge/docs.py`，页面上列的和读的在 `app/studio/docs.py`，理由见 [0010](adr/0010-a-finished-text-is-read-into-the-tree.md)。成稿从飞书取成 Markdown，由 `parse` 切成节，再读出文末的参考文献。参考文献、术语表、模板和修改说明不读，它们下面的小节跟着不读；图片和代码块不读。要读的节按整节拼成每次请求，上限 `CHUNK_CHARS`（12,000 字），三次请求并行。每次请求交给模型 `DOC_SYSTEM`：全部分类和案例分类、已有卡片的名字、这几节的正文。模型返回论断和案例。每条论断是一句陈述，带它所在的节、从那一节原样摘出的一句话（不超过 30 个字，`QUOTE_CHARS`）和它引用的参考文献编号。找不到原句的论断不要。
 
 论断成为知识点，挂在概念卡的栏目下，和文章的知识点一样。区别是它没有出处条目，`kb_points.item_id` 为空，位置记在 `kb_doc_places` 表：哪篇成稿、哪一节、哪句原话、哪个参考文献。同一张卡的同一栏目里，已有知识点的文字和它一样，或相近度不低于 `MERGE_ALIKE`（0.8）时，不写新知识点，只给已有的那条加一个位置。一个栏目最多写 `PER_FACET`（8）条。这几节专门讲、树上还没有的东西立新卡，归位的规则和文章抽取一样。读者删掉的卡不重建，机器收走的会回来。成稿里的实践案例直接记下，`reviewed_at` 当场填上，`judge_cases` 不再问它是不是案例；`kb_cases.doc_id` 记着它来自哪篇成稿。
 
@@ -510,7 +511,7 @@ Key 只存在于后端进程。`Settings.public()` 返回给界面的内容只�
 | `app/collect/schemas.py` | 条目（列表行、详情、正文、相关条目）、扫描预设、预设问题、线索、订阅源、领域 | `collect/router.py`、`research/router.py`、`api/preferences.py` |
 | `app/knowledge/schemas.py` | 知识树的节点、卡片详情、知识点、实践案例、作者、待整理的建议 | `knowledge/router.py` |
 | `app/research/schemas.py` | 课题（名单、详情）、研究现状的一版、版本差异、用量估计、可关联的卡片 | `research/router.py` |
-| `studio.py` | 成稿、演示和它的页、演示计划、回顾 | `knowledge/router.py`、`api/slides.py`、`api/reviews.py` |
+| `app/studio/schemas.py` | 成稿、演示和它的页、演示计划、回顾 | `studio/router.py` |
 | `me.py` | 首页的「今天」、足迹、对话、讲解、偏好设置、简报列表 | `api/dashboard.py`、`api/trails.py`、`api/conversations.py`、`api/tutor.py`、`api/preferences.py`、`collect/router.py` |
 
 ### 写模型的规则

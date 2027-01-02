@@ -27,8 +27,8 @@ def register_all() -> None:
     from app.pipeline import scan
     from app.research import synthesis, tools
     from app.research.topics import load_topic
-    from app.services.reviews import retry_review
-    from app.services.slides import pipeline as slides
+    from app.studio.reviews import retry_review
+    from app.studio.slides import pipeline as slides
 
     def retry_scan(services: Any, session: Session, old: Run) -> Run:
         """Start the scan again with the same question, depth and time range. The question follows the 课题 now."""

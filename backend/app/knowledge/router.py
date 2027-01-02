@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api import get_services, get_session
+from app.api import get_session
 from app.base.utils import iso, utcnow
 from app.knowledge import nodes, reader, tidy, tree
 from app.knowledge.schemas import (
@@ -20,11 +20,7 @@ from app.knowledge.schemas import (
     ProposalsResponse,
     TreeResponse,
 )
-from app.models import Item, KbCase, KbDoc, KbProposal
-from app.research.router import _guard_capacity
-from app.schemas.studio import DocsResponse
-from app.serializers import run_brief
-from app.services import docs, imports
+from app.models import Item, KbCase, KbProposal
 
 router = APIRouter(prefix="/kb", tags=["kb"])
 routers = [router]
@@ -208,43 +204,6 @@ def patch_case(case_id: str, body: CasePatch, session: Session = Depends(get_ses
     case = _load_case(session, case_id)
     reader.patch_case(session, case, status=body.status, starred=body.starred)
     return tree.case_detail(session, case)
-
-
-@router.get("/docs", response_model=DocsResponse)
-def get_docs(session: Session = Depends(get_session)) -> dict[str, Any]:
-    return docs.listing(session)
-
-
-@router.get("/docs/{doc_id}")
-def get_doc(doc_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
-    doc = session.get(KbDoc, doc_id)
-    if doc is None:
-        raise LookupError("成稿不存在")
-    return docs.detail(session, doc)
-
-
-class DocImport(BaseModel):
-    markdown: str = Field(min_length=imports.MIN_CHARS, max_length=400_000)
-    url: str = Field(default="", max_length=500)  # an address imported before is read again in place
-    edition: str = Field(default="", max_length=60)
-
-
-@router.post("/docs", status_code=202)
-def import_doc(
-    body: DocImport, services=Depends(get_services), session: Session = Depends(get_session)
-) -> dict[str, Any]:
-    """「导入成稿」: the text is put in the database and read with the model as a run the task panel follows."""
-    _guard_capacity(services, session)
-    run = imports.enqueue(services, session, markdown=body.markdown, url=body.url, edition=body.edition)
-    return {"run": run_brief(run)}
-
-
-@router.get("/docs/{doc_id}/text")
-def get_doc_text(doc_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
-    doc = session.get(KbDoc, doc_id)
-    if doc is None:
-        raise LookupError("成稿不存在")
-    return docs.text(session, doc)
 
 
 @router.get("/authors", response_model=AuthorsResponse)

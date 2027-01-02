@@ -36,9 +36,6 @@ NOBODY = TOP | {"app.serializers", "app.prompts", "app.services"}  # services/ i
 # ``app.collect`` and so on. The ``router.py`` of a domain is its HTTP layer: it composes an answer from whatever
 # the page asks for, so like ``app/api/`` it is on no side. A module on no side is an error here, not a silent pass.
 OLD_DOMAINS = {
-    "app.services.reviews": "studio",
-    "app.services.imports": "studio",
-    "app.services.docs": "studio",  # the pages of a 成稿; the reading is knowledge/docs.py
     "app.services.conversations": "me",
     "app.services.tutor": "me",
     "app.services.trails": "me",
@@ -76,8 +73,6 @@ def layer(module: str) -> str:
     for name, domain in OLD_DOMAINS.items():
         if module == name or module.startswith(name + "."):
             return domain
-    if module.startswith("app.services.slides"):
-        return "studio"  # slides/ stays as it is until B8
     raise LookupError(f"{module} is on no side: name it in tests/architecture.py")
 
 
